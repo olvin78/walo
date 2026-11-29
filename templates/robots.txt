@@ -1,11 +1,50 @@
 User-agent: *
 Allow: /
+Allow: /explorar/
+Allow: /categoria/
+Allow: /ciudad/
+Allow: /anuncio/
+Allow: /perfil/
+Allow: /terminos/
+Allow: /privacidad/
 
 Disallow: /admin/
 Disallow: /accounts/
-Disallow: /inbox/
+Disallow: /mensajes/
+Disallow: /mensajes/eliminar/
+Disallow: /mensajes/nuevo/
+Disallow: /mensajes/visto/
 Disallow: /favoritos/
-Disallow: /perfil/editar/
+Disallow: /favoritos/toggle/
+Disallow: /configuracion/
+Disallow: /configuracion/verificar/
 Disallow: /publicar/
+Disallow: /mis-anuncios/
+Disallow: /historias/
+Disallow: /historias/eliminar/
+Disallow: /historias/subir/
+Disallow: /reportar-fallo/
+Disallow: /save-preferences/
+Disallow: /perfil/*/calificar/
+Disallow: /perfil/*/toggle-follow/
+Disallow: /api/
+Disallow: /registro/
+Disallow: /anuncio/*/editar/
+Disallow: /anuncio/*/eliminar/
+Disallow: /anuncio/*/comentar/
+Disallow: /anuncio/*/oferta/
+Disallow: /explorar/*?*q=*
+Disallow: /explorar/*?*min_price=*
+Disallow: /explorar/*?*max_price=*
+Disallow: /explorar/*?*sort=*
+Disallow: /explorar/*?*radius=*
+Disallow: /explorar/*?*user_lat=*
+Disallow: /explorar/*?*user_lng=*
 
-Sitemap: https://www.igualo.com/sitemap.xml
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+Sitemap: https://igualo.com/sitemap.xml

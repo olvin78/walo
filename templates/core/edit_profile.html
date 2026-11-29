@@ -4,10 +4,8 @@
 {% block title %}{% if system_payments_enabled %}Configuración Pro{% else %}Configuración{% endif %} | Igualo{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}" />
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -30,8 +28,8 @@
                 {% endif %}
                 <button class="nav-btn" onclick="switchTab('verify')">
                     <span class="icon">🛡️</span> Verificación
-                    <span class="badge-new">Pronto</span>
                 </button>
+
             </nav>
         </aside>
 
@@ -83,10 +81,12 @@
                             <label>Ubicación actual</label>
                             <div class="input-with-action">
                                 <input type="text" name="location" id="locationInput" value="{{ profile.location }}"
-                                    placeholder="Ej: Managua, Nicaragua">
+                                    placeholder="Ej: Managua, Nicaragua"
+                                    onkeydown="if(event.key==='Enter'){event.preventDefault();searchLocation();}">
                                 <button type="button" onclick="searchLocation()" class="search-btn">Buscar en
                                     mapa</button>
                             </div>
+                            <div id="searchStatus" class="search-status" aria-live="polite"></div>
                         </div>
 
                         <!-- Mapa Interactivo Pro -->
@@ -161,15 +161,25 @@
                             {% if profile.is_pro %}
                             <span class="fluid-pro-badge">Pro activo</span>
                             {% else %}
-                            <a href="{% url 'home' %}#soluciones-pro" class="f-btn pro-cta">Hazme Pro <span class="pro-cta-badge">★</span></a>
+                            <button type="button" class="f-btn pro-cta" onclick="openUpgradeModal();">Hazme Pro <span class="pro-cta-badge">★</span></button>
                             {% endif %}
                         </div>
                         <div style="margin-top: 16px; display: flex; gap: 12px; flex-wrap: wrap;">
                             {% if profile.is_pro %}
                             <button type="button" class="f-btn plan-toggle-btn plan-toggle-danger" onclick="openPlanModal();">Cambiar a Gratis</button>
                             {% else %}
-                            <button type="submit" name="toggle_plan" value="1" class="f-btn plan-toggle-btn plan-toggle-primary">Activar Pro</button>
+                            <button type="button" class="f-btn plan-toggle-btn plan-toggle-primary" onclick="openUpgradeModal();">Activar Pro</button>
                             {% endif %}
+                        </div>
+
+                        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.05);">
+                            <p style="font-size: 0.85rem; color: rgba(255,255,255,0.4); line-height: 1.5; text-align: left;">
+                                {% if profile.is_pro %}
+                                    <strong style="color: rgba(255,255,255,0.6);">Política de Cancelación:</strong> Al cancelar tu plan, este no se renovará para el próximo ciclo. Ten en cuenta que <strong>no se realizarán devoluciones de dinero</strong> por el período actual ya pagado, a menos que la cancelación ocurra dentro de las primeras 12 horas desde la activación y el pago sea anulado antes de nuestro período de facturación (días 23 al 25 de cada mes).
+                                {% else %}
+                                    <strong style="color: rgba(255,255,255,0.6);">Términos de Suscripción PRO:</strong> Al activar tu cuenta Pro, el pago se renovará automáticamente cada mes. Puedes cancelar tu suscripción en cualquier momento desde esta configuración.
+                                {% endif %}
+                            </p>
                         </div>
                     </section>
                 </div>
@@ -204,13 +214,17 @@
                         </div>
 
                         <div class="scanner-actions">
-                            <button type="button" id="startCamBtn" class="f-btn outline" onclick="initCamera()">Iniciar
-                                Escáner</button>
-                            <button type="button" id="captureBtn" class="f-btn solid" style="display:none;"
-                                onclick="takeSnapshot()">Capturar y Validar</button>
+                            <button type="button" id="startCamBtn" class="scanner-btn-primary" onclick="initCamera()">
+                                <span class="btn-icon">📸</span> Iniciar Escáner
+                            </button>
+                            <button type="button" id="captureBtn" class="scanner-btn-capture" style="display:none;" onclick="takeSnapshot()">
+                                <span class="btn-icon">⚡</span> Capturar y Validar
+                            </button>
                         </div>
                     </div>
                 </div>
+
+
 
                 <!-- Footer Acciones -->
                 <div class="settings-footer">
@@ -227,9 +241,59 @@
                         </div>
                         <h3 id="planModalTitle">Cambiar a plan Gratis</h3>
                         <p>Si bajas a Gratis, tus anuncios dejarán de llevar prioridad Pro y perderán la estrella automática.</p>
+                        
+                        <div style="background: rgba(239, 68, 68, 0.05); padding: 15px; border-radius: 12px; margin-top: 15px; border: 1px solid rgba(239, 68, 68, 0.1);">
+                            <p style="font-size: 0.8rem; color: #fca5a5; margin: 0;">
+                                <strong>Importante:</strong> Al cancelar, no se renovará tu suscripción. No hacemos devoluciones de dinero a menos que canceles en las primeras 12 horas y antes de nuestro periodo de cobro (días 23 al 25).
+                            </p>
+                        </div>
+
                         <div class="plan-modal-actions">
-                            <button type="button" class="f-btn outline" onclick="closePlanModal()">Cancelar</button>
-                            <button type="button" class="f-btn plan-modal-confirm" onclick="submitPlanChange()">Sí, cambiar</button>
+                            <button type="button" class="f-btn outline" onclick="closePlanModal()">Cerrar</button>
+                            <button type="button" class="f-btn plan-modal-confirm" onclick="submitPlanChange()">Sí, cancelar Pro</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="planUpgradeModal" class="plan-modal" aria-hidden="true">
+                    <div class="plan-modal-backdrop" onclick="closeUpgradeModal()"></div>
+                    <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="planUpgradeModalTitle" style="border-color: rgba(34, 197, 94, 0.2);">
+                        <div class="plan-modal-top">
+                            <span class="plan-modal-icon" style="background: rgba(34, 197, 94, 0.12); color: #86efac;">👑</span>
+                            <button type="button" class="plan-modal-close" onclick="closeUpgradeModal()">×</button>
+                        </div>
+                        <h3 id="planUpgradeModalTitle">Mejorar a Plan Pro</h3>
+                        <p>Lleva tus anuncios al siguiente nivel. Obtén mayor visibilidad y la insignia Pro en todo tu perfil.</p>
+
+                        <p style="font-size: 0.85rem; color: rgba(255,255,255,0.5); margin: 15px 0 8px;">Elige tu método de pago para continuar:</p>
+
+                        <div class="payment-method-list">
+                            <button type="submit" name="stripe_pay" value="1" class="payment-method-row">
+                                <span class="payment-method-icon" style="background: rgba(99, 91, 255, 0.12); color: #a5a0ff;">💳</span>
+                                <span class="payment-method-info">
+                                    <strong>Tarjeta / Google Pay / Apple Pay</strong>
+                                    <span>Débito, crédito o billetera digital</span>
+                                </span>
+                                <span class="payment-method-chevron">›</span>
+                            </button>
+                            <button type="submit" name="paypal_pay" value="1" class="payment-method-row">
+                                <span class="payment-method-icon" style="background: rgba(0, 112, 186, 0.12); color: #6fb8ff;">🅿️</span>
+                                <span class="payment-method-info">
+                                    <strong>PayPal</strong>
+                                    <span>Paga con tu cuenta PayPal</span>
+                                </span>
+                                <span class="payment-method-chevron">›</span>
+                            </button>
+                        </div>
+
+                        <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 12px; margin-top: 15px; border: 1px solid rgba(255, 255, 255, 0.05);">
+                            <p style="font-size: 0.8rem; color: rgba(255,255,255,0.5); margin: 0;">
+                                <strong>Suscripción:</strong> Al activar, aceptas las Condiciones de Suscripción PRO. El plan se renueva automáticamente. Puedes cancelar en cualquier momento desde esta misma página.
+                            </p>
+                        </div>
+
+                        <div class="plan-modal-actions">
+                            <button type="button" class="f-btn outline" onclick="closeUpgradeModal()" style="width: 100%;">Cerrar</button>
                         </div>
                     </div>
                 </div>
@@ -240,6 +304,52 @@
 </div>
 
 <style>
+    .fluid-pro-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.22);
+        color: #fbbf24;
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+    .f-btn.pro-cta {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: #111827;
+        color: #fbbf24;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(251, 191, 36, 0.22);
+        cursor: pointer;
+    }
+    .f-btn.pro-cta:hover {
+        background: #0f172a;
+        color: #fcd34d;
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34);
+        transform: translateY(-3px);
+    }
+    .pro-cta-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        background: rgba(251, 191, 36, 0.12);
+        color: #fbbf24;
+        font-size: 0.75rem;
+        font-weight: 900;
+        border-radius: 999px;
+        border: 1px solid rgba(251, 191, 36, 0.22);
+        transform: translateY(-1px);
+    }
+
     .settings-fluid-wrapper {
         background: #0a0b10;
         min-height: 100vh;
@@ -498,6 +608,101 @@
         border-radius: 16px;
         margin-bottom: 30px;
         border: 1px solid rgba(255, 255, 255, 0.05);
+        background: #12141a;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .map-fallback {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 20px;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.9rem;
+        background: #12141a;
+        z-index: 500;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .map-fallback a {
+        color: #60a5fa;
+        font-weight: 600;
+    }
+    .map-fallback small {
+        color: rgba(255, 255, 255, 0.4);
+    }
+
+    /* Overlay "Cargando mapa…" mientras llega la primera tesela */
+    .map-loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 0.9rem;
+        background: #12141a;
+        z-index: 500;
+        animation: mapPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes mapPulse {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+    }
+
+    /* Estado del buscador de ubicación */
+    .search-status {
+        margin-top: 6px;
+        font-size: 0.82rem;
+        min-height: 1.1em;
+        color: rgba(255, 255, 255, 0.55);
+    }
+    .search-status.ok { color: #4ade80; }
+    .search-status.err { color: #f87171; }
+
+    /* Toggle Mapa / Satélite */
+    .map-style-toggle {
+        display: flex;
+        background: rgba(18, 20, 26, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .map-style-toggle button {
+        border: 0;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.65);
+        padding: 6px 11px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.15s, color 0.15s;
+    }
+    .map-style-toggle button.active {
+        background: #2563eb;
+        color: #fff;
+    }
+    .map-style-toggle button:not(.active):hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+    }
+
+    /* Fondo oscuro del contenedor Leaflet (evita el recuadro blanco) */
+    .fluid-map .leaflet-container {
+        background: #12141a;
+        font-family: inherit;
+    }
+    .fluid-map .leaflet-control-attribution {
+        padding: 1px 5px;
+        font-size: 9px;
+        opacity: 0.72;
+        background: rgba(18, 20, 26, 0.65);
     }
 
     /* Footer */
@@ -679,6 +884,65 @@
         transform: translateY(-2px);
     }
 
+    .payment-method-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .payment-method-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        padding: 14px 16px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 14px;
+        cursor: pointer;
+        text-align: left;
+        transition: 0.2s;
+        font-family: inherit;
+    }
+
+    .payment-method-row:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .payment-method-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .payment-method-info {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .payment-method-info strong {
+        color: #fff;
+        font-size: 0.9rem;
+    }
+
+    .payment-method-info span {
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 0.78rem;
+        margin-top: 2px;
+    }
+
+    .payment-method-chevron {
+        color: rgba(255, 255, 255, 0.3);
+        font-size: 1.4rem;
+    }
+
     /* Scanner Styles */
     .verify-scanner-card {
         background: rgba(255, 255, 255, 0.02);
@@ -750,7 +1014,63 @@
     .scanner-actions {
         display: flex;
         justify-content: center;
-        gap: 15px;
+        gap: 16px;
+        margin-top: 24px;
+    }
+
+    .scanner-btn-primary {
+        background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 16px 36px;
+        border-radius: 16px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .scanner-btn-primary:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 14px 32px rgba(34, 197, 94, 0.5);
+        background: linear-gradient(135deg, #26d063 0%, #16a34a 100%);
+    }
+
+    .scanner-btn-primary:active {
+        transform: translateY(0) scale(0.98);
+    }
+
+    .scanner-btn-capture {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 16px 36px;
+        border-radius: 16px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .scanner-btn-capture:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 14px 32px rgba(59, 130, 246, 0.5);
+    }
+
+    .btn-icon {
+        font-size: 1.2rem;
     }
 
     .verify-status-msg {
@@ -916,7 +1236,7 @@
         const tab = document.getElementById(`tab-${tabId}`);
         if (!tab) return;
         tab.classList.add('active');
-        if (tabId === 'general') setTimeout(() => map.invalidateSize(), 100);
+        if (tabId === 'general' && map) setTimeout(() => map.invalidateSize(), 100);
     }
 
     function switchTab(tabId) {
@@ -924,6 +1244,16 @@
         if (typeof event !== 'undefined' && event.currentTarget) {
             event.currentTarget.classList.add('active');
         }
+    }
+
+    function openUpgradeModal() {
+        document.getElementById('planUpgradeModal').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeUpgradeModal() {
+        document.getElementById('planUpgradeModal').classList.remove('open');
+        document.body.style.overflow = '';
     }
 
     function openPlanModal() {
@@ -950,7 +1280,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        if (systemPaymentsEnabled && window.location.hash === '#tab-plan') {
+        if (window.location.hash === '#tab-verify') {
+            activateTab('verify');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            const verifyBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.textContent.includes('Verificación'));
+            if (verifyBtn) verifyBtn.classList.add('active');
+        } else if (systemPaymentsEnabled && window.location.hash === '#tab-plan') {
             activateTab('plan');
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
             const planBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.textContent.includes('Mi plan'));
@@ -958,37 +1293,175 @@
         }
     });
 
-    // Inicialización del Mapa (Misma lógica pero con tema oscuro en CartoDB)
+    // Inicialización del Mapa (Leaflet local + teselas con respaldo)
+    let map = null;
+    let marker = null;
     let initialLat = parseFloat("{{ profile.latitude|default:'12.115' }}");
     let initialLng = parseFloat("{{ profile.longitude|default:'-86.236' }}");
-    const map = L.map('profileMap', { maxZoom: 14, minZoom: 7 }).setView([initialLat, initialLng], 11);
-
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; CartoDB &copy; OpenStreetMap', subdomains: 'abcd', maxZoom: 14
-    }).addTo(map);
-
-    let marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
+    const mapEl = document.getElementById('profileMap');
 
     function updateInputs(lat, lng) {
         document.getElementById('latInput').value = lat.toFixed(6);
         document.getElementById('lngInput').value = lng.toFixed(6);
     }
-    marker.on('dragend', () => updateInputs(marker.getLatLng().lat, marker.getLatLng().lng));
-    map.on('click', e => { marker.setLatLng(e.latlng); updateInputs(e.latlng.lat, e.latlng.lng); });
+
+    function mapNotice(msg) {
+        if (!mapEl) return;
+        const div = document.createElement('div');
+        div.className = 'map-fallback';
+        div.textContent = msg;
+        mapEl.appendChild(div);
+    }
+
+    if (typeof L === 'undefined') {
+        mapNotice('No se pudo cargar el mapa. Recarga la página.');
+    } else {
+        map = L.map('profileMap', {
+            maxZoom: 18,
+            minZoom: 7,
+            attributionControl: true
+        }).setView([initialLat, initialLng], 13);
+        map.attributionControl.setPrefix(false);
+
+        // Satélite: foto real Esri + capa de etiquetas (calles/lugares) encima.
+        const satelliteBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri, Earthstar Geographics', maxZoom: 18
+        });
+        const satelliteLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri', maxZoom: 18
+        });
+
+        let generation = 0;
+        let tileLoaded = false;
+        let errorsOnCurrent = 0;
+        let watchdog = null;
+
+        function clearMapOverlays() {
+            mapEl.querySelectorAll('.map-loading, .map-fallback').forEach(el => el.remove());
+        }
+
+        function showMapError() {
+            clearMapOverlays();
+            if (mapEl.querySelector('.map-fallback')) return;
+            const div = document.createElement('div');
+            div.className = 'map-fallback';
+            div.innerHTML = 'No se pudieron cargar las teselas del mapa.<br>' +
+                '<a href="https://www.openstreetmap.org/#map=13/' + initialLat + '/' + initialLng + '" target="_blank" rel="noopener">Abrir esta ubicación en OpenStreetMap ↗</a>' +
+                '<small>Si usas adblock o una red bloqueada, desactívalo para ver el mapa.</small>';
+            mapEl.appendChild(div);
+        }
+
+        function startChain(layers, gen) {
+            function tryAt(i) {
+                const layer = layers[i];
+                layer.on('tileload', function () {
+                    if (gen !== generation || tileLoaded) return;
+                    tileLoaded = true;
+                    if (watchdog) clearTimeout(watchdog);
+                    clearMapOverlays();
+                });
+                layer.on('tileerror', function () {
+                    if (gen !== generation || tileLoaded) return;
+                    errorsOnCurrent += 1;
+                    if (errorsOnCurrent >= 3 && i < layers.length - 1) {
+                        map.removeLayer(layer);
+                        errorsOnCurrent = 0;
+                        tryAt(i + 1);
+                    }
+                });
+                layer.addTo(map);
+            }
+            tryAt(0);
+        }
+
+        function activateSatellite() {
+            generation += 1;
+            const gen = generation;
+            tileLoaded = false;
+            errorsOnCurrent = 0;
+            if (watchdog) clearTimeout(watchdog);
+
+            // Quitar todas las capas de teselas anteriores
+            const toRemove = [];
+            map.eachLayer(l => { if (l instanceof L.TileLayer) toRemove.push(l); });
+            toRemove.forEach(l => map.removeLayer(l));
+
+            clearMapOverlays();
+            const loadingEl = document.createElement('div');
+            loadingEl.className = 'map-loading';
+            loadingEl.textContent = 'Cargando satélite…';
+            mapEl.appendChild(loadingEl);
+
+            startChain([satelliteBase], gen);
+            satelliteLabels.addTo(map); // encima de la foto
+
+            // Si en 8s no llega ninguna tesela → overlay de error (cubre todo el mapa)
+            watchdog = setTimeout(function () {
+                if (gen === generation && !tileLoaded) showMapError();
+            }, 8000);
+
+        }
+
+        activateSatellite();
+
+        marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
+        marker.on('dragend', () => updateInputs(marker.getLatLng().lat, marker.getLatLng().lng));
+        map.on('click', e => { marker.setLatLng(e.latlng); updateInputs(e.latlng.lat, e.latlng.lng); });
+
+        // Leaflet necesita saber su tamaño real cuando el layout ya está dibujado
+        window.addEventListener('load', () => setTimeout(() => map && map.invalidateSize(), 200));
+        setTimeout(() => map && map.invalidateSize(), 400);
+        map.whenReady(() => setTimeout(() => map && map.invalidateSize(), 100));
+    }
 
     async function searchLocation() {
-        const query = document.getElementById('locationInput').value;
+        const input = document.getElementById('locationInput');
+        const status = document.getElementById('searchStatus');
+        const btn = document.querySelector('.search-btn');
+        const query = input.value.trim();
         if (!query) return;
+        if (!map || !marker) {
+            status.textContent = 'El mapa no está disponible en este momento.';
+            status.className = 'search-status err';
+            return;
+        }
         const fullQuery = query.toLowerCase().includes('nicaragua') ? query : query + ", Nicaragua";
+        status.textContent = 'Buscando…';
+        status.className = 'search-status';
+        btn.disabled = true;
         try {
-            const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullQuery)}&countrycodes=ni&limit=1`);
+            const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(fullQuery)}&countrycodes=ni&limit=10`);
             const d = await r.json();
             if (d && d.length > 0) {
-                const lat = parseFloat(d[0].lat); const lon = parseFloat(d[0].lon);
-                map.setView([lat, lon], 13); marker.setLatLng([lat, lon]); updateInputs(lat, lon);
-                document.getElementById('locationInput').value = d[0].display_name.split(',')[0] + ", " + (d[0].address.country || "Nicaragua");
+                // Nominatim suele devolver primero el departamento o municipio.
+                // Para una ciudad, priorizamos city/town/village y no el límite administrativo.
+                const cityTypes = ['city', 'town', 'village', 'hamlet'];
+                const result = d
+                    .map((item, index) => {
+                        const address = item.address || {};
+                        const isCity = cityTypes.includes(item.addresstype) ||
+                            cityTypes.some(type => address[type]);
+                        return { item, score: (isCity ? 100 : 0) + (item.importance || 0) - index * 0.001 };
+                    })
+                    .sort((a, b) => b.score - a.score)[0].item;
+                const lat = parseFloat(result.lat); const lon = parseFloat(result.lon);
+                map.flyTo([lat, lon], 16, { duration: 1.2 });
+                marker.setLatLng([lat, lon]);
+                updateInputs(lat, lon);
+                input.value = result.display_name.split(',')[0] + ', ' + ((result.address && result.address.country) || 'Nicaragua');
+                status.textContent = 'Encontrado: ' + result.display_name;
+                status.className = 'search-status ok';
+            } else {
+                status.textContent = 'No encontramos «' + query + '» en Nicaragua. Prueba con otro nombre.';
+                status.className = 'search-status err';
             }
-        } catch (e) { console.error(e); }
+        } catch (e) {
+            console.error(e);
+            status.textContent = 'No se pudo contactar con el buscador. Revisa tu conexión o desactiva el bloqueador.';
+            status.className = 'search-status err';
+        } finally {
+            btn.disabled = false;
+        }
     }
 
     // Image Previews

@@ -16,9 +16,26 @@ if env_file.exists():
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = env.bool("DEBUG", default=False)
-PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="https://www.igualo.com")
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="https://igualo.com")
 GOOGLE_TAG_MANAGER_ID = env("GOOGLE_TAG_MANAGER_ID", default="").strip()
 
+PAYPAL_MODE = env("PAYPAL_MODE", default="sandbox")
+PAYPAL_CLIENT_ID = env("PAYPAL_CLIENT_ID", default="")
+PAYPAL_SECRET = env("PAYPAL_SECRET", default="")
+PAYPAL_PLAN_ID = env("PAYPAL_PLAN_ID", default="")
+PAYPAL_API_BASE = (
+    "https://api-m.paypal.com" if PAYPAL_MODE == "live" else "https://api-m.sandbox.paypal.com"
+)
+PAYPAL_PRO_PRICE = env("PAYPAL_PRO_PRICE", default="2.99")
+PAYPAL_PRO_CURRENCY = env("PAYPAL_PRO_CURRENCY", default="USD")
+
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+
+# El dominio canónico es igualo.com (sin www, ver PUBLIC_BASE_URL / Site.domain).
+# www.igualo.com se mantiene aquí a propósito: si queda tráfico entrante a la
+# versión con www (enlaces viejos, marcadores), Django debe poder servirlo en
+# vez de devolver 400/403 — el canonical de cada página sigue apuntando a
+# igualo.com de todas formas, así que no genera contenido duplicado indexable.
 ALLOWED_HOSTS = env.list(
     "ALLOWED_HOSTS",
     default=["localhost", "127.0.0.1", "igualo.com", "www.igualo.com"],
@@ -50,6 +67,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sites",
     "django.contrib.sitemaps",
+    "django.contrib.postgres",
     "corsheaders",
     "allauth",
     "allauth.account",
@@ -63,6 +81,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.gzip.GZipMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -74,6 +93,21 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# Caché de página (DatabaseCache: persistente y multiproceso)
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "igualo_cache",
+        "TIMEOUT": 300,
+    }
+}
+
+# Tiempos de caché para páginas públicas (segundos)
+CACHE_HOME_TTL = env.int("CACHE_HOME_TTL", default=120)
+CACHE_CATEGORY_TTL = env.int("CACHE_CATEGORY_TTL", default=300)
+CACHE_CITY_TTL = env.int("CACHE_CITY_TTL", default=300)
+CACHE_LISTING_TTL = env.int("CACHE_LISTING_TTL", default=120)
 
 if DEBUG:
     MIDDLEWARE.insert(2, "config.middleware.HostRedirectMiddleware")
@@ -93,6 +127,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "config.context_processors.tracking",
+                "config.context_processors.system_alert",
             ],
         },
     }
@@ -167,9 +202,8 @@ LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if DEBUG else "https"
-ACCOUNT_EMAIL_REQUIRED = True
-ACCOUNT_USERNAME_REQUIRED = True
-ACCOUNT_AUTHENTICATION_METHOD = "username_email"
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
+ACCOUNT_LOGIN_METHODS = {'email', 'username'}
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_UNIQUE_EMAIL = True
 

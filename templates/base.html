@@ -1,48 +1,62 @@
 {% load static %}
+{% load captcha_tags %}
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}IGUALO | Comprá y vendé fácil en Nicaragua{% endblock %}</title>
+  <title>{% block title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}</title>
   <meta name="description"
-    content="{% block meta_description %}IGUALO es el marketplace para comprar y vender online en Nicaragua. Publicá anuncios gratis, encontrá ofertas y conectá con personas cerca de vos.{% endblock %}" />
+    content="{% block meta_description %}IGUALO es el marketplace líder para compras y anuncios online en Nicaragua. Publicá gratis, encontrá ofertas y vendé más rápido.{% endblock %}" />
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
-  <link rel="canonical" href="{% block canonical %}https://www.igualo.com{{ request.path }}{% endblock %}" />
-  <meta property="og:site_name" content="IGUALO" />
-  <meta property="og:title" content="{% block og_title %}IGUALO | Comprá y vendé fácil en Nicaragua{% endblock %}" />
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}" />
+  <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}" />
+  <link rel="canonical" href="{% block canonical %}{{ site_url }}{{ request.path }}{% endblock %}" />
+  <meta property="og:site_name" content="{{ site_name }}" />
+  <meta property="og:locale" content="es_NI" />
+  <meta property="og:title" content="{% block og_title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}" />
   <meta property="og:description"
-    content="{% block og_description %}Comprá y vendé online en Nicaragua con IGUALO. Marketplace local con anuncios reales cerca de vos.{% endblock %}" />
+    content="{% block og_description %}Hacé tus compras y publicá anuncios online en Nicaragua con IGUALO. Marketplace local con ofertas reales.{% endblock %}" />
   <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
-  <meta property="og:url" content="{% block og_url %}https://www.igualo.com{{ request.path }}{% endblock %}" />
+  <meta property="og:url" content="{% block og_url %}{{ site_url }}{{ request.path }}{% endblock %}" />
   <meta property="og:image"
-    content="{% block og_image %}https://www.igualo.com{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}" />
+    content="{% block og_image %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt"
+    content="{% block og_image_alt %}IGUALO — Comprá y vendé fácil en Nicaragua{% endblock %}" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title"
-    content="{% block twitter_title %}IGUALO | Comprá y vendé fácil en Nicaragua{% endblock %}" />
+    content="{% block twitter_title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}" />
   <meta name="twitter:description"
-    content="{% block twitter_description %}Marketplace local para comprar y vender en Nicaragua. Encontrá ofertas cerca de vos.{% endblock %}" />
+    content="{% block twitter_description %}Marketplace local para compras y anuncios en Nicaragua. Encontrá ofertas y vendé rápido.{% endblock %}" />
   <meta name="twitter:image"
-    content="{% block twitter_image %}https://www.igualo.com{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}" />
+    content="{% block twitter_image %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}" />
+  <meta name="theme-color" content="#0a3d2e" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;600;700&family=Montserrat:wght@800;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;600;700&family=Montserrat:wght@800;900&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="{% static 'css/igualo.css' %}" />
   <link rel="stylesheet" href="{% static 'css/components/cards.css' %}" />
   {% if google_tag_manager_id %}
   <!-- Google Tag Manager -->
-  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-   })(window,document,'script','dataLayer','{{ google_tag_manager_id|escapejs }}');</script>
+   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+   })(window,document,'script','dataLayer','{{ google_tag_manager_id }}');</script>
   <!-- End Google Tag Manager -->
   {% endif %}
   {% block extra_head %}{% endblock %}
   <style>
+    html,
+    body {
+      overflow-x: hidden;
+    }
+
     /* Bug Report Styles */
     .report-bug-trigger {
       background: rgba(251, 191, 36, 0.1);
@@ -173,6 +187,57 @@
       width: 100%;
     }
 
+    .capture-screen-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 15px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px dashed rgba(34, 197, 94, 0.45);
+      border-radius: 10px;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .capture-screen-btn:hover {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--primary);
+    }
+
+    .capture-screen-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .bug-preview {
+      margin-top: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .bug-preview img {
+      width: 100%;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .bug-preview-note {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 600;
+      text-align: center;
+    }
+
     .custom-file-upload input[type="file"] {
       position: absolute;
       width: 1px;
@@ -274,6 +339,35 @@
       display: inline-block;
     }
 
+    .nav-item-with-badge {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-unread-badge {
+      position: absolute;
+      top: -6px;
+      right: -10px;
+      background: var(--primary);
+      color: #000;
+      font-size: 0.65rem;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      box-shadow: 0 2px 8px rgba(34, 197, 94, 0.4);
+      animation: badgePop 0.3s ease;
+    }
+    @keyframes badgePop {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
     .dropdown-trigger {
       background: transparent;
       border: none;
@@ -291,6 +385,25 @@
 
     .dropdown-trigger:hover {
       color: var(--text-main);
+    }
+
+    .dropdown-trigger.is-pro {
+      color: #fbbf24;
+    }
+    .dropdown-trigger.is-pro:hover {
+      color: #fcd34d;
+    }
+    .nav-pro-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      color: #fbbf24;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
     }
 
     .dropdown-trigger .arrow {
@@ -331,6 +444,11 @@
     .dropdown-menu a:hover {
       background: rgba(255, 255, 255, 0.05);
       color: var(--primary) !important;
+    }
+
+    .cmp-navbar-menu.is-pro .dropdown-menu a:hover {
+      background: rgba(212, 175, 55, 0.1);
+      color: #D4AF37 !important;
     }
 
     @keyframes slideDown {
@@ -557,28 +675,132 @@
 </head>
 
 <body class="{% block body_class %}page-home{% endblock %}">
+  {% load system_alert_tags %}
+  {% get_app_alert as app_alert %}
+  {% if app_alert %}
+    {% include "alerts/popup_app.html" %}
+  {% endif %}
+  {% get_system_alerts as system_alerts %}
+  {% if system_alerts %}
+  <style>
+    @keyframes alertGradientAnim {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+  </style>
+  {% for system_alert in system_alerts %}
+    {% if system_alert.name == "Novedad" %}
+    <style>
+      @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes modalPopUp { from { opacity: 0; transform: scale(0.85) translateY(30px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+      @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.6); } 70% { box-shadow: 0 0 0 20px rgba(236, 72, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); } }
+    </style>
+    <div id="sys-alert-bar-{{ system_alert.pk }}" style="position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:10000; display:flex; justify-content:center; align-items:center; background:rgba(0,0,0,0.65); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); animation: modalFadeIn 0.4s ease; overflow: hidden;">
+      
+      <!-- MODAL CARD -->
+      <div style="background: rgba(20, 20, 22, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 28px; padding: 40px 30px; max-width: 380px; width: 90%; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); position: relative; z-index: 2; animation: modalPopUp 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        
+        <button onclick="var b=document.getElementById('sys-alert-bar-{{ system_alert.pk }}');b.remove();try{sessionStorage.setItem('sys_alert_closed_{{ system_alert.pk }}','1')}catch(e){}" style="position:absolute; right:15px; top:15px; background: rgba(255,255,255,0.05); border: none; color: rgba(255,255,255,0.5); cursor:pointer; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(255,255,255,0.1)'; this.style.color='#fff'" onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='rgba(255,255,255,0.5)'">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+
+        <div style="width: 76px; height: 76px; background: linear-gradient(135deg, #6366f1, #ec4899); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; margin: 0 auto 24px; animation: pulseGlow 2s infinite;">
+          ✨
+        </div>
+        
+        <h3 style="font-size: 1.4rem; font-weight: 800; margin: 0 0 12px; color: #fff; letter-spacing: -0.5px;">{{ system_alert.title }}</h3>
+        <p style="font-size: 0.95rem; color: rgba(255,255,255,0.7); line-height: 1.6; margin: 0 0 30px;">
+          {{ system_alert.message }}
+        </p>
+        
+        <button onclick="var b=document.getElementById('sys-alert-bar-{{ system_alert.pk }}');b.remove();try{sessionStorage.setItem('sys_alert_closed_{{ system_alert.pk }}','1')}catch(e){}" style="background: linear-gradient(90deg, #fff, #f0f0f0); color: #000; border: none; padding: 14px 24px; border-radius: 14px; font-weight: 800; font-size: 0.95rem; width: 100%; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 15px rgba(255,255,255,0.2);" onmouseover="this.style.transform='scale(1.03)'; this.style.boxShadow='0 8px 25px rgba(255,255,255,0.3)';" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 15px rgba(255,255,255,0.2)';">
+          ¡Genial, vamos!
+        </button>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js?v=3"></script>
+    <script>
+      if (!sessionStorage.getItem('sys_alert_closed_{{ system_alert.pk }}')) {
+        setTimeout(function() {
+          var duration = 2.5 * 1000;
+          var end = Date.now() + duration;
+          var defaultShapes = ['square', 'circle'];
+          try {
+            if (typeof confetti.shapeFromText === 'function') {
+              defaultShapes.push(confetti.shapeFromText({ text: '〰️', scalar: 8 })); 
+              defaultShapes.push(confetti.shapeFromText({ text: '🎗️', scalar: 7 }));
+              defaultShapes.push(confetti.shapeFromText({ text: '🎊', scalar: 7 }));
+            }
+          } catch(e) { console.error(e); }
+
+          var defaults = { 
+            zIndex: 10005, 
+            gravity: 1.5,
+            ticks: 200,
+            shapes: defaultShapes,
+            colors: ['#6366f1', '#ec4899', '#f59e0b', '#ffffff', '#22c55e'] 
+          };
+          
+          confetti(Object.assign({}, defaults, { particleCount: 150, spread: 360, startVelocity: 55, origin: { x: 0.5, y: 0.5 } }));
+          
+          function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+          var interval = setInterval(function() {
+            var timeLeft = end - Date.now();
+            if (timeLeft <= 0) return clearInterval(interval);
+            var particleCount = 45 * (timeLeft / duration);
+            confetti(Object.assign({}, defaults, { particleCount: particleCount, spread: 360, startVelocity: 35, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.1 } }));
+            confetti(Object.assign({}, defaults, { particleCount: particleCount, spread: 360, startVelocity: 35, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.1 } }));
+          }, 250);
+        }, 300);
+      }
+    </script>
+    {% else %}
+    <div id="sys-alert-bar-{{ system_alert.pk }}" style="position:sticky; top:0; z-index:9999; width:100%; display:flex; justify-content:center; align-items:center; padding:12px 45px 12px 20px; background: rgba(18, 18, 20, 0.75); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(255,255,255,0.06);">
+      <div style="width: 100%; max-width: 900px; text-align: left; line-height: 1.5;">
+        <strong style="font-weight:600; font-size:0.85rem; letter-spacing: 0.3px; color: #fff; margin-right: 6px;">
+          {{ system_alert.title }}
+        </strong>
+        <span style="font-size:0.85rem; font-weight:400; color: rgba(255,255,255,0.65);">
+          {{ system_alert.message }}
+        </span>
+      </div>
+      <button onclick="var b=document.getElementById('sys-alert-bar-{{ system_alert.pk }}');b.remove();try{sessionStorage.setItem('sys_alert_closed_{{ system_alert.pk }}','1')}catch(e){}" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background: transparent; border: none; color: rgba(255,255,255,0.4); cursor:pointer; padding: 8px; display:flex; align-items:center; justify-content:center; transition: color 0.2s ease;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    {% endif %}
+    <script>try{if(sessionStorage.getItem('sys_alert_closed_{{ system_alert.pk }}')==='1'){document.getElementById('sys-alert-bar-{{ system_alert.pk }}').remove()}}catch(e){}</script>
+  {% endfor %}
+  {% endif %}
   {% if google_tag_manager_id %}
   <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ google_tag_manager_id|escapejs }}"
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ google_tag_manager_id }}"
   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
   {% endif %}
-  <nav class="cmp-navbar">
+  <nav class="cmp-navbar{% if nav_is_pro %} is-pro{% endif %}">
     <div class="igualo-container cmp-navbar-inner">
       <a href="/" class="logo">IGUALO <span class="logo-spark">✦</span></a>
 
-      <div class="cmp-navbar-menu" id="navbar-menu">
-        <a href="{% url 'home' %}"><i data-lucide="home" class="nav-icon"></i> Inicio</a>
-        <a href="{% url 'explore' %}"><i data-lucide="search" class="nav-icon"></i> Explorar</a>
+      <div class="cmp-navbar-menu{% if nav_is_pro %} is-pro{% endif %}" id="navbar-menu">
+        <a href="{% url 'home' %}"><i data-lucide="store" class="nav-icon"></i> Inicio</a>
+        <a href="{% url 'explore' %}"><i data-lucide="compass" class="nav-icon"></i> Explorar</a>
 
         {% if user.is_authenticated %}
-        <a href="{% url 'inbox' %}"><i data-lucide="mail" class="nav-icon"></i> Mensajes</a>
+        <a href="{% url 'inbox' %}" class="nav-item-with-badge">
+          <i data-lucide="message-square" class="nav-icon"></i> Mensajes
+          {% if unread_messages %}
+            <span class="nav-unread-badge">{{ unread_messages }}</span>
+          {% endif %}
+        </a>
         <a href="{% url 'favorites' %}"><i data-lucide="heart" class="nav-icon"></i> Favoritos</a>
         <a href="/publicar/"><i data-lucide="plus-circle" class="nav-icon"></i> Publicar</a>
 
         <div class="cmp-navbar-dropdown" id="config-dropdown">
-          <button class="dropdown-trigger" onclick="toggleConfigSubmenu(event)">
-            <i data-lucide="settings" class="nav-icon"></i> Configuraciones <span class="arrow">▾</span>
+          <button class="dropdown-trigger{% if nav_is_pro %} is-pro{% endif %}" onclick="toggleConfigSubmenu(event)">
+            <i data-lucide="settings" class="nav-icon"></i> Configuraciones
+            <span class="arrow">▾</span>
           </button>
           <div class="dropdown-menu" id="config-submenu">
             <a href="{% url 'user_profile' user.username %}"><i data-lucide="user" class="sub-icon"></i> Mi Perfil</a>
@@ -596,7 +818,7 @@
         <a href="{% url 'account_login' %}"><i data-lucide="log-in" class="nav-icon"></i> Entrar</a>
         <a href="{% url 'account_signup' %}" class="cmp-btn cmp-btn-primary nav-cta-mobile"><i data-lucide="rocket"
             class="nav-icon"></i> Registrarse</a>
-        <a href="{% url 'account_login' %}"><i data-lucide="plus-circle" class="nav-icon"></i> Publicar</a>
+        <a href="{% url 'account_login' %}"><i data-lucide="plus-square" class="nav-icon"></i> Publicar</a>
         {% endif %}
 
         {% if user.is_authenticated %}
@@ -612,6 +834,39 @@
       </button>
     </div>
   </nav>
+
+  {% if nav_is_pro %}
+  <div class="pro-strip">
+    <span class="pro-strip-sparkle">✦</span>
+    <span>Cuenta PRO activa</span>
+    <span class="pro-strip-sparkle">✦</span>
+  </div>
+  <style>
+    .pro-strip {
+      background: linear-gradient(90deg, rgba(212,175,55,0.08), rgba(251,191,36,0.18), rgba(212,175,55,0.08));
+      border-bottom: 1px solid rgba(251,191,36,0.25);
+      color: #fbbf24;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .pro-strip-sparkle {
+      display: inline-block;
+      animation: proStripSparkle 2.4s ease-in-out infinite;
+    }
+    .pro-strip-sparkle:nth-child(3) { animation-delay: 1.2s; }
+    @keyframes proStripSparkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+  </style>
+  {% endif %}
 
   <!-- Bug Report Modal -->
   <div id="bug-modal" class="bug-modal-overlay">
@@ -635,9 +890,19 @@
               <span id="bug-file-label">Seleccionar imagen...</span>
             </label>
           </div>
+          <button type="button" class="capture-screen-btn" onclick="captureScreen()">
+            🖥️ Capturar pantalla ahora
+          </button>
+          <div id="bug-screenshot-preview" class="bug-preview" style="display: none;"></div>
+        </div>
+        <div class="bug-form-group">
+          <label>Captcha de verificación:</label>
+          <div style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 12px 15px; border-radius: 10px;">
+            <span style="font-weight: 700; color: #fff; white-space: nowrap;">{% math_captcha %}</span>
+            <input type="text" name="captcha_answer" id="captcha-answer" required placeholder="Tu respuesta" autocomplete="off" style="flex: 1; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 0; outline: none;">
+          </div>
         </div>
         <button type="submit" class="cmp-btn cmp-btn-primary" style="width: 100%; margin-top: 15px;">ENVIAR
-          COMENTARIO</button>
       </form>
     </div>
   </div>
@@ -688,11 +953,14 @@
         <div class="footer-column">
           <h4 style="color: #fff; margin-bottom: 20px; font-size: 1.1rem;">Soporte</h4>
           <div class="footer-links" style="display: flex; flex-direction: column; gap: 12px;">
-            <a href="#" style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Centro de Ayuda</a>
-            <a href="#" style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Reglas de
-              Seguridad</a>
-            <a href="#" style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Consejos para
-              Vender</a>
+            <a href="{% url 'support' %}"
+              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Soporte</a>
+            <a href="{% url 'help_center' %}"
+              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Centro de Ayuda</a>
+            <a href="{% url 'safety_rules' %}"
+              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Reglas de Seguridad</a>
+            <a href="{% url 'selling_tips' %}"
+              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Consejos para Vender</a>
           </div>
         </div>
 
@@ -715,13 +983,27 @@
         style="margin-top: 60px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
         <p style="color: var(--text-muted); font-size: 0.85rem;">&copy; 2026 Igualo. Hecho con ❤️ en Nicaragua para vos.
         </p>
-        <div class="footer-socials" style="display: flex; gap: 20px;">
-          <a href="#" style="color: var(--text-muted); transition: 0.3s;"><i data-lucide="facebook"
-              style="width: 20px;"></i></a>
-          <a href="#" style="color: var(--text-muted); transition: 0.3s;"><i data-lucide="instagram"
-              style="width: 20px;"></i></a>
-          <a href="#" style="color: var(--text-muted); transition: 0.3s;"><i data-lucide="twitter"
-              style="width: 20px;"></i></a>
+        <div class="footer-socials" style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center;">
+          <!-- Facebook Button Premium -->
+          <a href="https://www.facebook.com/profile.php?id=61591618176060" target="_blank" rel="noopener noreferrer"
+             style="display: flex; align-items: center; gap: 8px; color: #fff; background: rgba(24, 119, 242, 0.1); border: 1px solid rgba(24, 119, 242, 0.3); padding: 8px 16px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; text-decoration: none; transition: all 0.3s;"
+             onmouseover="this.style.background='rgba(24, 119, 242, 0.2)'; this.style.borderColor='#1877F2'; this.style.transform='translateY(-2px)';" 
+             onmouseout="this.style.background='rgba(24, 119, 242, 0.1)'; this.style.borderColor='rgba(24, 119, 242, 0.3)'; this.style.transform='translateY(0)';">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" xmlns="http://www.w3.org/2000/svg">
+              <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24V15.562H7.078V12.073h3.047V9.414c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.266h3.414l-.546 3.489h-2.868V24C19.612 23.094 24 18.1 24 12.073z"/>
+            </svg>
+            Facebook
+          </a>
+          <!-- Google Reviews Button Premium -->
+          <a href="https://www.google.com/search?q=IGUALO+Nicaragua" target="_blank" rel="noopener noreferrer"
+             style="display: flex; align-items: center; gap: 8px; color: #fff; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); padding: 8px 16px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; text-decoration: none; transition: all 0.3s;"
+             onmouseover="this.style.background='rgba(251, 191, 36, 0.2)'; this.style.borderColor='#fbbf24'; this.style.transform='translateY(-2px)';" 
+             onmouseout="this.style.background='rgba(251, 191, 36, 0.1)'; this.style.borderColor='rgba(251, 191, 36, 0.3)'; this.style.transform='translateY(0)';">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#fbbf24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+            Califícanos en Google
+          </a>
         </div>
       </div>
     </div>
@@ -872,6 +1154,47 @@
     function openBugModal() {
       document.getElementById('bug-modal').classList.add('is-active');
       document.body.style.overflow = 'hidden';
+    }
+    function captureScreen() {
+      const btn = document.querySelector('.capture-screen-btn');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        alert('Tu navegador no soporta captura de pantalla. Usá el botón "Seleccionar imagen" para adjuntar una captura.');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Seleccionando pantalla...';
+      navigator.mediaDevices.getDisplayMedia({ video: true })
+        .then(stream => {
+          const video = document.createElement('video');
+          video.srcObject = stream;
+          video.onloadedmetadata = () => {
+            video.play();
+            setTimeout(() => {
+              const canvas = document.createElement('canvas');
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+              stream.getTracks().forEach(track => track.stop());
+              canvas.toBlob(blob => {
+                const file = new File([blob], 'captura-igualo.png', { type: 'image/png' });
+                const input = document.getElementById('bug-screenshot');
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                input.files = dt.files;
+                updateFileName(input);
+                const preview = document.getElementById('bug-screenshot-preview');
+                preview.innerHTML = '<img src="' + canvas.toDataURL('image/png') + '"><p class="bug-preview-note">✔ Captura lista para enviar</p>';
+                preview.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = '🖥️ Volver a capturar pantalla';
+              }, 'image/png');
+            }, 300);
+          };
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = '🖥️ Capturar pantalla ahora';
+        });
     }
     function closeBugModal() {
       document.getElementById('bug-modal').classList.remove('is-active');

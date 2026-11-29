@@ -11,14 +11,29 @@
 
 <style>
     /* 1. RESET & ESTILO GLOBAL DEL SHELL */
+    html.page-chat-shell, 
+    body.page-chat-shell { 
+        overflow: hidden !important; 
+        height: 100vh !important; 
+        height: 100dvh !important; 
+    }
+    
+    .page-chat-shell footer.footer, 
     .page-chat-shell footer.cmp-footer, 
-    .page-chat-shell .cookie-banner { display: none !important; }
+    .page-chat-shell .pro-strip, 
+    .page-chat-shell .cookie-banner { 
+        display: none !important; 
+    }
+
+    .page-chat-shell .cmp-navbar {
+        display: none !important;
+    }
     
     :root {
         --chat-navy: #0f172a;
         --chat-bg: #f3f4f6; /* Gris muy suave tipo iOS */
-        --chat-bubble-me: #22c55e;
-        --chat-bubble-me-text: #ffffff;
+        --chat-bubble-me: {% if nav_is_pro %}#D4AF37{% else %}#22c55e{% endif %};
+        --chat-bubble-me-text: {% if nav_is_pro %}#1f2937{% else %}#ffffff{% endif %};
         --chat-bubble-their: #ffffff;
         --chat-bubble-their-text: #1e293b;
         --chat-online: #10b981;
@@ -27,17 +42,18 @@
     .chat-shell {
         position: fixed;
         inset: 0;
-        top: 70px; /* Debajo de la navbar global */
+        top: 0 !important;
         display: flex;
         flex-direction: column;
         background: var(--chat-bg);
-        z-index: 1000;
-        height: calc(100dvh - 70px);
+        z-index: 10000;
+        height: 100vh !important;
+        height: 100dvh !important;
         font-family: 'Sora', 'Inter', sans-serif;
     }
 
     @media (max-width: 768px) {
-        .chat-shell { top: 60px; height: calc(100dvh - 60px); }
+        .chat-shell { top: 0 !important; height: 100vh !important; height: 100dvh !important; }
     }
 
     /* 2. TOPBAR (HEADER DEL CHAT) */
@@ -138,14 +154,19 @@
         position: relative;
         transition: 0.3s;
         word-wrap: break-word;
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        -webkit-touch-callout: none;
     }
 
     /* BURBUJA PROPIA (VERDE PREMIUM) */
-    .chat-bubble.mine { 
+    .chat-bubble.mine {
         background: var(--chat-bubble-me);
         color: var(--chat-bubble-me-text);
-        border-radius: 18px 18px 4px 18px; 
-        box-shadow: 0 2px 8px rgba(34, 197, 94, 0.15);
+        border-radius: 18px 18px 4px 18px;
+        box-shadow: 0 2px 8px {% if nav_is_pro %}rgba(212, 175, 55, 0.25){% else %}rgba(34, 197, 94, 0.15){% endif %};
     }
     .chat-bubble.their { 
         background: var(--chat-bubble-their);
@@ -237,6 +258,15 @@
         box-shadow: 0 4px 12px rgba(157, 23, 77, 0.08);
         font-size: 0.88rem;
     }
+    .offer-sender-link {
+        display: inline-block;
+        margin: 2px 0 7px;
+        color: #831843;
+        font-size: 0.8rem;
+        font-weight: 900;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
 
     .bubble-meta {
         font-size: 0.65rem;
@@ -249,6 +279,184 @@
         justify-content: flex-end;
     }
     .mine .bubble-meta { color: rgba(255,255,255,0.85); }
+
+    .chat-bubble, .chat-bubble * {
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-user-drag: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .chat-bubble.is-pressing { filter: brightness(0.92); }
+
+    .chat-text--deleted {
+        font-style: italic;
+        opacity: 0.65;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    /* LIGHTBOX DE FOTOS AL ESTILO WHATSAPP */
+    .chat-lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(12px);
+        z-index: 999999 !important;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .chat-lightbox.is-active { display: flex; }
+    .chat-lightbox img {
+        max-width: 92vw;
+        max-height: 88vh;
+        border-radius: 12px;
+        object-fit: contain;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        transition: transform 0.2s ease;
+    }
+    .chat-lightbox-close {
+        position: absolute;
+        top: 24px;
+        right: 24px;
+        background: rgba(255, 255, 255, 0.15);
+        border: none;
+        color: #fff;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 1.8rem;
+        backdrop-filter: blur(5px);
+        transition: 0.2s;
+        z-index: 1000000;
+    }
+    .chat-lightbox-close:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.05);
+    }
+
+    /* MENÚ DE ACCIONES DE MENSAJE (mantener presionado / clic derecho) */
+    .msg-actions-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(6px);
+        z-index: 999999 !important;
+        align-items: flex-end;
+        justify-content: center;
+    }
+    .msg-actions-overlay.is-active { display: flex; }
+    .msg-actions-sheet {
+        background: #1e293b;
+        color: #ffffff;
+        width: 100%;
+        max-width: 420px;
+        border-radius: 22px 22px 0 0;
+        padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        animation: msgSheetUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .msg-actions-handle {
+        width: 40px;
+        height: 4px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 999px;
+        margin: 6px auto 12px;
+    }
+    @media (min-width: 640px) {
+        .msg-actions-overlay { align-items: center; }
+        .msg-actions-sheet { border-radius: 18px; }
+    }
+    @keyframes msgSheetUp {
+        from { transform: translateY(24px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    .msg-action-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border: none;
+        background: rgba(255, 255, 255, 0.05);
+        color: #f1f5f9;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .msg-action-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+    .msg-action-btn i { width: 18px; height: 18px; color: inherit; }
+    .msg-action-btn--danger {
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.12);
+    }
+    .msg-action-btn--danger:hover {
+        background: rgba(239, 68, 68, 0.22);
+    }
+    .msg-action-btn--danger i { color: #ef4444; }
+    .msg-action-cancel {
+        margin-top: 6px;
+        padding: 14px;
+        border: none;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text-muted);
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    /* BOTÓN CHEVRON EN BURBUJA (ESTILO WHATSAPP WEB) */
+    .chat-bubble-chevron {
+        position: absolute;
+        top: 4px;
+        right: 6px;
+        background: rgba(0, 0, 0, 0.3);
+        border: none;
+        color: rgba(255, 255, 255, 0.9);
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.2s ease, background 0.2s;
+        z-index: 10;
+    }
+    .chat-bubble:hover .chat-bubble-chevron,
+    .chat-bubble.is-pressing .chat-bubble-chevron {
+        opacity: 1;
+    }
+    .chat-bubble-chevron:hover {
+        background: rgba(0, 0, 0, 0.6);
+    }
+    .chat-bubble-chevron i {
+        width: 14px;
+        height: 14px;
+    }
+    @media (max-width: 768px) {
+        .chat-bubble-chevron {
+            opacity: 0.65;
+        }
+    }
 
     /* 5. MEDIA GRID (PREMIUM ADAPTIVE LOOK) */
     .chat-media-grid--multi {
@@ -314,12 +522,12 @@
         border-radius: 50%;
         display: flex; align-items: center; justify-content: center;
         cursor: pointer;
-        box-shadow: 0 4px 10px rgba(34, 197, 94, 0.3);
+        box-shadow: 0 4px 10px {% if nav_is_pro %}rgba(212, 175, 55, 0.4){% else %}rgba(34, 197, 94, 0.3){% endif %};
         transition: 0.3s;
     }
-    .btn-composer-send:hover { 
+    .btn-composer-send:hover {
         transform: scale(1.05);
-        background: #16a34a;
+        background: {% if nav_is_pro %}#c5a028{% else %}#16a34a{% endif %};
     }
     
     /* ESPECIAL RECORDING */
@@ -349,6 +557,10 @@
     }
     .view-once-pro:hover { background: rgba(0,0,0,0.08); border-color: var(--chat-bubble-me); }
     .view-once-title { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+    .view-once-pro.is-pro {
+        border: 2px solid #D4AF37 !important;
+    }
 
     /* AUDIO PREMIUM */
     .chat-audio-player {
@@ -409,6 +621,7 @@
 {% endblock %}
 
 {% block content %}
+{% with viewer_id=viewer_id|default:request.user.pk %}
 <div class="chat-shell">
     <!-- TOPBAR -->
     <header class="chat-topbar">
@@ -445,17 +658,21 @@
     <!-- THREAD -->
     <div id="chat-thread" class="chat-thread">
         {% for group in grouped_messages %}
-            {% with first_msg=group.messages|first %}
+            {% with first_msg=group.messages|first last_msg=group.messages|last %}
                 {% if "HE HECHO UNA OFERTA" in first_msg.text %}
                     <div class="chat-bubble--offer">
                         <div style="font-size: 0.7rem; text-transform: uppercase; margin-bottom: 4px; opacity: 0.7;">Propuesta recibida</div>
+                        <a class="offer-sender-link" href="{% url 'user_profile' first_msg.sender.username %}">
+                            Ver perfil de {{ first_msg.sender.username }}
+                        </a>
+                        <div style="font-size: 0.78rem; margin-bottom: 4px; opacity: 0.78;">Puedes responderle directamente en este chat.</div>
                         📣 {{ first_msg.text }}
                     </div>
                 {% else %}
-                    <div class="chat-bubble-wrapper {% if first_msg.sender_id == request.user.pk %}mine{% else %}their{% endif %}" id="msg-{{ first_msg.id }}">
+                    <div class="chat-bubble-wrapper {% if first_msg.sender_id == viewer_id %}mine{% else %}their{% endif %}" id="msg-{{ first_msg.id }}">
                         
                         {# AVATAR DEL OTRO USUARIO #}
-                        {% if first_msg.sender_id != request.user.pk %}
+                        {% if first_msg.sender_id != viewer_id %}
                             <div class="chat-message-avatar">
                                 {% if other_user.profile.avatar %}
                                     <img src="{{ other_user.profile.avatar.url }}" alt="U">
@@ -465,25 +682,37 @@
                             </div>
                         {% endif %}
 
-                        <div class="chat-bubble {% if first_msg.sender_id == request.user.pk %}mine{% else %}their{% endif %} {% if group.is_media_group %}chat-bubble--has-image{% endif %}">
+                        <div class="chat-bubble {% if first_msg.sender_id == viewer_id %}mine{% else %}their{% endif %} {% if group.is_media_group %}chat-bubble--has-image{% endif %}"
+                             data-msg-id="{% for gm in group.messages %}{{ gm.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                             data-mine="{% if first_msg.sender_id == viewer_id %}1{% else %}0{% endif %}"
+                             data-deleted="{% if last_msg.is_deleted %}1{% else %}0{% endif %}"
+                             oncontextmenu="return handleContextMenu(event, this);"
+                             style="-webkit-touch-callout: none;"
+                             onmousedown="handlePressStart(event, this)" onmouseup="handlePressEnd(event, this)" onmouseleave="handlePressCancel(this)"
+                             ontouchstart="handlePressStart(event, this)" ontouchend="handlePressEnd(event, this)" ontouchmove="handlePressCancel(this)">
                             
+                            <button type="button" class="chat-bubble-chevron" onclick="event.stopPropagation(); showMessageActions(this.closest('.chat-bubble'))" title="Opciones del mensaje">
+                                <i data-lucide="chevron-down"></i>
+                            </button>
                             {# IMAGEN (GRID ADAPTATIVO: Ocultación total de vistos) #}
                             {% if group.is_media_group %}
                                 <div class="chat-bubble-media-container {% if group.messages|length > 1 %}chat-media-grid--multi{% endif %}">
                                     {% for m in group.messages %}
                                         {# Determinamos si debe ocultarse totalmente #}
-                                        {% if m.is_view_once and m.sender_id == request.user.pk and m.viewed_by_sender %}
+                                        {% if m.is_deleted %}
+                                            {# Se muestra como "Mensaje eliminado" en el bloque de texto #}
+                                        {% elif m.is_view_once and m.sender_id == viewer_id and m.viewed_by_sender %}
                                             {# No renderizar nada #}
-                                        {% elif m.is_view_once and m.sender_id != request.user.pk and m.viewed_by_receiver %}
+                                        {% elif m.is_view_once and m.sender_id != viewer_id and m.viewed_by_receiver %}
                                             {# No renderizar nada #}
                                         {% else %}
                                             {% if m.is_view_once %}
-                                                <div class="view-once-pro" onclick="openViewOnce('{{ m.image.url }}', {{ m.id }})">
+                                                <div class="view-once-pro{% if nav_is_pro %} is-pro{% endif %}" onclick="openViewOnce('{{ m.image.url }}', {{ m.id }})">
                                                     <i data-lucide="eye-off" style="width: 28px; color: #fff;"></i>
                                                     <span class="view-once-title" style="color:#fff;">Foto</span>
                                                 </div>
                                             {% else %}
-                                                <img src="{{ m.image.url }}" alt="Media" onclick="window.open(this.src)" 
+                                                <img src="{{ m.image.url }}" alt="Media" onclick="openImageLightbox(this.src)"
                                                      class="{% if group.messages|length == 3 and forloop.first %}grid-span-full{% endif %}">
                                             {% endif %}
                                         {% endif %}
@@ -493,7 +722,12 @@
 
                             {# CONTENIDO DE TEXTO / CAPTION #}
                             {% for m in group.messages %}
-                                {% if m.text or m.audio %}
+                                {% if m.is_deleted %}
+                                    <div class="chat-bubble-caption">
+                                        <div class="chat-text chat-text--deleted"><i data-lucide="ban" style="width:14px; vertical-align:-2px;"></i> Mensaje eliminado</div>
+                                        <div class="bubble-meta">{{ m.created_at|date:"H:i" }}</div>
+                                    </div>
+                                {% elif m.text or m.audio %}
                                     <div class="chat-bubble-caption">
                                         {# AUDIO #}
                                         {% if m.audio %}
@@ -518,8 +752,12 @@
 
                                         <div class="bubble-meta">
                                             {{ m.created_at|date:"H:i" }}
-                                            {% if m.sender_id == request.user.pk %}
-                                                <i data-lucide="check-check" style="width: 12px; margin-left: 2px;"></i>
+                                            {% if m.sender_id == viewer_id %}
+                                                {% if m.is_read %}
+                                                    <i data-lucide="check-check" style="width: 12px; margin-left: 2px; color: {% if nav_is_pro %}#D4AF37{% else %}#22c55e{% endif %};"></i>
+                                                {% else %}
+                                                    <i data-lucide="check" style="width: 12px; margin-left: 2px; color: rgba(255,255,255,0.5);"></i>
+                                                {% endif %}
                                             {% endif %}
                                         </div>
                                     </div>
@@ -530,8 +768,12 @@
                                             <div class="chat-bubble-caption" style="padding-top: 0;">
                                                 <div class="bubble-meta">
                                                     {{ m.created_at|date:"H:i" }}
-                                                    {% if m.sender_id == request.user.pk %}
-                                                        <i data-lucide="check-check" style="width: 12px; margin-left: 2px;"></i>
+                                                    {% if m.sender_id == viewer_id %}
+                                                        {% if m.is_read %}
+                                                            <i data-lucide="check-check" style="width: 12px; margin-left: 2px; color: {% if nav_is_pro %}#D4AF37{% else %}#22c55e{% endif %};"></i>
+                                                        {% else %}
+                                                            <i data-lucide="check" style="width: 12px; margin-left: 2px; color: rgba(255,255,255,0.5);"></i>
+                                                        {% endif %}
                                                     {% endif %}
                                                 </div>
                                             </div>
@@ -588,7 +830,101 @@
     </footer>
 </div>
 
+<div class="chat-lightbox" id="chatLightbox" onclick="closeImageLightbox()">
+    <button type="button" class="chat-lightbox-close" onclick="closeImageLightbox()">&times;</button>
+    <img id="chatLightboxImg" src="" alt="Foto" onclick="event.stopPropagation()">
+</div>
+
+<div class="msg-actions-overlay" id="msgActionsOverlay" onclick="closeMessageActions()">
+    <div class="msg-actions-sheet" onclick="event.stopPropagation()">
+        <div class="msg-actions-handle"></div>
+        <button type="button" class="msg-action-btn" id="msgActionCopyText" onclick="copyMessageText()">
+            <i data-lucide="copy"></i> Copiar texto
+        </button>
+        <button type="button" class="msg-action-btn" id="msgActionForward" onclick="openForwardModal()">
+            <i data-lucide="forward"></i> Reenviar
+        </button>
+        <button type="button" class="msg-action-btn" onclick="performDeleteMessage('me')">
+            <i data-lucide="trash"></i> Eliminar para mí
+        </button>
+        <button type="button" class="msg-action-btn msg-action-btn--danger" id="msgActionDeleteEveryone" onclick="performDeleteMessage('everyone')">
+            <i data-lucide="trash-2"></i> Eliminar para todos
+        </button>
+        <button type="button" class="msg-action-cancel" onclick="closeMessageActions()">Cancelar</button>
+    </div>
+</div>
+
+<!-- MODAL DE REENVÍO (ESTILO WHATSAPP) -->
+<div class="msg-actions-overlay" id="forwardModalOverlay" onclick="closeForwardModal()">
+    <div class="msg-actions-sheet forward-sheet" onclick="event.stopPropagation()" style="max-height: 80vh;">
+        <div class="msg-actions-handle"></div>
+        <div style="font-weight: 700; font-size: 1.1rem; color: #fff; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+            <span>Reenviar mensaje</span>
+            <button type="button" onclick="closeForwardModal()" style="background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer;">&times;</button>
+        </div>
+        
+        <input type="text" id="forwardSearchInput" onkeyup="filterForwardChats()" placeholder="Buscar chat..." style="width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; font-size: 0.9rem; outline: none; margin-bottom: 12px;">
+
+        <div id="forwardChatsList" style="overflow-y: auto; max-height: 300px; display: flex; flex-direction: column; gap: 6px;">
+            {% for c in user_conversations %}
+                {% for p in c.participants.all %}
+                    {% if p.id != viewer_id %}
+                        <label class="forward-chat-item" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(255,255,255,0.03); border-radius: 12px; cursor: pointer;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                {% if p.profile.avatar %}
+                                    <img src="{{ p.profile.avatar.url }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
+                                {% else %}
+                                    <div style="width: 36px; height: 36px; border-radius: 50%; background: #334155; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #94a3b8; font-size: 0.85rem;">{{ p.username|slice:":1"|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <div class="chat-name" style="font-weight: 600; font-size: 0.9rem; color: #f8fafc;">{{ p.username }}</div>
+                                    <div style="font-size: 0.75rem; color: #94a3b8;">{% if c.listing %}{{ c.listing.title|truncatechars:25 }}{% else %}Consulta General{% endif %}</div>
+                                </div>
+                            </div>
+                            <input type="checkbox" class="forward-checkbox" value="{{ c.id }}" style="width: 18px; height: 18px; accent-color: #22c55e;" onchange="updateForwardButton()">
+                        </label>
+                    {% endif %}
+                {% endfor %}
+            {% empty %}
+            {% endfor %}
+
+            {% if my_followers %}
+                <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin: 10px 0 4px;">Seguidores</div>
+                {% for f in my_followers %}
+                    <label class="forward-chat-item" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(255,255,255,0.03); border-radius: 12px; cursor: pointer;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            {% if f.profile.avatar %}
+                                <img src="{{ f.profile.avatar.url }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;">
+                            {% else %}
+                                <div style="width: 36px; height: 36px; border-radius: 50%; background: #334155; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #94a3b8; font-size: 0.85rem;">{{ f.username|slice:":1"|upper }}</div>
+                            {% endif %}
+                            <div>
+                                <div class="chat-name" style="font-weight: 600; font-size: 0.9rem; color: #f8fafc;">{{ f.username }}</div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">Te sigue</div>
+                            </div>
+                        </div>
+                        <input type="checkbox" class="forward-checkbox-user" value="{{ f.id }}" style="width: 18px; height: 18px; accent-color: #22c55e;" onchange="updateForwardButton()">
+                    </label>
+                {% endfor %}
+            {% endif %}
+
+            {% if not user_conversations and not my_followers %}
+                <div style="text-align: center; color: #94a3b8; padding: 20px; font-size: 0.85rem;">No tienes otros chats ni seguidores todavía</div>
+            {% endif %}
+        </div>
+
+        <button type="button" id="btnExecuteForward" onclick="performForwardMessage()" disabled style="margin-top: 12px; width: 100%; padding: 14px; background: #22c55e; color: #fff; border: none; border-radius: 12px; font-weight: 700; font-size: 0.95rem; cursor: pointer; opacity: 0.5; transition: 0.2s;">
+            Reenviar
+        </button>
+    </div>
+</div>
+
 <script>
+    // Variables globales para polling
+    window.CONVERSATION_ID = {{ conversation.id }};
+    window.CURRENT_USER_ID = {{ viewer_id }};
+    window.NAV_IS_PRO = {% if nav_is_pro %}true{% else %}false{% endif %};
+
     // Inicializar Iconos
     lucide.createIcons();
 
@@ -741,10 +1077,269 @@
         window.open(url, '_blank');
         fetch(`/mensajes/visto/${msgId}/`).then(res => {
             if (res.ok) {
-                location.reload(); 
+                location.reload();
             }
         });
     }
 
+    // --- Lightbox de fotos (se agrandan en la misma página) ---
+    let suppressNextClick = false;
+    function openImageLightbox(src) {
+        if (suppressNextClick) { suppressNextClick = false; return; }
+        const lightbox = document.getElementById('chatLightbox');
+        document.getElementById('chatLightboxImg').src = src;
+        lightbox.classList.add('is-active');
+    }
+    function closeImageLightbox() {
+        document.getElementById('chatLightbox').classList.remove('is-active');
+        document.getElementById('chatLightboxImg').src = '';
+    }
+
+    // --- Mantener presionado / Clic derecho en mensaje (estilo WhatsApp) ---
+    let pressTimer = null;
+    let activePressMsgId = null;
+    let activePressEl = null;
+
+    function handleContextMenu(event, el) {
+        if (event) event.preventDefault();
+        suppressNextClick = true;
+        if (navigator.vibrate) navigator.vibrate(25);
+        showMessageActions(el);
+        return false;
+    }
+
+    function handlePressStart(event, el) {
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => {
+            el.classList.add('is-pressing');
+            suppressNextClick = true;
+            if (navigator.vibrate) navigator.vibrate(25);
+            showMessageActions(el);
+        }, 300);
+    }
+    function handlePressEnd(event, el) {
+        clearTimeout(pressTimer);
+        el.classList.remove('is-pressing');
+    }
+    function handlePressCancel(el) {
+        clearTimeout(pressTimer);
+        el.classList.remove('is-pressing');
+    }
+
+    function showMessageActions(el) {
+        if (window.getSelection) {
+            window.getSelection().removeAllRanges();
+        }
+        activePressEl = el;
+        activePressMsgId = el.dataset.msgId;
+        const isMine = el.dataset.mine === '1';
+        const isDeleted = el.dataset.deleted === '1';
+
+        const textEl = el.querySelector('.chat-text');
+        const copyBtn = document.getElementById('msgActionCopyText');
+        if (copyBtn) {
+            copyBtn.style.display = (textEl && textEl.innerText.trim() && !isDeleted && !textEl.classList.contains('chat-text--deleted')) ? 'flex' : 'none';
+        }
+
+        const deleteEveryoneBtn = document.getElementById('msgActionDeleteEveryone');
+        if (deleteEveryoneBtn) {
+            deleteEveryoneBtn.style.display = (isMine && !isDeleted) ? 'flex' : 'none';
+        }
+
+        document.getElementById('msgActionsOverlay').classList.add('is-active');
+        lucide.createIcons();
+    }
+    function closeMessageActions() {
+        document.getElementById('msgActionsOverlay').classList.remove('is-active');
+    }
+    function copyMessageText() {
+        if (activePressEl) {
+            const textEl = activePressEl.querySelector('.chat-text');
+            if (textEl && textEl.innerText.trim()) {
+                navigator.clipboard.writeText(textEl.innerText.trim());
+            }
+        }
+        closeMessageActions();
+    }
+
+    // --- REENVÍO DE MENSAJES (ESTILO WHATSAPP) ---
+    function openForwardModal() {
+        closeMessageActions();
+        const modal = document.getElementById('forwardModalOverlay');
+        if (modal) {
+            document.querySelectorAll('.forward-checkbox, .forward-checkbox-user').forEach(cb => cb.checked = false);
+            updateForwardButton();
+            modal.classList.add('is-active');
+        }
+    }
+    function closeForwardModal() {
+        const modal = document.getElementById('forwardModalOverlay');
+        if (modal) modal.classList.remove('is-active');
+    }
+    function updateForwardButton() {
+        const selected = document.querySelectorAll('.forward-checkbox:checked, .forward-checkbox-user:checked');
+        const btn = document.getElementById('btnExecuteForward');
+        if (btn) {
+            if (selected.length > 0) {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.innerText = `Reenviar a (${selected.length})`;
+            } else {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.innerText = 'Reenviar';
+            }
+        }
+    }
+    function filterForwardChats() {
+        const query = document.getElementById('forwardSearchInput').value.toLowerCase();
+        document.querySelectorAll('.forward-chat-item').forEach(item => {
+            const name = item.querySelector('.chat-name').innerText.toLowerCase();
+            item.style.display = name.includes(query) ? 'flex' : 'none';
+        });
+    }
+    function performForwardMessage() {
+        const selectedConvs = Array.from(document.querySelectorAll('.forward-checkbox:checked')).map(cb => cb.value);
+        const selectedUsers = Array.from(document.querySelectorAll('.forward-checkbox-user:checked')).map(cb => cb.value);
+        if ((selectedConvs.length === 0 && selectedUsers.length === 0) || !activePressMsgId) return;
+
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const btn = document.getElementById('btnExecuteForward');
+        btn.disabled = true;
+        btn.innerText = "Reenviando...";
+
+        fetch(`/mensajes/mensaje/reenviar/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken },
+            body: new URLSearchParams({
+                message_ids: activePressMsgId,
+                target_conversation_ids: selectedConvs.join(','),
+                target_user_ids: selectedUsers.join(',')
+            }),
+        }).then(res => res.json()).then(data => {
+            closeForwardModal();
+            if (data.status === 'success') {
+                alert(`Mensaje reenviado con éxito.`);
+            } else {
+                alert(data.error || "Error al reenviar mensaje");
+            }
+        }).catch(() => {
+            closeForwardModal();
+            alert("Error al reenviar mensaje");
+        });
+    }
+    function performDeleteMessage(scope) {
+        closeMessageActions();
+        if (!activePressMsgId) return;
+
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        fetch(`/mensajes/mensaje/eliminar/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken },
+            body: new URLSearchParams({ scope, message_ids: activePressMsgId }),
+        }).then(res => res.json()).then(data => {
+            if (data.error) {
+                alert(data.error);
+            } else {
+                location.reload();
+            }
+        }).catch(() => {
+            location.reload();
+        });
+    }
+
+    // --- Polling estilo WhatsApp (recibir mensajes nuevos + ticks de leído) ---
+    let lastMessageId = 0;
+    const messageElements = thread.querySelectorAll('[id^="msg-"]');
+    if (messageElements.length > 0) {
+        lastMessageId = Math.max(...Array.from(messageElements).map(el => parseInt(el.id.replace('msg-', '')) || 0));
+    }
+
+    function pollChat() {
+        const url = `/mensajes/${window.CONVERSATION_ID}/poll/?last_id=${lastMessageId}`;
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(res => res.json())
+            .then(data => {
+                if (data.messages && data.messages.length > 0) {
+                    let wasAtBottom = (thread.scrollHeight - thread.scrollTop - thread.clientHeight) < 80;
+                    data.messages.forEach(m => {
+                        appendNewMessage(m);
+                        lastMessageId = Math.max(lastMessageId, m.id);
+                    });
+                    if (wasAtBottom) scrollToBottom();
+                }
+                // Actualizar ticks de leído de mis mensajes (doble check verde)
+                if (data.my_read_ids && data.my_read_ids.length > 0) {
+                    data.my_read_ids.forEach(id => {
+                        const wrapper = document.getElementById(`msg-${id}`);
+                        if (!wrapper) return;
+                        const meta = wrapper.querySelector('.bubble-meta i');
+                        if (meta) {
+                            meta.setAttribute('data-lucide', 'check-check');
+                            meta.style.color = window.NAV_IS_PRO ? '#D4AF37' : '#22c55e';
+                        }
+                    });
+                    lucide.createIcons();
+                }
+            })
+            .catch(() => {});
+    }
+
+    function appendNewMessage(m) {
+        const isMine = m.sender_id === window.CURRENT_USER_ID;
+        const wrapper = document.createElement('div');
+        wrapper.className = `chat-bubble-wrapper ${isMine ? 'mine' : 'their'}`;
+        wrapper.id = `msg-${m.id}`;
+
+        let content = '';
+        if (m.image) {
+            content += `<div class="chat-bubble-media-container"><img src="${m.image}" alt="Media" onclick="openImageLightbox(this.src)"></div>`;
+        }
+        if (m.text) {
+            content += `<div class="chat-text">${m.text.replace(/\n/g, '<br>')}</div>`;
+        }
+        if (m.audio) {
+            content += `<div class="chat-audio-player"><audio src="${m.audio}" controls style="width:200px;height:40px;"></audio></div>`;
+        }
+        const readIcon = isMine
+            ? (m.is_read
+                ? `<i data-lucide="check-check" style="width:12px;margin-left:2px;color:#22c55e;"></i>`
+                : `<i data-lucide="check" style="width:12px;margin-left:2px;color:rgba(255,255,255,0.5);"></i>`)
+            : '';
+        content += `<div class="bubble-meta">${m.time} ${readIcon}</div>`;
+
+        const bubble = document.createElement('div');
+        bubble.className = `chat-bubble ${isMine ? 'mine' : 'their'}`;
+        bubble.innerHTML = content;
+        wrapper.appendChild(bubble);
+        thread.appendChild(wrapper);
+        lucide.createIcons();
+    }
+
+    setInterval(pollChat, 4000);
+    setTimeout(scrollToBottom, 150);
+
 </script>
+{% endwith %}
+{% if admin_preview %}
+<style>
+    .msg-action-btn, .chat-composer, .chat-bubble-wrapper .msg-menu,
+    #rec-btn-v4, .view-once-overlay { display: none !important; }
+    .admin-preview-bar {
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 99999;
+        background: #1e293b; color: #fff; padding: 8px 16px;
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 0.85rem; box-shadow: 0 -2px 10px rgba(0,0,0,.3);
+    }
+    .admin-preview-bar a {
+        background: #ef4444; color: #fff; text-decoration: none;
+        padding: 6px 14px; border-radius: 8px; font-weight: 700;
+    }
+    body { padding-bottom: 48px !important; }
+</style>
+<div class="admin-preview-bar">
+    <span>👁 <strong>Vista previa de administrador</strong> — nadie recibe notificaci&oacute;n ni se marca nada como le&iacute;do</span>
+    <a href="/admin/core/conversation/">✕ Liberar chat</a>
+</div>
+{% endif %}
 {% endblock %}

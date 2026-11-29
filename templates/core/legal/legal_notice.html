@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block title %}Aviso Legal | IGUALO · NICARAGUA{% endblock %}
+{% block meta_description %}Aviso legal de IGUALO Nicaragua: identificación de la plataforma, propiedad intelectual, condiciones de uso y exención de responsabilidad.{% endblock %}
 
 {% block content %}
 <div class="legal-fluid-wrapper">
@@ -14,27 +15,37 @@
         <article class="legal-content">
             <section class="legal-section">
                 <h2>1. Identidad de IGUALO</h2>
-                <p>En cumplimiento de las normativas de comercio electrónico, informamos que IGUALO NICARAGUA es una marca operada para facilitar el comercio local. Nuestra misión es potenciar la economía digital en Nicaragua conectando personas de forma segura.</p>
+                <p>En cumplimiento de las normativas de comercio electrónico y de los principios de transparencia, informamos que IGUALO NICARAGUA es una plataforma de anuncios clasificados operada para facilitar el comercio local en la República de Nicaragua, actuando exclusivamente como intermediario tecnológico entre compradores y vendedores. Nuestra misión es potenciar la economía digital del país conectando personas de forma segura y eficiente.</p>
+                <p>Este Aviso Legal complementa —y no sustituye— nuestros <a href="{% url 'terms' %}">Términos y Condiciones</a> y nuestra <a href="{% url 'privacy' %}">Política de Privacidad</a>, donde se detallan el objeto del servicio, la responsabilidad de los usuarios, la exención de responsabilidad de la plataforma, la legislación aplicable y las condiciones de modificación del servicio. Recomendamos leer ambos documentos junto con este aviso.</p>
             </section>
 
             <section class="legal-section">
                 <h2>2. Propiedad Intelectual</h2>
-                <p>Todos los elementos visuales, logotipos, códigos de programación y diseños presentes en esta web son propiedad exclusiva de IGUALO o sus licenciantes. Queda prohibida la reproducción total o parcial sin autorización expresa.</p>
+                <p>Todos los elementos visuales, logotipos, marcas, códigos de programación, diseños, textos, gráficos y demás contenidos presentes en esta web son propiedad exclusiva de IGUALO o de sus licenciantes, y están protegidos por la legislación de propiedad intelectual e industrial de la República de Nicaragua.</p>
+                <p>Queda expresamente prohibida la reproducción, distribución, transformación o comunicación pública de cualquier contenido de la plataforma sin la autorización previa y por escrito de sus titulares. El uso no autorizado de estos elementos podrá dar lugar al ejercicio de las acciones legales correspondientes.</p>
+                <p>Los contenidos publicados por los usuarios en sus anuncios son de su exclusiva responsabilidad, y cada usuario declara contar con los derechos necesarios sobre las imágenes y textos que publica.</p>
             </section>
 
             <section class="legal-section">
-                <h2>3. Contacto Oficial</h2>
-                <p>Para cualquier duda legal, reclamación o consulta técnica, puedes contactarnos a través de:</p>
+                <h2>3. Disponibilidad del Servicio</h2>
+                <p>IGUALO realiza esfuerzos razonables para mantener la plataforma disponible de forma continua. Sin embargo, el acceso al servicio puede verse interrumpido temporalmente por razones de mantenimiento, actualizaciones, fallos técnicos o causas ajenas a nuestro control.</p>
+                <p>No garantizamos la disponibilidad ininterrumpida del servicio ni la ausencia de errores. En la medida permitida por la ley, no seremos responsables por la indisponibilidad temporal de la plataforma o por los daños que esta pudiera ocasionar.</p>
+            </section>
+
+            <section class="legal-section">
+                <h2>4. Enlaces a Terceros</h2>
+                <p>La plataforma puede contener enlaces a sitios web de terceros. IGUALO no controla ni es responsable del contenido, las políticas de privacidad o las prácticas de estos sitios externos.</p>
+                <p>La inclusión de un enlace no implica respaldo, afiliación o recomendación por parte de IGUALO. Si accedes a un sitio externo desde nuestra plataforma, te recomendamos revisar sus propias políticas antes de proporcionar cualquier dato personal.</p>
+            </section>
+
+            <section class="legal-section">
+                <h2>5. Contacto Oficial</h2>
+                <p>Para cualquier duda legal, reclamación o consulta técnica, puedes contactarnos a través de los siguientes canales:</p>
                 <ul style="list-style: none; padding: 0;">
-                    <li style="margin-bottom: 10px;">📩 <strong>Email:</strong> [correo@ejemplo.com]</li>
-                    <li style="margin-bottom: 10px;">📍 <strong>Dirección:</strong> [Ciudad, Nicaragua]</li>
-                    <li>📱 <strong>WhatsApp:</strong> [Número de contacto]</li>
+                    <li style="margin-bottom: 10px;">📩 <strong>Email:</strong> Euskodev@gmail.com</li>
+                    <li style="margin-bottom: 10px;">🛠️ <strong>Formulario de soporte:</strong> dentro de la plataforma, en el menú "Sugerencias".</li>
                 </ul>
-            </section>
-
-            <section class="legal-section">
-                <h2>4. Exención de Responsabilidad</h2>
-                <p>IGUALO se exime de cualquier responsabilidad derivada de la información publicada por terceros en la plataforma. Actuamos únicamente como intermediarios tecnológicos.</p>
+                <p>Te responderemos a la mayor brevedad posible y haremos todo lo necesario para resolver cualquier inquietud que tengas.</p>
             </section>
         </article>
 
@@ -51,9 +62,13 @@
     .legal-header { text-align: center; margin-bottom: 80px; }
     .legal-title { font-size: 3.5rem; font-weight: 800; letter-spacing: -2px; margin-bottom: 20px; background: linear-gradient(to right, #fff, #22c55e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .legal-meta { color: rgba(255,255,255,0.4); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px; }
-    .legal-content { line-height: 1.8; font-size: 1.1rem; color: rgba(255,255,255,0.8); }
+    .legal-content { line-height: 1.8; font-size: 1.1rem; color: rgba(255,255,255,0.8); text-align: justify; }
     .legal-section { margin-bottom: 50px; }
     .legal-section h2 { color: var(--primary); font-size: 1.5rem; margin-bottom: 20px; font-weight: 700; }
+    .legal-section p { margin-bottom: 20px; }
+    .legal-section ul { margin: 0 0 20px 20px; padding: 0; }
+    .legal-section li { margin-bottom: 10px; }
+    .legal-section a { color: var(--primary); text-decoration: none; font-weight: 600; }
     .legal-footer { margin-top: 100px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; color: rgba(255,255,255,0.4); font-size: 0.95rem; }
     .legal-footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
     @media (max-width: 768px) { .legal-title { font-size: 2.5rem; } .legal-fluid-wrapper { padding: 60px 20px; } }

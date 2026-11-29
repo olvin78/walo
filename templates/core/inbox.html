@@ -3,12 +3,142 @@
 
 {% block title %}Mensajes | Igualo{% endblock %}
 
+{% block extra_head %}
+<style>
+  .pro-strip { display: none !important; }
+  
+  /* Footer elegante en Mensajes */
+  footer.footer {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.6) 0%, #070b14 100%) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 35px 0 45px !important;
+    margin-top: 50px !important;
+    box-shadow: 0 -15px 40px rgba(0, 0, 0, 0.4) !important;
+  }
+  footer.footer .footer-column,
+  footer.footer .footer-bottom,
+  footer.footer .footer-links { 
+    display: none !important; 
+  }
+  footer.footer .footer-grid {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    padding: 0 !important;
+  }
+  footer.footer .footer-brand {
+    text-align: center !important;
+    margin: 0 !important;
+  }
+  footer.footer .footer-brand p {
+    display: block !important;
+    font-size: 0.82rem !important;
+    color: var(--text-muted) !important;
+    margin-top: 8px !important;
+    letter-spacing: 0.3px;
+    opacity: 0.8;
+  }
+  
+  .conversation-item {
+    transition: background 0.15s ease !important;
+  }
+  .conversation-item:hover {
+    background: rgba(255, 255, 255, 0.04) !important;
+  }
+  .conversation-item:active {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  /* Empty Inbox Seamless (No Card Frame) */
+  .empty-inbox-card {
+    text-align: center;
+    padding: 70px 20px 40px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .empty-inbox-icon-container {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(37, 99, 235, 0.08));
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 30px rgba(59, 130, 246, 0.2);
+    animation: floatBounce 4s ease-in-out infinite;
+  }
+  .empty-inbox-icon {
+    width: 38px;
+    height: 38px;
+    color: #60a5fa;
+    stroke-width: 1.85;
+  }
+  @keyframes floatBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .empty-inbox-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 0 0 10px;
+    letter-spacing: -0.4px;
+  }
+  .empty-inbox-desc {
+    color: #94a3b8;
+    font-size: 0.92rem;
+    max-width: 360px;
+    line-height: 1.5;
+    margin: 0 0 28px;
+  }
+  .empty-inbox-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 26px;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border-radius: 16px;
+    text-decoration: none;
+    box-shadow: 0 10px 25px rgba(59, 130, 246, 0.35);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .empty-inbox-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(59, 130, 246, 0.5);
+    background: linear-gradient(135deg, #60a5fa, #2563eb);
+  }
+  .empty-inbox-btn:active {
+    transform: translateY(0);
+  }
+  .empty-inbox-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.2;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="igualo-container" style="padding: 40px 0;">
+<div class="igualo-container" style="padding: 0 0 30px; margin-top: -10px; min-height: calc(100vh - 220px);">
   
   <!-- Sistema de Historias (Igualo Pro Editor) -->
-  <section class="section-stories" style="margin-bottom: 30px;">
-    <div class="stories-container" style="display: flex; gap: 15px; overflow-x: auto; padding: 10px 0;">
+  <section class="section-stories" style="margin-bottom: 16px;">
+    <div class="stories-container" style="display: flex; gap: 15px; overflow-x: auto; padding: 4px 0;">
       
       <!-- Botón Añadir -->
       <div class="story-item add-new" onclick="document.getElementById('storyInput').click()" style="cursor: pointer; text-align: center; flex-shrink: 0;">
@@ -30,7 +160,7 @@
              data-stories-id="{{ item.script_id }}"
              style="cursor: pointer; text-align: center; flex-shrink: 0; display: flex; flex-direction: column; align-items: center;">
           
-          <div class="story-ring {% if item.user == request.user %}story-ring-user{% else %}story-ring-active{% endif %}" style="position: relative;">
+          <div class="story-ring {% if item.user == request.user %}story-ring-user{% if nav_is_pro %} is-pro{% endif %}{% else %}story-ring-active{% endif %}" style="position: relative;">
             <div class="story-avatar-inner">
               {% if item.avatar %}
                 <img src="{{ item.avatar }}" alt="{{ item.user.username }}">
@@ -513,6 +643,10 @@
     .story-ring-user {
       border: 3px solid #00bcd4;
       opacity: 1;
+    }
+
+    .story-ring-user.is-pro {
+      border: 3px solid #D4AF37;
     }
     
     .story-ring-seen {
@@ -1112,55 +1246,102 @@
     }
   </script>
 
-  <div class="inbox-list" style="margin-top: 10px; display: flex; flex-direction: column; gap: 16px;">
+  <div class="inbox-list" style="margin-top: 5px; display: flex; flex-direction: column; gap: 0;">
     {% for conversation in conversations %}
       <div class="conversation-wrapper" id="conv-{{ conversation.id }}" 
-           style="position: relative; overflow: hidden; border-radius: 16px; background: #ef4444;">
+           style="position: relative; overflow: hidden; background: transparent; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+        
+        {# BOTÓN DE ELIMINAR DESLIZABLE (SÓLO APARECE AL DESLIZAR) #}
         <div class="delete-action" onclick="confirmDelete({{ conversation.id }})"
-             style="position: absolute; right: 0; top: 0; bottom: 0; width: 100px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; cursor: pointer; z-index: 1;">
+             style="position: absolute; right: 8px; top: 8px; bottom: 8px; width: 75px; background: #dc2626; display: none; opacity: 0; align-items: center; justify-content: center; color: #ffffff; font-weight: 800; font-size: 0.8rem; border-radius: 12px; cursor: pointer; z-index: 1; transition: opacity 0.2s ease;">
           Eliminar
         </div>
+
         <a href="{% url 'chat_detail' conversation.id %}" class="conversation-item" 
            data-id="{{ conversation.id }}"
            oncontextmenu="handleContextMenu(event, {{ conversation.id }})"
            ontouchstart="handleTouchStart(event)"
            ontouchmove="handleTouchMove(event)"
            ontouchend="handleTouchEnd(event)"
-           style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 16px; transition: transform 0.3s ease; text-decoration: none; position: relative; z-index: 2;">
-          <div class="conv-img" style="width: 60px; height: 60px; border-radius: 12px; overflow: hidden; background: var(--bg-main); position: relative;">
-            {% if conversation.listing.image %}
-              <img src="{{ conversation.listing.image.url }}" style="width: 100%; height: 100%; object-fit: cover;">
-            {% else %}
-              <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">📦</div>
+           style="display: flex; align-items: center; gap: 14px; padding: 14px 10px; background: transparent; border: none; box-shadow: none; border-radius: 0; transition: background 0.15s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); text-decoration: none; position: relative; z-index: 2; width: 100%;">
+          
+          {# AVATAR DEL USUARIO / PRODUCTO (PRO MAX STYLE) #}
+          <div class="conv-avatar-container" style="position: relative; flex-shrink: 0; width: 56px; height: 56px;">
+            <div style="width: 56px; height: 56px; border-radius: 50%; padding: 2px; background: {% if conversation.unread_count %}linear-gradient(135deg, #22c55e, #10b981){% else %}linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.03)){% endif %}; box-shadow: 0 4px 16px rgba(0,0,0,0.4);">
+              <div style="width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: #1e293b; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #f8fafc; font-size: 1.25rem;">
+                {% if conversation.other_user and conversation.other_user.profile.avatar %}
+                  <img src="{{ conversation.other_user.profile.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                {% elif conversation.listing and conversation.listing.image %}
+                  <img src="{{ conversation.listing.image.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                {% elif conversation.other_user %}
+                  {{ conversation.other_user.username|slice:":1"|upper }}
+                {% else %}
+                  👤
+                {% endif %}
+              </div>
+            </div>
+
+            {# MINI BADGE DE PRODUCTO EN LA ESQUINA DEL AVATAR #}
+            {% if conversation.other_user and conversation.other_user.profile.avatar and conversation.listing.image %}
+              <div style="position: absolute; bottom: -1px; right: -1px; width: 22px; height: 22px; border-radius: 6px; overflow: hidden; border: 2px solid #070b14; background: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.6);">
+                <img src="{{ conversation.listing.image.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+              </div>
             {% endif %}
-            <div class="status-dot" style="width: 12px; height: 12px; border-width: 2px; bottom: 4px; right: 4px;"></div>
           </div>
-          <div class="conv-info" style="flex: 1;">
-            <h3 style="margin-bottom: 4px; color: var(--text-main);">
-              {% for participant in conversation.participants.all %}
-                {% if participant != request.user %}{{ participant.username }}{% endif %}
-              {% endfor %}
-            </h3>
-            <p style="color: var(--text-muted); font-size: 0.9rem;">
-              {{ conversation.listing.title|truncatechars:40 }}
-            </p>
-          </div>
-          <div class="conv-meta" style="text-align: right;">
-            <div style="font-size: 0.8rem; color: var(--text-muted);">{{ conversation.updated_at|timesince }}</div>
-            {% if conversation.messages.last %}
-              <div style="font-size: 0.9rem; color: var(--primary); font-weight: 600;">Ver chat</div>
-            {% else %}
-              <div style="font-size: 0.9rem; color: var(--text-muted);">Sin mensajes aún</div>
-            {% endif %}
+
+          {# INFORMACIÓN PRINCIPAL DEL CHAT #}
+          <div class="conv-info" style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <h3 style="margin: 0; font-size: 0.98rem; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; {% if conversation.unread_count %}font-weight: 800;{% else %}font-weight: 600;{% endif %} flex: 1; min-width: 0;">
+                {% if conversation.other_user %}{{ conversation.other_user.username }}{% else %}Usuario{% endif %}
+              </h3>
+
+              {# FECHA / TIEMPO EXACTO DERECHA #}
+              <span style="font-size: 0.75rem; color: {% if conversation.unread_count %}#22c55e{% else %}#64748b{% endif %}; white-space: nowrap; font-weight: {% if conversation.unread_count %}700{% else %}500{% endif %}; flex-shrink: 0;">
+                {{ conversation.updated_at|timesince }}
+              </span>
+            </div>
+
+            {# SUBTEXTO CON PREVIO DE MENSAJE Y UNREAD BADGE #}
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              {% with last_msg=conversation.last_valid_message %}
+                {% if last_msg %}
+                  <p style="{% if conversation.unread_count %}color: #f1f5f9; font-weight: 600;{% else %}color: #8e9bb0;{% endif %} font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; flex: 1;">
+                    {% if last_msg.sender == request.user %}<span style="color: #3b82f6; font-weight: 600;">Tú: </span>{% endif %}
+                    {% if last_msg.image %}
+                      <span>📷 Foto</span>
+                    {% elif last_msg.audio %}
+                      <span>🎤 Nota de voz</span>
+                    {% else %}
+                      {{ last_msg.text }}
+                    {% endif %}
+                  </p>
+                {% else %}
+                  <p style="color: #64748b; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; flex: 1;">
+                    Conversación iniciada
+                  </p>
+                {% endif %}
+              {% endwith %}
+
+              {% if conversation.unread_count %}
+                <div class="unread-badge" style="background: {% if nav_is_pro %}linear-gradient(135deg, #D4AF37, #f59e0b){% else %}linear-gradient(135deg, #22c55e, #16a34a){% endif %}; color: #000000; border-radius: 999px; min-width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 900; padding: 0 6px; box-shadow: 0 2px 10px rgba(34, 197, 94, 0.45); flex-shrink: 0;">
+                  {{ conversation.unread_count }}
+                </div>
+              {% endif %}
+            </div>
           </div>
         </a>
       </div>
     {% empty %}
-      <div style="text-align: center; padding: 100px 0;">
-        <div style="font-size: 4rem; margin-bottom: 20px;">💬</div>
-        <h2>Tu bandeja está vacía</h2>
-        <p style="color: var(--text-muted); margin-bottom: 30px;">Cuando contactes con un vendedor, aparecerá aquí.</p>
-        <a href="/" class="cmp-btn cmp-btn-primary">Ver productos</a>
+      <div class="empty-inbox-card">
+        <div class="empty-inbox-icon-container">
+          <i data-lucide="message-square-plus" class="empty-inbox-icon"></i>
+        </div>
+        <h2 class="empty-inbox-title">Tu bandeja está vacía</h2>
+        <p class="empty-inbox-desc">Tus conversaciones activas con vendedores y compradores aparecerán aquí.</p>
+        <a href="/" class="empty-inbox-btn">
+          <i data-lucide="compass"></i> Ver productos
+        </a>
       </div>
     {% endfor %}
   </div>
@@ -1575,10 +1756,69 @@ document.addEventListener('click', (e) => {
 document.addEventListener('DOMContentLoaded', initStories);
 
 // -- CHAT LOGIC --
-let touchStartX = 0; let touchMoveX = 0; let activeSwipeItem = null; let currentContextId = null;
-function handleTouchStart(e) { touchStartX = e.touches[0].clientX; activeSwipeItem = e.currentTarget; activeSwipeItem.style.transition = 'none'; }
-function handleTouchMove(e) { touchMoveX = e.touches[0].clientX; const diff = touchMoveX - touchStartX; if (diff < 0 && diff > -150) activeSwipeItem.style.transform = `translateX(${diff}px)`; }
-function handleTouchEnd(e) { activeSwipeItem.style.transition = 'transform 0.3s ease'; const diff = touchMoveX - touchStartX; activeSwipeItem.style.transform = (diff < -80) ? 'translateX(-80px)' : 'translateX(0)'; }
+let touchStartX = 0, touchStartY = 0;
+let touchMoveX = 0, touchMoveY = 0;
+let activeSwipeItem = null, currentContextId = null;
+
+function handleTouchStart(e) {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchMoveX = touchStartX;
+  touchMoveY = touchStartY;
+  activeSwipeItem = e.currentTarget;
+  activeSwipeItem.style.transition = 'none';
+}
+
+function handleTouchMove(e) {
+  if (!activeSwipeItem) return;
+  touchMoveX = e.touches[0].clientX;
+  touchMoveY = e.touches[0].clientY;
+  
+  const diffX = touchMoveX - touchStartX;
+  const diffY = touchMoveY - touchStartY;
+
+  // Si el usuario está desplazándose verticalmente (scroll), ignorar el swipe horizontal
+  if (Math.abs(diffY) > Math.abs(diffX)) {
+    return;
+  }
+
+  // Umbral mínimo de 25px para evitar disparos accidentales con toques o micro-deslizamientos
+  if (diffX < -25 && diffX > -150) {
+    const translateAmount = diffX + 25;
+    activeSwipeItem.style.transform = `translateX(${Math.min(0, translateAmount)}px)`;
+    const delBtn = activeSwipeItem.parentNode.querySelector('.delete-action');
+    if (delBtn && diffX < -40) { 
+      delBtn.style.display = 'flex'; 
+      delBtn.style.opacity = Math.min(1, (Math.abs(diffX) - 30) / 40).toString(); 
+    }
+  }
+}
+
+function handleTouchEnd(e) {
+  if (!activeSwipeItem) return;
+  activeSwipeItem.style.transition = 'transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)';
+  const diffX = touchMoveX - touchStartX;
+  const delBtn = activeSwipeItem.parentNode.querySelector('.delete-action');
+  
+  // Requiere un deslizamiento firme e intencional (mínimo 75px hacia la izquierda)
+  if (diffX < -75) {
+    activeSwipeItem.style.transform = 'translateX(-80px)';
+    if (delBtn) { 
+      delBtn.style.display = 'flex'; 
+      delBtn.style.opacity = '1'; 
+    }
+  } else {
+    activeSwipeItem.style.transform = 'translateX(0)';
+    if (delBtn) {
+      delBtn.style.opacity = '0';
+      setTimeout(() => { 
+        if (delBtn && (activeSwipeItem.style.transform === 'translateX(0px)' || activeSwipeItem.style.transform === 'translateX(0)')) {
+          delBtn.style.display = 'none'; 
+        }
+      }, 300);
+    }
+  }
+}
 function handleContextMenu(e, id) {
     e.preventDefault();
     currentContextId = id;

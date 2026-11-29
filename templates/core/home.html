@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}IGUALO | Marketplace para comprar y vender en Nicaragua{% endblock %}
-{% block meta_description %}Comprá y vendé fácil en Nicaragua con IGUALO. Publicá anuncios gratis de celulares, motos, ropa, tecnología, hogar, servicios y más.{% endblock %}
-{% block og_title %}IGUALO | Marketplace para comprar y vender en Nicaragua{% endblock %}
-{% block og_description %}Comprá y vendé en Nicaragua con IGUALO. Marketplace local con ofertas reales cerca de vos.{% endblock %}
-{% block twitter_title %}IGUALO | Marketplace para comprar y vender en Nicaragua{% endblock %}
-{% block twitter_description %}Marketplace local para comprar y vender en Nicaragua. Publicá anuncios y encontrá ofertas.{% endblock %}
-{% block canonical %}https://www.igualo.com/{% endblock %}
-{% block og_url %}https://www.igualo.com/{% endblock %}
-{% block og_image %}https://www.igualo.com{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}
+{% block title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}
+{% block meta_description %}Publicá anuncios gratis y hacé compras seguras en Nicaragua con IGUALO. El mejor marketplace local para vender celulares, carros, motos, ropa, tecnología y más.{% endblock %}
+{% block og_title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}
+{% block og_description %}Publicá anuncios gratis y descubrí las mejores compras en Nicaragua. Marketplace local con ofertas cerca de vos.{% endblock %}
+{% block twitter_title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}
+{% block twitter_description %}Publicá anuncios gratis y descubrí las mejores compras en Nicaragua con IGUALO.{% endblock %}
+{% block canonical %}{{ site_url }}/{% endblock %}
+{% block og_url %}{{ site_url }}/{% endblock %}
+{% block og_image %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}
 {% block body_class %}page-home-pro{% endblock %}
 
 {% block extra_head %}
@@ -18,10 +18,10 @@
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "IGUALO",
-    "url": "https://www.igualo.com/",
+    "url": "{{ site_url }}/",
     "potentialAction": {
       "@type": "SearchAction",
-      "target": "https://www.igualo.com/explorar/?q={search_term_string}",
+      "target": "{{ site_url }}/explorar/?q={search_term_string}",
       "query-input": "required name=search_term_string"
     }
   }
@@ -31,8 +31,8 @@
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "IGUALO",
-    "url": "https://www.igualo.com/",
-    "logo": "https://www.igualo.com{% static 'img/igualo_hero_bg_nicaragua.png' %}"
+    "url": "{{ site_url }}/",
+    "logo": "{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}"
   }
 </script>
 <style>
@@ -125,7 +125,7 @@
         </div>
         <div class="container hero-container">
             <div class="hero-content">
-                <h1>El marketplace para comprar y <br> <span class="text-primary">vendé fácil en Nicaragua.</span></h1>
+                <h1>El marketplace líder de Nicaragua para <br> <span class="text-primary">compras y anuncios gratis.</span></h1>
                 <p>Miles de productos verificados. Sin trampas, sin comisiones.</p>
                 
                 <div class="search-box-impact">
@@ -201,9 +201,6 @@
 
     /* Mejora de margen para categorías en móvil similar a explore */
     @media (max-width: 768px) {
-        .cmp-navbar-inner {
-            padding: 26px 0;
-        }
         .section-hero {
             padding: 160px 0 60px 0 !important;
             align-items: flex-start !important;
@@ -248,14 +245,14 @@
     <!-- 2. HISTORIAS / CATEGORÍAS (APP-FIRST FEEL) -->
     <section class="section-stories-discovery">
         <div class="igualo-container">
-            <div class="stories-scroll" id="storiesScroll">
-                <a href="{% if user.is_authenticated %}/publicar/{% else %}{% url 'account_signup' %}{% endif %}" class="story-btn yours">
+            <div class="stories-scroll{% if nav_is_pro %} is-pro{% endif %}" id="storiesScroll">
+                <a href="{% if user.is_authenticated %}/publicar/{% else %}{% url 'account_signup' %}{% endif %}" class="story-btn yours{% if nav_is_pro %} is-pro{% endif %}">
                     <div class="story-circle-pro"><span>+</span></div>
                     <p>Vender</p>
                 </a>
                 {% for cat in categories %}
-                <a href="{% url 'explore' %}?category={{ cat.slug }}" class="story-btn">
-                    <div class="story-circle-pro"><span>{{ cat.icon }}</span></div>
+                <a href="{% url 'category_detail' cat.slug %}" class="story-btn">
+                    <div class="story-circle-pro"><i data-category-icon="{{ cat.icon }}"></i></div>
                     <p>{{ cat.name }}</p>
                 </a>
                 {% endfor %}
@@ -269,7 +266,7 @@
             <h3 style="color: var(--primary); margin-bottom: 30px; font-weight: 800; font-size: 1.8rem;">🔍 {{ search_results|length }} resultados para "{{ query }}"</h3>
             <div class="feed-grid-pro">
                 {% for list in search_results %}
-                <div class="item-card-pro">
+                <div class="item-card-pro{% if list.is_promoted %} promoted-card{% endif %}">
                     <a href="{{ list.get_absolute_url }}" class="card-link">
                         <div class="product-img-wrapper">
                             {% if list.is_promoted %}
@@ -285,7 +282,7 @@
                             <div class="card-badge-loc">{{ list.location }}</div>
                         </div>
                         <div class="card-body-pro">
-                            <div class="card-price">C$ {{ list.price }}</div>
+                            <div class="card-price">{{ list.display_price }}</div>
                             <h3 class="card-title-pro" style="color: #fff; text-align: left;">{{ list.title }}</h3>
                         </div>
                     </a>
@@ -341,7 +338,54 @@
         }
     </script>
 
-    <!-- 3. BENTO GRID (PRODUCTO & BENEFICIOS) -->
+    <!-- 3. EL MARKETPLACE (FEED) -->
+    <section class="section-feed">
+        <div class="igualo-container">
+            <div class="feed-header">
+                <h2>Recién llegados a Igualo</h2>
+                <a href="{% url 'explore' %}" class="btn-explore-cta btn-sell-cta">
+                    Ver todo el mercado
+                    <i data-lucide="arrow-right"></i>
+                </a>
+            </div>
+            <div class="feed-grid-pro feed-carousel-mobile">
+                {% for list in latest_listings %}
+                <div class="item-card-pro{% if list.is_promoted %} promoted-card{% endif %}">
+                    <a href="{{ list.get_absolute_url }}" class="card-link">
+                        <div class="product-img-wrapper">
+                            {% if list.is_promoted %}
+                            <div class="featured-badge-pro" title="Anuncio Priorizado">
+                                <span class="star-icon">★</span>
+                            </div>
+                            {% endif %}
+                            <img src="{% if list.image %}{{ list.get_thumb }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}" 
+                                 alt="{{ list.title }} en {{ list.location }}" 
+                                 loading="lazy" 
+                                 decoding="async"
+                                 width="400" height="400">
+                            <div class="card-badge-loc">{{ list.location }}</div>
+                        </div>
+                        <div class="card-body-pro">
+                            <div class="card-price">{{ list.display_price }}</div>
+                            <h3 class="card-title-pro">{{ list.title }}</h3>
+                        </div>
+                    </a>
+                </div>
+                {% empty %}
+                <p class="text-center" style="grid-column: 1/-1; padding: 40px; color: var(--text-muted);">Aún no hay anuncios. ¡Sé el primero en publicar!</p>
+                {% endfor %}
+            </div>
+            <div style="text-align: center; margin-top: 50px;">
+                <a href="{% if user.is_authenticated %}/publicar/{% else %}{% url 'account_signup' %}{% endif %}" 
+                   class="btn-sell-cta">
+                    <i data-lucide="plus" style="width: 20px; height: 20px; opacity: 0.8;"></i>
+                    Comienza a vender
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. BENTO GRID (PRODUCTO & BENEFICIOS) -->
     <section class="section-bento">
         <div class="igualo-container">
             <div class="bento-grid-pro">
@@ -353,9 +397,9 @@
                         <p>Publicar es gratis, vender es rápido. Únete a miles de personas que ya lo hacen.</p>
                         
                         <div class="bento-pills">
-                            <span class="p-pill">✨ 100% Gratis</span>
-                            <span class="p-pill">🚀 Venta Rápida</span>
-                            <span class="p-pill">🛡️ Seguro</span>
+                            <span class="p-pill"><i data-lucide="sparkles" style="width:14px; height:14px;"></i> 100% Gratis</span>
+                            <span class="p-pill"><i data-lucide="rocket" style="width:14px; height:14px;"></i> Venta Rápida</span>
+                            <span class="p-pill"><i data-lucide="shield-check" style="width:14px; height:14px;"></i> Seguro</span>
                         </div>
 
                         <a href="{% url 'signup' %}" class="btn-pro-white">Empezar a Vender ahora</a>
@@ -379,49 +423,53 @@
                 </div>
 
                 <!-- Bloque Comunidad -->
-                <div class="bento-item bento-stats">
+                <div class="bento-item bento-community">
+                    <div class="bento-pattern"></div>
                     <div class="bento-content">
-                        <div class="stat-num">+5K</div>
-                        <p>Usuarios activos en Nicaragua</p>
+                        <div class="comm-avatars">
+                            <div class="comm-avatar av-1">M</div>
+                            <div class="comm-avatar av-2">J</div>
+                            <div class="comm-avatar av-3">C</div>
+                            <div class="comm-avatar av-4">+</div>
+                        </div>
+                        <h3 class="comm-title">Una comunidad que crece cada día</h3>
+                        <p class="comm-text">Sumate a la red de compra y venta más cercana de Nicaragua. Publicá gratis y descubrí oportunidades en tu zona.</p>
+                        <a href="{% url 'signup' %}" class="comm-cta">Únete gratis <i data-lucide="arrow-right"></i></a>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 4. EL MARKETPLACE (FEED) -->
-    <section class="section-feed">
+    <!-- 4.5 CÓMO FUNCIONA -->
+    <section class="section-how-it-works">
         <div class="igualo-container">
-            <div class="feed-header">
-                <h2>Recién llegados a Igualo</h2>
-                <a href="{% url 'explore' %}" class="link-pro">Ver todo el mercado →</a>
+            <div class="how-header">
+                <h2>Comprar y vender, <span class="text-primary">simplificado.</span></h2>
+                <p>Diseñado para que encuentres lo que buscas en segundos y publiques en minutos, sin intermediarios.</p>
             </div>
-            <div class="feed-grid-pro">
-                {% for list in latest_listings %}
-                <div class="item-card-pro">
-                    <a href="{{ list.get_absolute_url }}" class="card-link">
-                        <div class="product-img-wrapper">
-                            {% if list.is_promoted %}
-                            <div class="featured-badge-pro" title="Anuncio Priorizado">
-                                <span class="star-icon">★</span>
-                            </div>
-                            {% endif %}
-                            <img src="{% if list.image %}{{ list.get_thumb }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}" 
-                                 alt="{{ list.title }} en {{ list.location }}" 
-                                 loading="lazy" 
-                                 decoding="async"
-                                 width="400" height="400">
-                            <div class="card-badge-loc">{{ list.location }}</div>
-                        </div>
-                        <div class="card-body-pro">
-                            <div class="card-price">C$ {{ list.price }}</div>
-                            <h3 class="card-title-pro">{{ list.title }}</h3>
-                        </div>
-                    </a>
+            
+            <div class="steps-grid-pro">
+                <div class="step-card-pro">
+                    <div class="step-number">01</div>
+                    <div class="step-icon-pro"><i data-lucide="search" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
+                    <h3>Busca o Publica</h3>
+                    <p>Encuentra tesoros locales o toma una foto de lo que ya no usas y súbelo gratis a la plataforma.</p>
                 </div>
-                {% empty %}
-                <p class="text-center" style="grid-column: 1/-1; padding: 40px; color: var(--text-muted);">Aún no hay anuncios. ¡Sé el primero en publicar!</p>
-                {% endfor %}
+                
+                <div class="step-card-pro">
+                    <div class="step-number">02</div>
+                    <div class="step-icon-pro"><i data-lucide="message-square" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
+                    <h3>Contacta Directo</h3>
+                    <p>Habla o envía un WhatsApp al vendedor o comprador al instante para resolver dudas.</p>
+                </div>
+                
+                <div class="step-card-pro">
+                    <div class="step-number">03</div>
+                    <div class="step-icon-pro"><i data-lucide="handshake" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
+                    <h3>Trato Hecho</h3>
+                    <p>Acuerda el lugar y la forma de pago en persona. Fácil, rápido y 100% libre de comisiones.</p>
+                </div>
             </div>
         </div>
     </section>
@@ -565,6 +613,187 @@
                         </div>
                         <span class="city-explore-label">Explorar</span>
                     </a>
+
+                    <a href="{% url 'city_landing' 'boaco' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Boaco</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'carazo' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Carazo</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'chinandega' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Chinandega</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'chontales' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Chontales</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'jinotega' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Jinotega</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'madriz' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Madriz</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'nueva-segovia' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Nueva Segovia</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'rivas' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Rivas</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'rio-san-juan' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Río San Juan</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'raccn' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Costa Caribe Norte</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+
+                    <a href="{% url 'city_landing' 'raccs' %}" class="city-card-pro">
+                        <div class="city-icon-wrapper">
+                            <i data-lucide="map-pin"></i>
+                        </div>
+                        <div class="city-info-pro">
+                            <h3>Costa Caribe Sur</h3>
+                        </div>
+                        <span class="city-explore-label">Explorar</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7b. COMPROMISO AMBIENTAL – PREMIUM REDESIGN -->
+    <section class="eco-section-premium">
+        <div class="igualo-container">
+            <!-- Badge superior -->
+            <div class="eco-top-badge">
+                <span class="eco-leaf-icon"><i data-lucide="leaf" style="width: 14px; height: 14px; color: var(--primary);"></i></span>
+                <span>Compromiso Ambiental</span>
+            </div>
+
+            <!-- Heading central -->
+            <div class="eco-heading-block">
+                <h2 class="eco-main-title">Cada compra es<br><span class="eco-title-highlight">un acto verde.</span></h2>
+                <p class="eco-subtitle">En Igualo, el comercio de segunda mano no es solo economía —<br class="eco-br-hide"> es la forma más poderosa de proteger el planeta.</p>
+            </div>
+
+            <!-- Pilares del compromiso -->
+            <div class="eco-impact-grid">
+                <div class="eco-impact-card">
+                    <div class="eco-impact-icon"><i data-lucide="recycle" style="width: 40px; height: 40px; color: var(--primary);"></i></div>
+                    <div class="eco-impact-stat eco-impact-stat--text">Segunda<span class="eco-stat-unit"> vida</span></div>
+                    <div class="eco-impact-label">Cada artículo que comprás o vendés usado evita que se fabrique uno nuevo</div>
+                </div>
+                <div class="eco-impact-card eco-impact-card--featured">
+                    <div class="eco-impact-icon"><i data-lucide="leaf" style="width: 40px; height: 40px; color: var(--primary);"></i></div>
+                    <div class="eco-impact-stat eco-impact-stat--text">Menos<span class="eco-stat-unit"> basura</span></div>
+                    <div class="eco-impact-label">Darle una segunda oportunidad a un producto es sacarlo del vertedero</div>
+                </div>
+                <div class="eco-impact-card">
+                    <div class="eco-impact-icon"><i data-lucide="map-pin" style="width: 40px; height: 40px; color: var(--primary);"></i></div>
+                    <div class="eco-impact-stat eco-impact-stat--text">Comercio<span class="eco-stat-unit"> local</span></div>
+                    <div class="eco-impact-label">Comprar cerca de vos reduce el transporte y la huella de carbono</div>
+                </div>
+            </div>
+
+            <!-- Imagen + puntos clave -->
+            <div class="eco-bottom-row">
+                <div class="eco-image-block">
+                    <img src="{% static 'img/igualo_ambiente.png' %}" alt="IGUALO comprometido con el medio ambiente" class="eco-photo">
+                    <div class="eco-image-pill">🌍 Nicaragua más verde</div>
+                </div>
+                <div class="eco-points-block">
+                    <div class="eco-point">
+                        <div class="eco-point-icon"><i data-lucide="refresh-ccw" style="width: 22px; height: 22px; color: var(--primary);"></i></div>
+                        <div>
+                            <strong>Segunda vida, primer beneficio</strong>
+                            <p>Cada artículo reutilizado es un artículo menos que se fabrica, envasa y transporta.</p>
+                        </div>
+                    </div>
+                    <div class="eco-point">
+                        <div class="eco-point-icon"><i data-lucide="trees" style="width: 22px; height: 22px; color: var(--primary);"></i></div>
+                        <div>
+                            <strong>Menos producción, más planeta</strong>
+                            <p>Comprar de segunda mano reduce directamente las emisiones de carbono de nuestra comunidad.</p>
+                        </div>
+                    </div>
+                    <div class="eco-point">
+                        <div class="eco-point-icon"><i data-lucide="map-pin" style="width: 22px; height: 22px; color: var(--primary);"></i></div>
+                        <div>
+                            <strong>Comercio local = comercio verde</strong>
+                            <p>Comprar cerca de ti elimina cadenas de distribución largas y costosas para el medio ambiente.</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'explore' %}" class="eco-cta-premium">
+                        Descubrí artículos para reutilizar
+                        <span class="eco-cta-arrow">→</span>
+                    </a>
                 </div>
             </div>
         </div>
@@ -598,6 +827,46 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. PREGUNTAS FRECUENTES (FAQ) -->
+    <section class="section-faq">
+        <div class="igualo-container">
+            <div class="faq-header">
+                <h2>¿Tienes dudas? <span class="text-primary">Te las aclaramos</span></h2>
+                <p>Todo lo que necesitas saber antes de empezar a comprar o vender en Igualo.</p>
+            </div>
+            
+            <div class="faq-accordion">
+                <details class="faq-item">
+                    <summary class="faq-question">¿Cuánto cuesta publicar un anuncio?</summary>
+                    <div class="faq-answer">
+                        <p><strong>Es 100% gratis.</strong> Puedes publicar la cantidad de productos que quieras sin costo alguno. Tampoco cobramos comisiones cuando realizas una venta; el 100% de la ganancia es para ti.</p>
+                    </div>
+                </details>
+                
+                <details class="faq-item">
+                    <summary class="faq-question">¿Cómo recibo el pago por mis ventas?</summary>
+                    <div class="faq-answer">
+                        <p>En Igualo tú tienes el control. El pago lo acuerdas directamente con el comprador. Recomendamos aceptar efectivo al momento de la entrega o transferencia bancaria instantánea para mayor seguridad.</p>
+                    </div>
+                </details>
+                
+                <details class="faq-item">
+                    <summary class="faq-question">¿Es seguro comprar en la plataforma?</summary>
+                    <div class="faq-answer">
+                        <p>Sí, fomentamos el comercio local para que trates con personas de tu comunidad. Siempre recomendamos revisar el perfil del vendedor, chatear dentro de la plataforma y acordar entregas en lugares públicos y concurridos.</p>
+                    </div>
+                </details>
+                
+                <details class="faq-item">
+                    <summary class="faq-question">¿Qué pasa si mi producto no se vende?</summary>
+                    <div class="faq-answer">
+                        <p>Tu anuncio seguirá publicado y será gratis siempre. Si notas que no recibe mensajes, te sugerimos leer nuestras <a href="{% url 'selling_tips' %}" style="color: var(--primary); text-decoration: underline; font-weight: 600;">pautas y consejos para vender más rápido</a>, donde encontrarás trucos sobre cómo tomar mejores fotos y redactar descripciones que atraigan más compradores locales.</p>
+                    </div>
+                </details>
             </div>
         </div>
     </section>
@@ -720,6 +989,11 @@
     }
     .story-btn:hover .story-circle-pro { transform: scale(1.05); border-color: var(--primary); }
     .story-btn.yours .story-circle-pro { background: var(--primary); color: #000; border: none; font-weight: 900; }
+    .story-btn.yours.is-pro .story-circle-pro { background: #D4AF37; }
+    .stories-scroll.is-pro .story-btn:hover .story-circle-pro {
+        border-color: #D4AF37;
+        background: rgba(212, 175, 55, 0.1);
+    }
     .story-btn p { font-size: 0.85rem; font-weight: 700; color: rgba(255,255,255,0.8); }
 
     /* BENTO GRID */
@@ -766,15 +1040,106 @@
     }
     .bento-item:hover .bento-visual-pro img { transform: rotate(0) translate(0, 0) scale(1.05); opacity: 0.95; }
     .bento-img-mini { width: 100%; height: 250px; object-fit: cover; border-radius: 12px; margin-top: 30px; }
-    .bento-stats { text-align: center; background: var(--primary); color: #000; display: flex; flex-direction: column; justify-content: center; }
-    .stat-num { font-size: 3.5rem; font-weight: 900; }
+    .bento-community { text-align: center; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(160deg, rgba(34,197,94,0.06), rgba(255,255,255,0.02)); position: relative; }
+    .comm-avatars { display: flex; justify-content: center; margin-bottom: 22px; }
+    .comm-avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; margin-left: -10px; border: 2px solid #0b1120; }
+    .comm-avatar:first-child { margin-left: 0; }
+    .av-1 { background: linear-gradient(135deg, #22c55e, #16a34a); color: #000; }
+    .av-2 { background: linear-gradient(135deg, #60a5fa, #3b82f6); color: #fff; }
+    .av-3 { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; }
+    .av-4 { background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: #fff; }
+    .comm-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1.25; margin: 0 0 12px; color: #fff; }
+    .comm-text { font-size: 0.98rem; color: rgba(255,255,255,0.65); margin-bottom: 26px; line-height: 1.65; }
+    .comm-cta { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #000; font-weight: 800; padding: 13px 26px; border-radius: 14px; text-decoration: none; transition: 0.3s; }
+    .comm-cta:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(255,255,255,0.12); }
+    .comm-cta i { width: 16px; }
 
     /* FEED */
     .section-feed { padding: 80px 0; }
     .feed-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
     .feed-grid-pro { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px; }
+    .btn-explore-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #fff;
+        color: #000;
+        font-weight: 800;
+        font-size: 0.95rem;
+        padding: 14px 28px;
+        border-radius: 999px;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: transform 0.3s, box-shadow 0.3s;
+        box-shadow: 0 4px 24px rgba(255,255,255,0.10);
+    }
+    .btn-explore-cta:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(255,255,255,0.22); }
+    .btn-explore-cta i { width: 17px; height: 17px; transition: transform 0.3s; }
+    .btn-explore-cta:hover i { transform: translateX(4px); }
+
+    /* Botón "Comienza a vender" con efecto insinuante */
+    .btn-sell-cta {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: linear-gradient(100deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
+        border: 1.5px solid rgba(255, 255, 255, 0.28);
+        padding: 15px 38px;
+        border-radius: 100px;
+        font-weight: 700;
+        color: #fff;
+        font-size: 1.05rem;
+        text-decoration: none;
+        transition: background 0.3s ease;
+        overflow: hidden;
+        animation: sell-glow-cycle 2.6s ease-in-out infinite;
+    }
+    .btn-sell-cta::before {
+        content: "";
+        position: absolute;
+        top: -20%;
+        left: -80%;
+        width: 55%;
+        height: 140%;
+        background: linear-gradient(115deg, transparent, rgba(255,255,255,0.85) 50%, transparent);
+        transform: skewX(-22deg);
+        animation: sell-shine-sweep 2.4s ease-in-out infinite;
+        pointer-events: none;
+    }
+    .btn-sell-cta i {
+        animation: sell-icon-dance 1.2s ease-in-out infinite;
+    }
+    @keyframes sell-glow-cycle {
+        0%   { box-shadow: 0 0 22px rgba(255,255,255,0.30), 0 0 50px rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.45); }
+        50%  { box-shadow: 0 0 28px rgba(129,140,248,0.45), 0 0 60px rgba(129,140,248,0.18); border-color: rgba(165,180,252,0.75); }
+        100% { box-shadow: 0 0 22px rgba(255,255,255,0.30), 0 0 50px rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.45); }
+    }
+    @keyframes sell-shine-sweep {
+        0% { left: -80%; }
+        60%, 100% { left: 150%; }
+    }
+    @keyframes sell-icon-dance {
+        0%, 100% { transform: translateY(0) rotate(0deg); }
+        30%      { transform: translateY(-4px) rotate(-8deg); }
+        60%      { transform: translateY(1px) rotate(6deg); }
+    }
+    .btn-sell-cta:hover {
+        background: linear-gradient(100deg, rgba(255,255,255,0.22), rgba(255,255,255,0.10));
+        transform: scale(1.05);
+    }
     
     @media (max-width: 768px) {
+        .feed-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .feed-header h2 {
+            font-size: 1.8rem;
+            line-height: 1.2;
+        }
         .feed-grid-pro {
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
@@ -931,7 +1296,7 @@
        THE ULTIMATE MOBILE POLISH (PIXEL PERFECT)
        ============================================================ */
     @media (max-width: 768px) {
-        .container, .igualo-container { padding: 0 25px; }
+        .container, div.igualo-container:not(.cmp-navbar-inner) { padding: 0 16px; }
 
         /* 1. Hero Refinement */
         .section-hero { min-height: 70vh; padding: 40px 0 80px; }
@@ -981,6 +1346,35 @@
         .card-body-pro { padding: 15px; }
         .card-price { font-size: 1.2rem; }
 
+        /* Botón "Ver todo el mercado" en móvil */
+        .feed-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 18px;
+        }
+        .btn-explore-cta { width: 100%; justify-content: center; }
+
+        /* Carrusel horizontal "Recién llegados" en móvil */        .feed-carousel-mobile {
+            display: flex;
+            grid-template-columns: none;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            gap: 15px;
+            padding-bottom: 12px;
+            margin-right: -2vw;
+            padding-left: 2vw;
+            padding-right: 2vw;
+            scrollbar-width: none;
+        }
+        .feed-carousel-mobile::-webkit-scrollbar { display: none; }
+        .feed-carousel-mobile > .item-card-pro {
+            flex: 0 0 72%;
+            scroll-snap-align: center;
+            height: auto;
+        }
+        .feed-carousel-mobile > p[style] { flex: 0 0 100%; }
+
         /* 5. Tools & Trust Focus - EL ARREGLO */
         .tools-grid-pro { grid-template-columns: 1fr !important; gap: 40px !important; text-align: center; }
         .tools-text h2, .trust-human-text h2, .section-header-centered h2 { 
@@ -1000,6 +1394,469 @@
         .feed-grid-pro { grid-template-columns: 1fr; }
         .section-hero h1 { font-size: 2.2rem; }
     }
+
+    /* ECO / COMPROMISO AMBIENTAL */
+    /* =============================================
+       ECO SECTION PREMIUM
+    ============================================= */
+    .eco-section-premium {
+        padding: 100px 0;
+        border-top: 1px solid rgba(255,255,255,0.06);
+        background:
+            radial-gradient(ellipse 80% 60% at 50% 0%, rgba(34,197,94,0.07) 0%, transparent 70%),
+            linear-gradient(to bottom, transparent, rgba(16,185,129,0.03) 50%, transparent);
+        position: relative;
+        overflow: hidden;
+    }
+    .eco-section-premium::before {
+        content: '';
+        position: absolute;
+        top: -120px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(34,197,94,0.06) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .eco-top-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(34,197,94,0.08);
+        border: 1px solid rgba(34,197,94,0.2);
+        color: #22c55e;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        margin-bottom: 30px;
+    }
+    .eco-leaf-icon { font-size: 1rem; }
+    .eco-heading-block {
+        text-align: center;
+        margin-bottom: 60px;
+    }
+    .eco-main-title {
+        font-size: clamp(2.8rem, 6vw, 4.5rem);
+        font-weight: 900;
+        line-height: 1.05;
+        letter-spacing: -2px;
+        margin-bottom: 20px;
+    }
+    .eco-title-highlight {
+        background: linear-gradient(135deg, #22c55e, #10b981);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    .eco-subtitle {
+        font-size: 1.1rem;
+        color: rgba(255,255,255,0.5);
+        line-height: 1.7;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .eco-br-hide { display: block; }
+    /* IMPACT CARDS */
+    .eco-impact-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 70px;
+    }
+    .eco-impact-card {
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.07);
+        border-radius: 24px;
+        padding: 32px 24px;
+        text-align: center;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .eco-impact-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(34,197,94,0.2), transparent);
+    }
+    .eco-impact-card:hover {
+        border-color: rgba(34,197,94,0.2);
+        transform: translateY(-6px);
+        background: rgba(34,197,94,0.04);
+    }
+    .eco-impact-card--featured {
+        background: rgba(34,197,94,0.06);
+        border-color: rgba(34,197,94,0.2);
+    }
+    .eco-impact-card--featured::before {
+        background: linear-gradient(90deg, transparent, rgba(34,197,94,0.4), transparent);
+    }
+    .eco-impact-icon {
+        font-size: 2.2rem;
+        margin-bottom: 16px;
+    }
+    .eco-impact-stat {
+        font-size: 3rem;
+        font-weight: 900;
+        color: #22c55e;
+        line-height: 1;
+        margin-bottom: 10px;
+        letter-spacing: -2px;
+    }
+    .eco-impact-stat--text {
+        font-size: 1.6rem;
+        letter-spacing: -0.5px;
+    }
+    .eco-stat-unit {
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0;
+        margin-left: 2px;
+        color: rgba(34,197,94,0.7);
+    }
+    .eco-impact-stat--text .eco-stat-unit {
+        font-size: 1.6rem;
+        color: #22c55e;
+    }
+    .eco-impact-label {
+        font-size: 0.85rem;
+        color: rgba(255,255,255,0.45);
+        line-height: 1.5;
+    }
+    /* BOTTOM ROW */
+    .eco-bottom-row {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        gap: 60px;
+        align-items: center;
+    }
+    .eco-image-block {
+        position: relative;
+    }
+    .eco-photo {
+        width: 100%;
+        height: 420px;
+        object-fit: cover;
+        border-radius: 28px;
+        display: block;
+        transition: transform 0.5s ease;
+    }
+    .eco-image-block:hover .eco-photo { transform: scale(1.02); }
+    .eco-image-pill {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0,0,0,0.7);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(34,197,94,0.3);
+        color: #22c55e;
+        font-size: 0.85rem;
+        font-weight: 700;
+        padding: 10px 22px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .eco-points-block {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+    .eco-point {
+        display: flex;
+        gap: 18px;
+        align-items: flex-start;
+    }
+    .eco-point-icon {
+        font-size: 1.6rem;
+        flex-shrink: 0;
+        width: 48px;
+        height: 48px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.07);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .eco-point strong {
+        display: block;
+        font-size: 1rem;
+        font-weight: 800;
+        color: #fff;
+        margin-bottom: 4px;
+    }
+    .eco-point p {
+        font-size: 0.9rem;
+        color: rgba(255,255,255,0.45);
+        line-height: 1.55;
+        margin: 0;
+    }
+    .eco-cta-premium {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: #22c55e;
+        color: #000;
+        font-weight: 800;
+        font-size: 0.95rem;
+        padding: 16px 30px;
+        border-radius: 16px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        margin-top: 8px;
+        box-shadow: 0 12px 30px rgba(34,197,94,0.3);
+    }
+    .eco-cta-premium:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 40px rgba(34,197,94,0.4);
+        background: #16a34a;
+        color: #000;
+    }
+    .eco-cta-arrow {
+        font-size: 1.2rem;
+        transition: transform 0.3s ease;
+    }
+    .eco-cta-premium:hover .eco-cta-arrow { transform: translateX(4px); }
+
+    @media (max-width: 900px) {
+        .eco-section-premium { padding: 70px 0; }
+        .eco-impact-grid { grid-template-columns: 1fr; gap: 16px; }
+        .eco-impact-card { padding: 24px 20px; }
+        .eco-main-title { font-size: 2.5rem; letter-spacing: -1px; }
+        .eco-bottom-row { grid-template-columns: 1fr; gap: 40px; }
+        .eco-photo { height: 260px; }
+        .eco-br-hide { display: none; }
+    }
+
+    @media (max-width: 600px) {
+        .eco-main-title { font-size: 2rem; }
+        .eco-subtitle { font-size: 0.95rem; }
+        .eco-impact-stat { font-size: 2.5rem; }
+        .eco-cta-premium { width: 100%; justify-content: center; }
+        .eco-photo { height: 200px; }
+    }
+    /* =============================================
+       HOW IT WORKS SECTION
+    ============================================= */
+    .section-how-it-works {
+        padding: 80px 0;
+        background: #0b0f1a;
+        border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .how-header {
+        text-align: center;
+        margin-bottom: 60px;
+    }
+    .how-header h2 {
+        font-size: clamp(2.2rem, 5vw, 3.2rem);
+        font-weight: 900;
+        letter-spacing: -1px;
+        margin-bottom: 15px;
+    }
+    .how-header p {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        max-width: 600px;
+        margin: 0 auto;
+        line-height: 1.6;
+    }
+    .steps-grid-pro {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        position: relative;
+    }
+    .steps-grid-pro::before {
+        content: '';
+        position: absolute;
+        top: 40px;
+        left: 10%;
+        right: 10%;
+        height: 1px;
+        background: dashed 1px rgba(255,255,255,0.15);
+        z-index: 0;
+    }
+    .step-card-pro {
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.05);
+        border-radius: 24px;
+        padding: 40px 30px;
+        text-align: center;
+        position: relative;
+        z-index: 1;
+        transition: transform 0.3s ease, background 0.3s ease;
+    }
+    .step-card-pro:hover {
+        transform: translateY(-5px);
+        background: rgba(255,255,255,0.04);
+        border-color: rgba(34,197,94,0.3);
+    }
+    .step-icon-pro {
+        width: 80px;
+        height: 80px;
+        background: #0b0f1a;
+        border: 2px solid rgba(34,197,94,0.3);
+        border-radius: 50%;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        position: relative;
+        box-shadow: 0 0 20px rgba(34,197,94,0.1);
+    }
+    .step-number {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        font-size: 3rem;
+        font-weight: 900;
+        color: rgba(255,255,255,0.03);
+        line-height: 1;
+        user-select: none;
+    }
+    .step-card-pro h3 {
+        font-size: 1.3rem;
+        font-weight: 800;
+        margin-bottom: 12px;
+        color: #fff;
+    }
+    .step-card-pro p {
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    @media (max-width: 900px) {
+        .steps-grid-pro {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        .steps-grid-pro::before { display: none; }
+        .how-header h2 { font-size: 2.2rem; }
+        .section-how-it-works { padding: 60px 0; }
+    }
+
+    /* =============================================
+       FAQ SECTION
+    ============================================= */
+    .section-faq {
+        padding: 80px 0;
+        background: #0b0f1a;
+        border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .faq-header {
+        text-align: center;
+        margin-bottom: 50px;
+    }
+    .faq-header h2 {
+        font-size: clamp(2rem, 5vw, 3rem);
+        font-weight: 900;
+        letter-spacing: -1px;
+        margin-bottom: 12px;
+    }
+    .faq-header p {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .faq-accordion {
+        max-width: 800px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .faq-item {
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 16px;
+        overflow: hidden;
+        transition: border-color 0.3s;
+    }
+    .faq-item:hover {
+        border-color: rgba(34,197,94,0.3);
+    }
+    .faq-question {
+        padding: 24px 30px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #fff;
+        cursor: pointer;
+        position: relative;
+        list-style: none;
+    }
+    .faq-question::-webkit-details-marker {
+        display: none;
+    }
+    .faq-question::after {
+        content: '+';
+        position: absolute;
+        right: 30px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 1.8rem;
+        font-weight: 300;
+        color: var(--primary);
+        transition: transform 0.3s;
+    }
+    .faq-item[open] .faq-question::after {
+        content: '−';
+    }
+    .faq-answer {
+        padding: 0 30px 30px;
+        font-size: 1rem;
+        color: rgba(255,255,255,0.6);
+        line-height: 1.6;
+        animation: faqFade 0.4s ease-in-out;
+    }
+    @keyframes faqFade {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+        .section-faq { padding: 60px 0; }
+        .faq-question { padding: 20px; font-size: 1.05rem; }
+        .faq-question::after { right: 20px; }
+        .faq-answer { padding: 0 20px 20px; font-size: 0.95rem; }
+    }
 </style>
+
+<script src="{% static 'js/category-icons.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const iconMap = window.CATEGORY_ICON_MAP || {};
+
+        document.querySelectorAll('[data-category-icon]').forEach(el => {
+            const emoji = el.getAttribute('data-category-icon');
+            const iconName = iconMap[emoji] || 'tag';
+            el.setAttribute('data-lucide', iconName);
+            el.style.width = '24px';
+            el.style.height = '24px';
+        });
+
+        if (window.lucide) {
+            window.lucide.createIcons();
+        }
+    });
+</script>
+
+{% load system_alert_tags %}
+{% get_popup_alert "Verificacion" as verify_alert %}
+{% get_xmas_alert as xmas_alert %}
+{% if verify_alert and user.is_authenticated %}
+{% include "alerts/popup_verificacion.html" %}
+{% elif xmas_alert %}
+{% include "alerts/popup_navidad.html" %}
+{% endif %}
 
 {% endblock %}

@@ -1,47 +1,563 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static l10n %}
 
 {% block title %}{{ listing.title }} en {{ listing.location }}, Nicaragua | IGUALO{% endblock %}
 {% block meta_description %}Comprá {{ listing.title }} en {{ listing.location }} al mejor precio. Anuncio publicado en IGUALO, el marketplace de confianza en Nicaragua.{% endblock %}
 {% block og_title %}{{ listing.title }} en {{ listing.location }} | IGUALO{% endblock %}
 {% block og_description %}Disponible ahora: {{ listing.title }} en {{ listing.location }}. Mirá fotos y contactá al vendedor en IGUALO Nicaragua.{% endblock %}
-{% block canonical %}https://www.igualo.com{{ listing.get_absolute_url }}{% endblock %}
-{% block og_url %}https://www.igualo.com{{ listing.get_absolute_url }}{% endblock %}
-{% block og_image %}{% if listing.image %}https://www.igualo.com{{ listing.image.url }}{% else %}https://www.igualo.com{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endif %}{% endblock %}
+{% block canonical %}{{ site_url }}{{ listing.get_absolute_url }}{% endblock %}
+{% block og_type %}product{% endblock %}
+{% block og_url %}{{ site_url }}{{ listing.get_absolute_url }}{% endblock %}
+{% block og_image %}{% if listing.image %}{{ site_url }}{{ listing.get_large }}{% else %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endif %}{% endblock %}
+{% block twitter_title %}{{ listing.title }} en {{ listing.location }} | IGUALO{% endblock %}
+{% block twitter_description %}Disponible ahora: {{ listing.title }} en {{ listing.location }}. Mirá fotos y contactá al vendedor en IGUALO Nicaragua.{% endblock %}
+{% block twitter_image %}{% if listing.image %}{{ site_url }}{{ listing.get_large }}{% else %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endif %}{% endblock %}
+
+{% block robots %}{% if listing.status == 'sold' %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/pages/detail.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/detail.css' %}?v=offer-modal-1">
 <script src="https://unpkg.com/lucide@latest"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Inicio",
+      "item": "{{ site_url }}/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "{{ listing.category.name|escapejs }}",
+      "item": "{{ site_url }}{% url 'category_detail' listing.category.slug %}"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "{{ listing.title|escapejs }}",
+      "item": "{{ site_url }}{{ listing.get_absolute_url }}"
+    }
+  ]
+}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org/",
   "@type": "Product",
   "name": "{{ listing.title|escapejs }}",
   "image": [
-    {% if listing.image %}"https://www.igualo.com{{ listing.image.url }}"{% else %}"https://www.igualo.com{% static 'img/hero_bg.png' %}"{% endif %}
+    {% if listing.image %}"{{ site_url }}{{ listing.get_large }}"{% else %}"{{ site_url }}{% static 'img/hero_bg.png' %}"{% endif %}
     {% for extra in listing.images.all %}
-    ,"https://www.igualo.com{{ extra.image.url }}"
+    ,"{{ site_url }}{{ extra.image.url }}"
     {% endfor %}
   ],
   "description": "{{ listing.description|striptags|truncatechars:160|escapejs }}",
+  "seller": {
+    "@type": "Person",
+    "name": "{{ listing.user.get_full_name|default:listing.user.username|escapejs }}",
+    "url": "{{ site_url }}{% url 'user_profile' listing.user.username %}"
+  }{% if reviews %},
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "{{ review_avg|default:listing.reviews.count|floatformat:1 }}",
+    "reviewCount": "{{ listing.reviews.count }}"
+  }{% endif %}{% if listing.condition %},
+  "itemCondition": "{% if listing.condition == 'new' %}https://schema.org/NewCondition{% else %}https://schema.org/UsedCondition{% endif %}"{% endif %}{% if listing.brand_id %},
   "brand": {
     "@type": "Brand",
-    "name": "IGUALO"
-  },
+    "name": "{{ listing.brand.name|escapejs }}"
+  }{% endif %},
   "offers": {
     "@type": "Offer",
-    "url": "https://www.igualo.com{{ listing.get_absolute_url }}",
+    "url": "{{ site_url }}{{ listing.get_absolute_url }}",
     "priceCurrency": "NIO",
-    "price": "{{ listing.price }}",
-    "availability": "https://schema.org/InStock",
-    "itemCondition": "https://schema.org/UsedCondition",
-    "priceValidUntil": "2026-12-31"
+    "price": "{{ listing.price|unlocalize }}",
+    "availability": "{% if listing.status == 'sold' %}https://schema.org/SoldOut{% elif listing.is_active %}https://schema.org/InStock{% else %}https://schema.org/OutOfStock{% endif %}",
+    "priceValidUntil": "{{ price_valid_until }}"
   }
 }
 </script>
 {% endblock %}
 
+{% block flash_messages %}
+  {% if messages %}
+    <div class="igualo-container" style="margin-top: 20px; position: relative; z-index: 100;">
+      {% for message in messages %}
+        {% if "publicado con éxito" in message.message %}
+          <div id="success-celebration-trigger" 
+               data-title="{{ listing.title|escapejs }}" 
+               data-price="{% if listing.price %}{{ listing.price }}{% else %}N/A{% endif %}"
+               data-location="{{ listing.location|escapejs }}"
+               style="display: none;"></div>
+        {% else %}
+          <div style="padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; background: {% if message.tags == 'error' %}#ef4444{% else %}#161b22{% endif %}; color: #fff; border: 1px solid rgba(255,255,255,0.1); font-weight: 600; display: flex; justify-content: space-between; align-items: center;">
+            {{ message }}
+            <button onclick="this.parentElement.remove()" style="background: none; border: none; color: #fff; cursor: pointer; font-size: 1.2rem;">&times;</button>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
+
 {% block content %}
+<!-- CSS para la Celebración -->
+<style>
+.celebration-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(10, 14, 20, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.celebration-card {
+    background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
+    border: 1px solid rgba(34, 197, 94, 0.2);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(34, 197, 94, 0.05);
+    border-radius: 24px;
+    padding: 40px 30px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    z-index: 10;
+}
+
+.celebration-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(34, 197, 94, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.mascot-container {
+    width: 190px;
+    height: 190px;
+    margin: 0 auto 24px auto;
+    position: relative;
+    perspective: 800px;
+    transform-style: preserve-3d;
+}
+
+.celebration-mascot-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    position: relative;
+    z-index: 2;
+}
+
+.mascot-shadow {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90px;
+    height: 14px;
+    background: radial-gradient(ellipse at center, rgba(34, 197, 94, 0.7) 0%, rgba(34, 197, 94, 0) 80%);
+    border-radius: 50%;
+    filter: blur(4px);
+    z-index: 1;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.celebration-title {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #22c55e;
+    margin: 0 0 10px 0;
+    letter-spacing: 2px;
+    text-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
+}
+
+.celebration-subtitle {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 8px 0;
+}
+
+.celebration-listing-name {
+    font-size: 0.9rem;
+    color: #8b949e;
+    margin: 0 0 30px 0;
+    font-style: italic;
+}
+
+.celebration-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+}
+
+.btn-celebration-primary {
+    background: linear-gradient(135deg, #22c55e 0%, #166534 100%);
+    color: #ffffff !important;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 14px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35);
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    display: block;
+    will-change: transform, box-shadow;
+}
+
+.btn-celebration-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 25px rgba(34, 197, 94, 0.45);
+    filter: brightness(1.1);
+}
+
+.btn-celebration-primary:active {
+    transform: translateY(1px);
+}
+
+.btn-celebration-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    color: #c9d1d9 !important;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 12px 24px;
+    border-radius: 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    will-change: transform, background-color;
+}
+
+.btn-celebration-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff !important;
+    border-color: rgba(255, 255, 255, 0.25);
+    transform: translateY(-1px);
+}
+
+.btn-celebration-secondary:active {
+    transform: translateY(1px);
+}
+
+.celebration-share-section {
+    margin-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 20px;
+    width: 100%;
+}
+
+.share-title {
+    font-size: 0.8rem;
+    color: #8b949e;
+    margin-bottom: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.share-icons-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.share-icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    color: #c9d1d9;
+    text-decoration: none !important;
+    padding: 0;
+}
+
+.share-icon-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+}
+
+.share-icon-btn:hover {
+    transform: translateY(-3px) scale(1.08);
+}
+
+.share-icon-btn:active {
+    transform: translateY(0) scale(0.95);
+}
+
+.share-icon-btn.whatsapp:hover {
+    background: rgba(37, 211, 102, 0.15);
+    border-color: #25d366;
+    color: #25d366;
+    box-shadow: 0 0 12px rgba(37, 211, 102, 0.4);
+}
+
+.share-icon-btn.facebook:hover {
+    background: rgba(24, 119, 242, 0.15);
+    border-color: #1877f2;
+    color: #1877f2;
+    box-shadow: 0 0 12px rgba(24, 119, 242, 0.4);
+}
+
+.share-icon-btn.twitter:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+}
+
+.share-icon-btn.telegram:hover {
+    background: rgba(36, 161, 222, 0.15);
+    border-color: #24a1de;
+    color: #24a1de;
+    box-shadow: 0 0 12px rgba(36, 161, 222, 0.4);
+}
+
+.share-icon-btn.copy-link:hover {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: #6366f1;
+    color: #6366f1;
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+}
+
+/* Permanent Share Widget on Detail Page */
+.detail-share-widget {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    padding: 20px;
+    margin-top: 15px;
+    text-align: center;
+}
+
+.share-widget-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.share-widget-icons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.widget-icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 0;
+}
+
+.widget-icon-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    transition: transform 0.2s ease;
+}
+
+.widget-icon-btn.copy-link svg {
+    fill: none;
+}
+
+.widget-icon-btn:hover {
+    transform: translateY(-4px);
+}
+
+.widget-icon-btn.whatsapp:hover {
+    background: rgba(37, 211, 102, 0.15);
+    border-color: #25d366;
+    color: #25d366;
+    box-shadow: 0 0 12px rgba(37, 211, 102, 0.4);
+}
+
+.widget-icon-btn.facebook:hover {
+    background: rgba(24, 119, 242, 0.15);
+    border-color: #1877f2;
+    color: #1877f2;
+    box-shadow: 0 0 12px rgba(24, 119, 242, 0.4);
+}
+
+.widget-icon-btn.twitter:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+}
+
+.widget-icon-btn.telegram:hover {
+    background: rgba(36, 161, 222, 0.15);
+    border-color: #24a1de;
+    color: #24a1de;
+    box-shadow: 0 0 12px rgba(36, 161, 222, 0.4);
+}
+
+.widget-icon-btn.copy-link:hover {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: #6366f1;
+    color: #6366f1;
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+}
+
+.share-widget-nudge {
+    font-size: 0.76rem;
+    color: #22c55e;
+    margin-bottom: 16px;
+    font-weight: 500;
+    opacity: 0.9;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+}
+
+/* Floating Success Toast */
+.share-toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(22, 27, 34, 0.95);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(34, 197, 94, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 12px 24px;
+    border-radius: 50px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 1000000;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+}
+
+.share-toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+.mobile-confetti-particle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 12px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 6;
+    animation: mobileConfettiBurst 900ms cubic-bezier(.2, .75, .25, 1) forwards;
+}
+
+@keyframes mobileConfettiBurst {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }
+    12% { opacity: .95; }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) rotate(var(--burst-rotate));
+    }
+}
+
+@media (max-width: 767px) {
+    #celebration-canvas { display: none !important; }
+    .celebration-overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(10, 14, 20, .97);
+    }
+}
+</style>
+
+<!-- Success Celebration Overlay -->
+<div id="celebration-overlay" class="celebration-overlay" style="display: none;">
+    <canvas id="celebration-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;"></canvas>
+    <div class="celebration-card" id="celebration-card">
+        <div class="mascot-container" id="celebration-mascot">
+            <div class="mascot-shadow" id="celebration-mascot-shadow"></div>
+            <img src="{% static 'img/yuhuu_mascot_transparent.png' %}" id="celebration-mascot-img" class="celebration-mascot-img" alt="Yuhuu Mascot">
+        </div>
+        <h2 class="celebration-title">¡YUHUUU!</h2>
+        <p class="celebration-subtitle">¡Tu anuncio ya está activo en Igualo!</p>
+        <p class="celebration-listing-name" id="celebration-listing-name"></p>
+        
+        <div class="celebration-buttons">
+            <a href="{% url 'create_listing' %}" class="btn-celebration-primary">
+                Publicar otro producto
+            </a>
+            <button class="btn-celebration-secondary" onclick="closeCelebration()">
+                Ver mi anuncio
+            </button>
+        </div>
+
+        <div class="celebration-share-section">
+            <p class="share-title">¡Atrae compradores compartiendo tu anuncio!</p>
+            <div class="share-icons-row">
+                <a id="share-whatsapp" href="#" target="_blank" class="share-icon-btn whatsapp" title="Compartir en WhatsApp">
+                    <svg viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.457L0 24zm6.208-3.816l.412.245c1.597.948 3.523 1.448 5.485 1.449 5.867 0 10.643-4.773 10.646-10.643.002-2.843-1.1-5.516-3.106-7.524C17.696 1.705 15.025.602 12.01.602 6.136.602 1.361 5.378 1.358 11.253c-.001 1.905.5 3.758 1.452 5.372l.271.458-1.055 3.854 3.951-1.036zm12.336-7.14c-.316-.157-1.872-.924-2.163-1.03-.292-.106-.503-.157-.717.157-.213.317-.828 1.03-1.014 1.242-.187.213-.374.24-.69.083-.316-.157-1.336-.493-2.545-1.572-.94-.838-1.573-1.874-1.758-2.188-.184-.316-.02-.487.137-.644.143-.142.316-.37.474-.555.158-.185.21-.317.316-.528.106-.213.053-.397-.027-.555-.08-.158-.717-1.73-.982-2.368-.258-.622-.52-.538-.717-.548-.184-.01-.397-.01-.61-.01-.213 0-.56.08-.854.4-.294.316-1.123 1.1-1.123 2.68 0 1.578 1.15 3.1 1.31 3.313.158.21 2.26 3.453 5.474 4.84.766.33 1.364.527 1.83.676.77.244 1.47.21 2.025.127.618-.093 1.872-.766 2.136-1.47.265-.702.265-1.3.187-1.425-.078-.127-.292-.207-.608-.363z"/></svg>
+                </a>
+                <a id="share-facebook" href="#" onclick="return openSharePopup(this.href, 'Compartir en Facebook', 600, 500)" class="share-icon-btn facebook" title="Compartir en Facebook">
+                    <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                </a>
+                <a id="share-twitter" href="#" onclick="return openSharePopup(this.href, 'Compartir en X', 600, 450)" class="share-icon-btn twitter" title="Compartir en X">
+                    <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+                <a id="share-telegram" href="#" onclick="return openSharePopup(this.href, 'Compartir en Telegram', 600, 550)" class="share-icon-btn telegram" title="Compartir en Telegram">
+                    <svg viewBox="0 0 24 24"><path d="M23.91 2.4a1.11 1.11 0 0 0-1-.25L1.3 9.47a1.14 1.14 0 0 0-.17 2.06l5.7 2.56L18.45 6c.55-.42.92.1.37.52L9.2 14.86l-.37 6.08a1.13 1.13 0 0 0 2 .7l3.58-3.41L19 21.05a1.15 1.15 0 0 0 2-.63L24 3.26a1.15 1.15 0 0 0-.09-.86z"/></svg>
+                </a>
+                <button onclick="copyListingLink(this)" class="share-icon-btn copy-link" title="Copiar enlace del anuncio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <main class="pro-detail-page pt-5">
     <div class="igualo-main-container">
         
@@ -56,7 +572,8 @@
                                 <span class="star-icon">★</span>
                             </div>
                             {% endif %}
-                            <img src="{% if listing.image %}{{ listing.get_large }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}" 
+                            <img src="{% if listing.image %}{{ listing.get_large }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}"
+                                 data-full-image="{% if listing.image %}{{ listing.image.url }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}"
                                  alt="{{ listing.title }}" 
                                  fetchpriority="high"
                                  decoding="async">
@@ -64,7 +581,8 @@
                         {% for extra_img in listing.images.all %}
                             {% if listing.image and extra_img.image.url != listing.image.url %}
                             <div class="gallery-slide">
-                                <img src="{{ extra_img.get_medium }}" 
+                                <img src="{{ extra_img.get_medium }}"
+                                     data-full-image="{{ extra_img.image.url }}"
                                      alt="{{ listing.title }} - Foto {{ forloop.counter }}"
                                      loading="lazy"
                                      decoding="async">
@@ -86,11 +604,17 @@
                     <h1 class="listing-title-main">{{ listing.title }}</h1>
                     
                     <div class="listing-price-main">
-                        <b>C$</b> {{ listing.price|floatformat:2 }}
+                        {% if listing.is_negotiable or listing.price == 0 %}
+                        <span class="walo-badge-negotiable-detail">🤝 Precio Negociable</span>
+                        {% else %}
+                        <b>C$</b> <span class="listing-price-amount">{{ listing.price|floatformat:2 }}</span> <span class="listing-price-currency">córdobas</span>
+                        {% endif %}
                     </div>
                     
                     <div class="listing-meta-tags">
-                        {% if listing.is_active %}
+                        {% if listing.status == 'sold' %}
+                        <span class="status-badge sold">Vendido</span>
+                        {% elif listing.is_active %}
                         <span class="status-badge available">Disponible</span>
                         {% endif %}
                         <div class="location-box">
@@ -114,6 +638,57 @@
                         <i data-lucide="heart" style="width: 22px;"></i> AÑADIR A FAVORITOS
                     </button>
                 </div>
+                
+                <!-- SECCIÓN PERSISTENTE PARA COMPARTIR EL ANUNCIO -->
+                <div class="detail-share-widget">
+                    <p class="share-widget-title">Compartir este anuncio</p>
+                    <p class="share-widget-nudge">⚡ Los anuncios compartidos se venden hasta 3 veces más rápido.</p>
+                    <div class="share-widget-icons">
+                        <a id="detail-share-whatsapp" href="#" target="_blank" class="widget-icon-btn whatsapp" title="Compartir en WhatsApp">
+                            <svg viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.457L0 24zm6.208-3.816l.412.245c1.597.948 3.523 1.448 5.485 1.449 5.867 0 10.643-4.773 10.646-10.643.002-2.843-1.1-5.516-3.106-7.524C17.696 1.705 15.025.602 12.01.602 6.136.602 1.361 5.378 1.358 11.253c-.001 1.905.5 3.758 1.452 5.372l.271.458-1.055 3.854 3.951-1.036zm12.336-7.14c-.316-.157-1.872-.924-2.163-1.03-.292-.106-.503-.157-.717.157-.213.317-.828 1.03-1.014 1.242-.187.213-.374.24-.69.083-.316-.157-1.336-.493-2.545-1.572-.94-.838-1.573-1.874-1.758-2.188-.184-.316-.02-.487.137-.644.143-.142.316-.37.474-.555.158-.185.21-.317.316-.528.106-.213.053-.397-.027-.555-.08-.158-.717-1.73-.982-2.368-.258-.622-.52-.538-.717-.548-.184-.01-.397-.01-.61-.01-.213 0-.56.08-.854.4-.294.316-1.123 1.1-1.123 2.68 0 1.578 1.15 3.1 1.31 3.313.158.21 2.26 3.453 5.474 4.84.766.33 1.364.527 1.83.676.77.244 1.47.21 2.025.127.618-.093 1.872-.766 2.136-1.47.265-.702.265-1.3.187-1.425-.078-.127-.292-.207-.608-.363z"/></svg>
+                        </a>
+                        <a id="detail-share-facebook" href="#" onclick="return openSharePopup(this.href, 'Compartir en Facebook', 600, 500)" class="widget-icon-btn facebook" title="Compartir en Facebook">
+                            <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                        </a>
+                        <a id="detail-share-twitter" href="#" onclick="return openSharePopup(this.href, 'Compartir en X', 600, 450)" class="widget-icon-btn twitter" title="Compartir en X">
+                            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                        </a>
+                        <a id="detail-share-telegram" href="#" onclick="return openSharePopup(this.href, 'Compartir en Telegram', 600, 550)" class="widget-icon-btn telegram" title="Compartir en Telegram">
+                            <svg viewBox="0 0 24 24"><path d="M23.91 2.4a1.11 1.11 0 0 0-1-.25L1.3 9.47a1.14 1.14 0 0 0-.17 2.06l5.7 2.56L18.45 6c.55-.42.92.1.37.52L9.2 14.86l-.37 6.08a1.13 1.13 0 0 0 2 .7l3.58-3.41L19 21.05a1.15 1.15 0 0 0 2-.63L24 3.26a1.15 1.15 0 0 0-.09-.86z"/></svg>
+                        </a>
+                        <button onclick="copyListingLink(this)" class="widget-icon-btn copy-link" title="Copiar enlace del anuncio">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="image-viewer" id="image-viewer" aria-hidden="true" hidden>
+            <button class="image-viewer-close" type="button" aria-label="Cerrar imagen">&times;</button>
+            <button class="image-viewer-nav image-viewer-prev" type="button" aria-label="Imagen anterior">&#10094;</button>
+            <img id="image-viewer-image" src="" alt="">
+            <button class="image-viewer-nav image-viewer-next" type="button" aria-label="Imagen siguiente">&#10095;</button>
+            <div class="image-viewer-counter" id="image-viewer-counter"></div>
+        </div>
+
+        <div class="offer-modal" id="offer-modal" aria-hidden="true" hidden>
+            <div class="offer-modal-card" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
+                <button class="offer-modal-close" type="button" onclick="closeOfferModal()" aria-label="Cerrar">&times;</button>
+                <p class="offer-modal-eyebrow">Negociación directa</p>
+                <h2 id="offer-modal-title">Haz una oferta</h2>
+                <p class="offer-modal-help">Envía un precio al vendedor y agrega una nota si lo deseas.</p>
+                <form method="post" action="{% url 'make_offer' listing.id %}">
+                    {% csrf_token %}
+                    <label for="offer-amount">Tu oferta</label>
+                    <div class="offer-amount-field">
+                        <span>C$</span>
+                        <input id="offer-amount" name="amount" type="number" min="1" step="0.01" value="{% if listing.price %}{{ listing.price|floatformat:0 }}{% endif %}" required>
+                    </div>
+                    <label for="offer-message">Mensaje (opcional)</label>
+                    <textarea id="offer-message" name="message" rows="3" placeholder="Ej.: Puedo pasar a recogerlo hoy."></textarea>
+                    <button class="offer-submit" type="submit">Enviar oferta</button>
+                </form>
             </div>
         </div>
 
@@ -149,6 +724,65 @@
     const track = document.getElementById('main-track');
     const slides = document.querySelectorAll('.gallery-slide');
     const dotsContainer = document.getElementById('main-dots');
+    const galleryImages = Array.from(document.querySelectorAll('.gallery-slide img'));
+    const imageViewer = document.getElementById('image-viewer');
+    const imageViewerImage = document.getElementById('image-viewer-image');
+    const imageViewerCounter = document.getElementById('image-viewer-counter');
+    let viewerIdx = 0;
+
+    function openImageViewer(index) {
+        viewerIdx = index;
+        const source = galleryImages[viewerIdx];
+        if (!source) return;
+        imageViewerImage.src = source.dataset.fullImage || source.src;
+        imageViewerImage.alt = source.alt;
+        imageViewerCounter.textContent = galleryImages.length > 1
+            ? `${viewerIdx + 1} / ${galleryImages.length}`
+            : '';
+        imageViewer.hidden = false;
+        imageViewer.classList.add('is-open');
+        imageViewer.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('image-viewer-open');
+    }
+
+    function closeImageViewer() {
+        imageViewer.classList.remove('is-open');
+        imageViewer.setAttribute('aria-hidden', 'true');
+        imageViewer.hidden = true;
+        document.body.classList.remove('image-viewer-open');
+        imageViewerImage.src = '';
+    }
+
+    function moveViewer(step) {
+        if (galleryImages.length < 2) return;
+        viewerIdx = (viewerIdx + step + galleryImages.length) % galleryImages.length;
+        openImageViewer(viewerIdx);
+    }
+
+    galleryImages.forEach((image, index) => {
+        image.classList.add('is-expandable');
+        image.addEventListener('click', () => openImageViewer(index));
+        image.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openImageViewer(index);
+            }
+        });
+        image.tabIndex = 0;
+    });
+
+    imageViewer.addEventListener('click', event => {
+        if (event.target === imageViewer) closeImageViewer();
+    });
+    imageViewer.querySelector('.image-viewer-close').addEventListener('click', closeImageViewer);
+    imageViewer.querySelector('.image-viewer-prev').addEventListener('click', () => moveViewer(-1));
+    imageViewer.querySelector('.image-viewer-next').addEventListener('click', () => moveViewer(1));
+    document.addEventListener('keydown', event => {
+        if (!imageViewer.classList.contains('is-open')) return;
+        if (event.key === 'Escape') closeImageViewer();
+        if (event.key === 'ArrowLeft') moveViewer(-1);
+        if (event.key === 'ArrowRight') moveViewer(1);
+    });
 
     if (slides.length > 1 && dotsContainer) {
         slides.forEach((_, i) => {
@@ -181,6 +815,29 @@
     function nextSlide() { if (currentIdx < slides.length - 1) goToSlide(currentIdx + 1); }
     function prevSlide() { if (currentIdx > 0) goToSlide(currentIdx - 1); }
 
+    const offerModal = document.getElementById('offer-modal');
+
+    function openOfferModal() {
+        offerModal.hidden = false;
+        offerModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('offer-modal-open');
+        document.getElementById('offer-amount').focus();
+    }
+
+    function closeOfferModal() {
+        offerModal.hidden = true;
+        offerModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('offer-modal-open');
+    }
+
+    offerModal.addEventListener('click', event => {
+        if (event.target === offerModal) closeOfferModal();
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !offerModal.hidden) closeOfferModal();
+    });
+
     function toggleFav(btn, id) {
         fetch(`/favoritos/toggle/${id}/`).then(r => r.json()).then(d => {
             const icon = btn.querySelector('[data-lucide]');
@@ -198,5 +855,399 @@
             lucide.createIcons();
         });
     }
+</script>
+
+<!-- Libraries for celebration animations -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+<script>
+    // Celebration animation logic using GSAP & Confetti
+    let customConfetti;
+    let ribbonShape;
+    let fairyDustInterval;
+    const appleCelebration = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const mobileCelebration = window.matchMedia('(max-width: 767px)').matches || appleCelebration;
+
+    function spawnSparkle() {
+        const container = document.getElementById('celebration-mascot');
+        if (!container) return;
+        
+        const sparkle = document.createElement('div');
+        sparkle.className = 'fairy-dust-sparkle';
+        
+        // Random sparkle character
+        const types = ['✦', '★', '•', '✧'];
+        sparkle.textContent = types[Math.floor(Math.random() * types.length)];
+        
+        // Random position below the flying coin
+        const startX = 40 + Math.random() * 110; // bounds within 190px container
+        const startY = 135 + Math.random() * 30; // just below the main coin body
+        
+        sparkle.style.position = 'absolute';
+        sparkle.style.left = `${startX}px`;
+        sparkle.style.top = `${startY}px`;
+        sparkle.style.color = Math.random() > 0.4 ? '#4ade80' : '#fef08a'; // Green or Gold
+        sparkle.style.fontSize = `${10 + Math.random() * 12}px`;
+        sparkle.style.textShadow = '0 0 8px rgba(74, 222, 128, 0.8)';
+        sparkle.style.pointerEvents = 'none';
+        sparkle.style.zIndex = '1';
+        sparkle.style.opacity = '1';
+        
+        container.appendChild(sparkle);
+        
+        // GSAP animate falling and fading out (fairy dust effect)
+        gsap.to(sparkle, {
+            y: 45 + Math.random() * 45,
+            x: (Math.random() - 0.5) * 30,
+            opacity: 0,
+            scale: 0.3,
+            rotation: (Math.random() - 0.5) * 120,
+            duration: 1.1 + Math.random() * 0.5,
+            ease: "power1.out",
+            onComplete: () => {
+                sparkle.remove();
+            }
+        });
+    }
+
+    function triggerCelebration(listingTitle, listingPrice = 'N/A', listingLocation = '') {
+        const overlay = document.getElementById('celebration-overlay');
+        const card = document.getElementById('celebration-card');
+        const mascot = document.getElementById('celebration-mascot');
+        const shadow = document.getElementById('celebration-mascot-shadow');
+        const titleEl = document.getElementById('celebration-listing-name');
+        const canvas = document.getElementById('celebration-canvas');
+        
+        if (titleEl) {
+            titleEl.textContent = listingTitle;
+        }
+        
+        // Initialize custom confetti on the background canvas if not done yet
+        if (!mobileCelebration && !customConfetti && canvas) {
+            customConfetti = confetti.create(canvas, {
+                resize: true,
+                useWorker: true
+            });
+            
+            // Create a custom wavy ribbon (serpentina) shape
+            ribbonShape = confetti.shapeFromPath({
+                path: 'M 0 0 C 8 4, 8 12, 0 16 C -8 20, -8 28, 0 32 L 3 32 C -5 28, -5 20, 3 16 C 11 12, 11 4, 3 0 Z'
+            });
+        }
+        
+        overlay.style.display = 'flex';
+        
+        if (appleCelebration) {
+            // Safari/iOS: keep the celebration static to avoid canvas/3D rendering glitches.
+            overlay.style.opacity = '1';
+            card.style.opacity = '1';
+            card.style.transform = 'none';
+            mascot.style.opacity = '1';
+            mascot.style.transform = 'none';
+            shadow.style.opacity = '0.6';
+            shadow.style.transform = 'translateX(-50%)';
+        } else {
+            // GSAP Overlay Fade In (faster)
+            gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" });
+        
+        // GSAP Card Bounce In (faster & snappier)
+        gsap.fromTo(card, 
+            { scale: 0.6, opacity: 0, y: 40 }, 
+            { scale: 1, opacity: 1, y: 0, duration: 0.35, delay: 0.05, ease: "back.out(1.5)" }
+        );
+        
+        // Setup initial off-screen spiral entry values for the coin
+        gsap.set(mascot, { 
+            x: -250, 
+            y: -250, 
+            rotation: -360,
+            rotationY: -180,
+            scale: 0.2,
+            opacity: 0
+        });
+
+        // Initial state of the shadow element
+        gsap.set(shadow, { scale: 0.1, opacity: 0 });
+
+        // 1. Spectacular Spiral roll-in and scale pop
+        const entryTimeline = gsap.timeline({
+            onComplete: () => {
+                // Initialize floating/levitation breathing loop
+                const floatTl = gsap.timeline({ repeat: -1 });
+                floatTl.to(mascot, {
+                    y: -16,
+                    x: 6,
+                    rotationY: 15,
+                    rotationX: 8,
+                    rotation: 1,
+                    duration: 1.8,
+                    ease: "sine.inOut"
+                })
+                .to(mascot, {
+                    y: 6,
+                    x: -6,
+                    rotationY: -15,
+                    rotationX: -8,
+                    rotation: -1,
+                    duration: 2.0,
+                    ease: "sine.inOut"
+                })
+                .to(mascot, {
+                    y: 0,
+                    x: 0,
+                    rotationY: 0,
+                    rotationX: 0,
+                    rotation: 0,
+                    duration: 1.8,
+                    ease: "sine.inOut"
+                });
+
+                // In-sync hardware-accelerated 3D shadow scaling for realistic height illusion
+                if (shadow) {
+                    const shadowTl = gsap.timeline({ repeat: -1 });
+                    shadowTl.to(shadow, {
+                        scale: 0.65,
+                        opacity: 0.35,
+                        duration: 1.8,
+                        ease: "sine.inOut"
+                    })
+                    .to(shadow, {
+                        scale: 1.15,
+                        opacity: 0.85,
+                        duration: 2.0,
+                        ease: "sine.inOut"
+                    })
+                    .to(shadow, {
+                        scale: 1.0,
+                        opacity: 0.6,
+                        duration: 1.8,
+                        ease: "sine.inOut"
+                    });
+                }
+            }
+        });
+
+        // Start generating fairy dust sparkles immediately to trail behind the coin during its entry spiral
+        if (!mobileCelebration) {
+            if (fairyDustInterval) clearInterval(fairyDustInterval);
+            fairyDustInterval = setInterval(spawnSparkle, 110);
+        }
+
+        entryTimeline.to(mascot, {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            rotationY: 0,
+            scale: 1.0,
+            duration: 0.95,
+            ease: "back.out(1.3)"
+        }, 0);
+
+        // Fade in and scale the shadow in sync with the entry
+            entryTimeline.to(shadow, {
+            opacity: 0.6,
+            scale: 1.0,
+            duration: 0.95,
+            ease: "back.out(1.3)"
+            }, 0);
+        }
+        
+        // Configure social sharing links dynamically
+        const shareUrl = encodeURIComponent(window.location.href);
+        
+        let details = `🛍️ ¡Mira lo que acabo de publicar en Igualo!\n\n✨ *${listingTitle}*`;
+        if (listingLocation) {
+            details += `\n📍 Ubicación: ${listingLocation}`;
+        }
+        details += `\n\n👉 Entra al enlace para ver las fotos, el precio y contactarme:\n`;
+        
+        const shareText = encodeURIComponent(details);
+        
+        const wsBtn = document.getElementById('share-whatsapp');
+        const fbBtn = document.getElementById('share-facebook');
+        const twBtn = document.getElementById('share-twitter');
+        const tgBtn = document.getElementById('share-telegram');
+        
+        if (wsBtn) wsBtn.href = `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`;
+        if (fbBtn) fbBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`;
+        if (twBtn) twBtn.href = `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`;
+        if (tgBtn) tgBtn.href = `https://t.me/share/url?url=${shareUrl}&text=${shareText}`;
+
+        // Confetti explosions from behind the card
+        triggerConfettiBurst();
+    }
+
+    function triggerConfettiBurst() {
+        if (appleCelebration) return;
+        if (mobileCelebration) {
+            spawnMobileConfetti();
+            return;
+        }
+        if (!customConfetti) return;
+
+        // Clean confetti list (no stars/brillitos, just squares, circles, and serpentina ribbons)
+        const shapesList = ['square', 'circle', ribbonShape];
+
+        // Main burst behind the center card, flying outwards
+        customConfetti({
+            particleCount: 100, // Reduced count so it is cleaner and less cluttered
+            spread: 90,
+            startVelocity: 60,
+            gravity: 1.6,
+            decay: 0.93,
+            shapes: shapesList,
+            scalar: 1.2,
+            origin: { x: 0.5, y: 0.5 }
+        });
+        
+        // Minor secondary burst to give a bit of depth
+        setTimeout(() => {
+            customConfetti({
+                particleCount: 40,
+                spread: 110,
+                startVelocity: 45,
+                gravity: 1.6,
+                decay: 0.93,
+                shapes: shapesList,
+                scalar: 1.1,
+                origin: { x: 0.5, y: 0.5 }
+            });
+        }, 150);
+    }
+
+    function spawnMobileConfetti() {
+        const overlay = document.getElementById('celebration-overlay');
+        const colors = ['#22c55e', '#60a5fa', '#facc15', '#f472b6'];
+        for (let i = 0; i < 22; i += 1) {
+            const particle = document.createElement('span');
+            const angle = (Math.PI * 2 * i) / 22;
+            const distance = 90 + Math.random() * 150;
+            particle.className = 'mobile-confetti-particle';
+            particle.style.background = colors[i % colors.length];
+            particle.style.setProperty('--burst-x', `${Math.cos(angle) * distance}px`);
+            particle.style.setProperty('--burst-y', `${Math.sin(angle) * distance}px`);
+            particle.style.setProperty('--burst-rotate', `${Math.round(Math.random() * 360)}deg`);
+            overlay.appendChild(particle);
+            window.setTimeout(() => particle.remove(), 1000);
+        }
+    }
+
+    function closeCelebration() {
+        const overlay = document.getElementById('celebration-overlay');
+        const card = document.getElementById('celebration-card');
+        
+        // Stop spawning fairy dust
+        if (fairyDustInterval) {
+            clearInterval(fairyDustInterval);
+            fairyDustInterval = null;
+        }
+        
+        // Remove any remaining sparkles
+        document.querySelectorAll('.fairy-dust-sparkle').forEach(el => el.remove());
+        document.querySelectorAll('.mobile-confetti-particle').forEach(el => el.remove());
+        
+        gsap.to(card, { scale: 0.8, opacity: 0, y: 30, duration: 0.25, ease: "power2.in" });
+        gsap.to(overlay, { opacity: 0, duration: 0.25, delay: 0.05, ease: "power2.in", onComplete: () => {
+            overlay.style.display = 'none';
+        }});
+    }
+
+    function showShareToast(message) {
+        let toast = document.getElementById('share-success-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'share-success-toast';
+            toast.className = 'share-toast';
+            document.body.appendChild(toast);
+        }
+        toast.innerHTML = `<span>${message}</span>`;
+        
+        // Force reflow
+        toast.offsetHeight;
+        
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 2200);
+    }
+
+    function copyListingLink(btn) {
+        if (!btn) return;
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            btn.style.borderColor = '#22c55e';
+            btn.style.background = 'rgba(34, 197, 94, 0.15)';
+            
+            showShareToast('¡Enlace copiado al portapapeles! 📋');
+            
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.style.borderColor = '';
+                btn.style.background = '';
+            }, 2000);
+        }).catch(err => {
+            console.error(err);
+        });
+    }
+
+    function openSharePopup(url, title, w = 600, h = 500) {
+        const dualScreenLeft = window.screenLeft !== undefined ? window.screenLeft : window.screenX;
+        const dualScreenTop = window.screenTop !== undefined ? window.screenTop : window.screenY;
+
+        const width = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ? document.documentElement.clientWidth : screen.width;
+        const height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ? document.documentElement.clientHeight : screen.height;
+
+        const systemZoom = width / window.screen.availWidth;
+        const left = (width - w) / 2 / systemZoom + dualScreenLeft;
+        const top = (height - h) / 2 / systemZoom + dualScreenTop;
+        
+        const newWindow = window.open(url, title, 
+          `scrollbars=yes,width=${w / systemZoom},height=${h / systemZoom},top=${top},left=${left}`
+        );
+
+        if (window.focus && newWindow) newWindow.focus();
+        return false;
+    }
+
+    // Initialize share links and trigger celebration if present
+    document.addEventListener("DOMContentLoaded", function() {
+        // 1. Configure permanent sharing widget links
+        const shareUrl = encodeURIComponent(window.location.href);
+        const listingTitle = "{{ listing.title|escapejs }}";
+        const listingLocation = "{{ listing.location|escapejs }}";
+        
+        let details = `🛍️ ¡Mira lo que acabo de publicar en Igualo!\n\n✨ *${listingTitle}*`;
+        if (listingLocation) {
+            details += `\n📍 Ubicación: ${listingLocation}`;
+        }
+        details += `\n\n👉 Entra al enlace para ver las fotos, el precio y contactarme:\n`;
+        const shareText = encodeURIComponent(details);
+        
+        const wsWidget = document.getElementById('detail-share-whatsapp');
+        const fbWidget = document.getElementById('detail-share-facebook');
+        const twWidget = document.getElementById('detail-share-twitter');
+        const tgWidget = document.getElementById('detail-share-telegram');
+        
+        if (wsWidget) wsWidget.href = `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`;
+        if (fbWidget) fbWidget.href = `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`;
+        if (twWidget) twWidget.href = `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`;
+        if (tgWidget) tgWidget.href = `https://t.me/share/url?url=${shareUrl}&text=${shareText}`;
+
+        // 2. Trigger celebration modal if the success trigger element is in the DOM
+        const trigger = document.getElementById('success-celebration-trigger');
+        if (trigger) {
+            const successTitle = trigger.getAttribute('data-title') || listingTitle;
+            const successPrice = trigger.getAttribute('data-price') || 'N/A';
+            const successLocation = trigger.getAttribute('data-location') || listingLocation;
+            setTimeout(() => {
+                triggerCelebration(successTitle, successPrice, successLocation);
+            }, 250); // Shorter delay before starting the effect
+        }
+    });
 </script>
 {% endblock %}
