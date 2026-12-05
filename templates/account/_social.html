@@ -1,0 +1,39 @@
+{% load socialaccount auth_tags %}
+{# Botones para entrar con Google, Apple o Facebook. Variables: verb («Continuar» / «Registrate»), sep #}
+{% social_logins as so %}
+{% if so.google or so.apple or so.facebook or dev_mode %}
+<div class="au-social">
+  {% if so.google or dev_mode %}
+  <form method="post" action="{% if so.google %}{% provider_login_url 'google' %}{% if redirect_field_value %}?{{ redirect_field_name }}={{ redirect_field_value|urlencode }}{% endif %}{% endif %}" class="au-social-form au-wide">
+    {% csrf_token %}
+    <button type="submit" class="au-soc au-soc-google{% if not so.google %} is-off{% endif %}"{% if not so.google %} disabled title="Falta configurar Google"{% endif %}>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      <span>{{ verb }} con Google</span>
+    </button>
+  </form>
+  {% endif %}
+  {% if so.apple or dev_mode %}
+  <form method="post" action="{% if so.apple %}{% provider_login_url 'apple' %}{% if redirect_field_value %}?{{ redirect_field_name }}={{ redirect_field_value|urlencode }}{% endif %}{% endif %}" class="au-social-form">
+    {% csrf_token %}
+    <button type="submit" class="au-soc au-soc-apple{% if not so.apple %} is-off{% endif %}"{% if not so.apple %} disabled title="Falta configurar Apple"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.42 2.2-1.25 3.06-.99 1.02-2.18 1.6-3.47 1.5a3.36 3.36 0 0 1-.03-.42c0-1.1.48-2.27 1.33-3.12.42-.43.96-.79 1.6-1.07.64-.28 1.25-.43 1.82-.46.01.17.01.34.01.51zM20.6 17.1c-.37.86-.81 1.65-1.32 2.37-.69.99-1.26 1.67-1.7 2.05-.68.62-1.4.94-2.18.96-.56 0-1.24-.16-2.03-.48-.79-.32-1.52-.48-2.19-.48-.7 0-1.45.16-2.25.48-.8.32-1.45.49-1.94.51-.75.03-1.5-.3-2.24-.99-.48-.41-1.07-1.12-1.79-2.13-.77-1.07-1.4-2.32-1.9-3.74-.53-1.54-.8-3.03-.8-4.47 0-1.65.36-3.07 1.07-4.26a6.27 6.27 0 0 1 2.24-2.27 6.03 6.03 0 0 1 3.03-.85c.6 0 1.38.18 2.35.54.97.36 1.59.54 1.86.54.2 0 .89-.21 2.06-.64 1.1-.4 2.04-.56 2.8-.5 2.07.17 3.63.99 4.66 2.46-1.85 1.12-2.77 2.7-2.75 4.72.02 1.58.59 2.89 1.71 3.93.51.48 1.08.85 1.71 1.12-.14.4-.28.78-.43 1.15z"/></svg>
+      <span>Apple</span>
+    </button>
+  </form>
+  {% endif %}
+  {% if so.facebook or dev_mode %}
+  <form method="post" action="{% if so.facebook %}{% provider_login_url 'facebook' %}{% if redirect_field_value %}?{{ redirect_field_name }}={{ redirect_field_value|urlencode }}{% endif %}{% endif %}" class="au-social-form">
+    {% csrf_token %}
+    <button type="submit" class="au-soc au-soc-facebook{% if not so.facebook %} is-off{% endif %}"{% if not so.facebook %} disabled title="Falta configurar Facebook"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.44 18.63.07 12 .07S0 5.44 0 12.07c0 5.99 4.39 10.95 10.13 11.85v-8.38H7.08v-3.47h3.05V9.43c0-3.01 1.79-4.67 4.53-4.67 1.31 0 2.69.23 2.69.23v2.95h-1.51c-1.49 0-1.96.93-1.96 1.87v2.25h3.33l-.53 3.47h-2.8v8.38C19.61 23.02 24 18.06 24 12.07z"/></svg>
+      <span>Facebook</span>
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% if dev_mode and not so.google or dev_mode and not so.apple or dev_mode and not so.facebook %}
+<p class="au-dev-note">🔧 Solo lo ves en desarrollo. Los botones en gris necesitan sus claves en el <code>.env</code>:
+  {% if not so.google %}<b>Google</b>{% endif %}{% if not so.apple %} · <b>Apple</b>{% endif %}{% if not so.facebook %} · <b>Facebook</b>{% endif %}.</p>
+{% endif %}
+<div class="au-sep"><span>{{ sep }}</span></div>
+{% endif %}

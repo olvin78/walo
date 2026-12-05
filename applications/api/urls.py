@@ -1,4 +1,5 @@
 from django.urls import path
+from . import views as api_views
 
 from applications.api.views import (
     CategoryListAPIView,
@@ -81,4 +82,8 @@ urlpatterns = [
     path("notifications/<int:pk>/read/", NotificationMarkReadAPIView.as_view(), name="api-notifications-read"),
     path("notifications/read-all/", NotificationReadAllAPIView.as_view(), name="api-notifications-read-all"),
     path("report-bug/", BugReportCreateAPIView.as_view(), name="api-report-bug"),
+    path("saved-searches/", api_views.SavedSearchListCreateAPIView.as_view(), name="api-saved-searches"),
+    path("listings/<int:pk>/price-watch/", api_views.PriceWatchAPIView.as_view(), name="api-price-watch"),
+    path("account/delete/", api_views.AccountDeleteAPIView.as_view(), name="api-account-delete"),
+    path("saved-searches/<int:pk>/", api_views.SavedSearchDetailAPIView.as_view(), name="api-saved-search-detail"),
 ]

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags %}
 
-{% block title %}{{ category.name }} | Igualo Nicaragua{% endblock %}
+{% block title %}{{ category.name }}{% if current_sub %} · {{ current_sub.name }}{% endif %} | Igualo Nicaragua{% endblock %}
 {% block meta_description %}Explora anuncios de {{ category.name }} en Igualo. Compra y vende online en Nicaragua con personas cerca de ti.{% endblock %}
 {% block og_title %}{{ category.name }} | Igualo Nicaragua{% endblock %}
 {% block og_description %}Anuncios de {{ category.name }} en Nicaragua. Publica y encuentra ofertas cerca de ti.{% endblock %}
@@ -10,26 +10,19 @@
 {% block canonical %}{{ site_url }}{% url 'category_detail' category.slug %}{% endblock %}
 {% block og_url %}{{ site_url }}{% url 'category_detail' category.slug %}{% endblock %}
 {% block og_image %}{% if category.image %}{{ site_url }}{{ category.image.url }}{% else %}{{ site_url }}{% static 'img/hero_bg.png' %}{% endif %}{% endblock %}
-{% block robots %}{% if has_results %}index, follow{% else %}noindex, follow{% endif %}{% endblock %}
+{% block robots %}{% if has_results and not current_sub and page.number == 1 and sort == 'recent' %}index, follow{% else %}noindex, follow{% endif %}{% endblock %}
+{% block body_class %}page-home page-category-v2{% endblock %}
 
 {% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/category-v2.css' %}">
 <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Inicio",
-        "item": "{{ site_url }}/"
-      },
-      {
-        "@type": "ListItem",
-        "position": 2,
-        "name": "{{ category.name }}",
-        "item": "{{ site_url }}{% url 'category_detail' category.slug %}"
-      }
+      { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "{{ site_url }}/" },
+      { "@type": "ListItem", "position": 2, "name": "{{ category.name }}", "item": "{{ site_url }}{% url 'category_detail' category.slug %}" }
     ]
   }
 </script>
@@ -40,12 +33,7 @@
     "name": "{{ category.name }}",
     "itemListElement": [
       {% for listing in listings %}
-      {
-        "@type": "ListItem",
-        "position": {{ forloop.counter }},
-        "name": "{{ listing.title|escapejs }}",
-        "url": "{{ site_url }}{{ listing.get_absolute_url }}"
-      }{% if not forloop.last %},{% endif %}
+      { "@type": "ListItem", "position": {{ forloop.counter }}, "name": "{{ listing.title|escapejs }}", "url": "{{ site_url }}{{ listing.get_absolute_url }}" }{% if not forloop.last %},{% endif %}
       {% endfor %}
     ]
   }
@@ -53,52 +41,141 @@
 {% endblock %}
 
 {% block content %}
-  <div class="igualo-container">
-    <section class="section-header" style="margin-bottom: 30px;">
-      <h1>{{ category.name }}</h1>
-      <p style="color: var(--text-muted);">Encuentra anuncios recientes en esta categoria.</p>
-      <div style="margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;">
-        <a href="{% url 'city_category_landing' 'managua' category.slug %}" style="color: var(--primary); text-decoration: none; font-weight: 700;">Managua</a>
-        <a href="{% url 'city_category_landing' 'leon' category.slug %}" style="color: var(--primary); text-decoration: none; font-weight: 700;">León</a>
-        <a href="{% url 'city_category_landing' 'granada' category.slug %}" style="color: var(--primary); text-decoration: none; font-weight: 700;">Granada</a>
-        <a href="{% url 'city_category_landing' 'masaya' category.slug %}" style="color: var(--primary); text-decoration: none; font-weight: 700;">Masaya</a>
-        <a href="{% url 'city_category_landing' 'esteli' category.slug %}" style="color: var(--primary); text-decoration: none; font-weight: 700;">Estelí</a>
-        <a href="{% url 'city_category_landing' 'matagalpa' category.slug %}" style="color: var(--primary); text-decoration: none; font-weight: 700;">Matagalpa</a>
-      </div>
-    </section>
+{% with sell_url=user.is_authenticated|yesno:"/publicar/,/registro/" color=category|catcolor %}
+<div class="hx hx-catpage" id="hx" style="--c: {{ color }}">
 
-    <section class="section-products">
-      <div class="feed-grid-pro">
-        {% for listing in listings %}
-        <div class="item-card-pro{% if listing.is_promoted %} promoted-card{% endif %}">
-          <a href="{{ listing.get_absolute_url }}" class="card-link">
-            <div class="product-img-wrapper">
-              {% if listing.is_promoted %}
-              <div class="featured-badge-pro" title="Anuncio Priorizado">
-                <span class="star-icon">★</span>
-              </div>
-              {% endif %}
-              <img src="{% if listing.image %}{{ listing.get_thumb }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}"
-                   alt="{{ listing.title }} en {{ listing.location }}"
-                   loading="lazy"
-                   decoding="async"
-                   width="400" height="400">
-              <div class="card-badge-loc">{{ listing.location }}</div>
-            </div>
-            <div class="card-body-pro">
-              <div class="card-price">{{ listing.display_price }}</div>
-              <h3 class="card-title-pro">{{ listing.title }}</h3>
-            </div>
-          </a>
+  {# ============================== CABECERA ============================== #}
+  <header class="cx-hero{% if cover %} has-cover{% endif %}">
+    {% if cover %}<img class="cx-hero-img" src="{{ cover }}" alt="" fetchpriority="high">{% endif %}
+    <div class="hx-wrap cx-hero-inner">
+      <nav class="cx-crumbs" aria-label="Ruta">
+        <a href="{% url 'home' %}">Inicio</a><i data-lucide="chevron-right"></i>
+        {% if current_sub %}<a href="{% url 'category_detail' category.slug %}">{{ category.name }}</a><i data-lucide="chevron-right"></i><span>{{ current_sub.name }}</span>
+        {% else %}<span>{{ category.name }}</span>{% endif %}
+      </nav>
+      <div class="cx-title">
+        <span class="hx-cat-ic cx-ic">{{ category.icon }}</span>
+        <div>
+          <h1>{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %}</h1>
+          <p>{% if category.description %}{{ category.description }}{% else %}Encontrá lo que buscás en {{ category.name|lower }}, cerca de vos.{% endif %}</p>
         </div>
-        {% empty %}
-        <div style="grid-column: 1/-1; text-align: center; padding: 60px;">
-          <div style="font-size: 3rem; margin-bottom: 20px;">📦</div>
-          <h3>Sin anuncios por ahora</h3>
-          <p style="color: var(--text-muted);">Publica el primer anuncio de esta categoria.</p>
-        </div>
+      </div>
+      <div class="cx-hero-actions">
+        <form class="cx-search" action="{% url 'explore' %}" method="get" role="search">
+          <input type="hidden" name="category" value="{{ category.slug }}">
+          <i data-lucide="search"></i>
+          <input type="search" name="q" placeholder="Buscar en {{ category.name|lower }}…" aria-label="Buscar en {{ category.name }}">
+          <button class="hx-btn hx-btn-primary" type="submit">Buscar</button>
+        </form>
+        <a class="hx-btn hx-btn-ghost cx-sell" href="{{ sell_url }}"><i data-lucide="plus"></i> Publicar aquí</a>
+      </div>
+    </div>
+  </header>
+
+  {# ============================ FILTROS ============================ #}
+  <div class="cx-toolbar">
+    <div class="hx-wrap cx-toolbar-inner">
+      {% if subcategories %}
+      <div class="hx-tabs cx-subs" aria-label="Subcategorías">
+        <a class="hx-tab{% if not current_sub %} is-active{% endif %}" href="{% url 'category_detail' category.slug %}{% if sort != 'recent' %}?sort={{ sort }}{% endif %}">Todo</a>
+        {% for sc in subcategories %}
+        <a class="hx-tab{% if current_sub and current_sub.pk == sc.pk %} is-active{% endif %}" href="?sub={{ sc.slug }}{% if sort != 'recent' %}&sort={{ sort }}{% endif %}">{{ sc.icon }} {{ sc.name }}</a>
         {% endfor %}
       </div>
-    </section>
+      {% endif %}
+      <div class="cx-sort" role="group" aria-label="Ordenar">
+        <span>Ordenar:</span>
+        <a class="{% if sort == 'recent' %}is-active{% endif %}" href="?{% if current_sub %}sub={{ current_sub.slug }}{% endif %}">Recientes</a>
+        <a class="{% if sort == 'price_asc' %}is-active{% endif %}" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}sort=price_asc">Menor precio</a>
+        <a class="{% if sort == 'price_desc' %}is-active{% endif %}" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}sort=price_desc">Mayor precio</a>
+      </div>
+    </div>
   </div>
+
+  {# ============================ DESTACADOS ============================ #}
+  {% if featured %}
+  <section class="hx-section cx-section hx-featured">
+    <div class="hx-wrap">
+      <div class="hx-head">
+        <div>
+          <div class="hx-eyebrow" style="color: var(--hx-amber)">Destacados</div>
+          <h2 class="hx-h2">Lo mejor en {{ category.name|lower }}</h2>
+        </div>
+        <div class="hx-arrows">
+          <button class="hx-arrow" type="button" data-rail-prev aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+          <button class="hx-arrow" type="button" data-rail-next aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="hx-rail" data-rail>
+        {% for l in featured %}{% include "core/partials/hx_card.html" with l=l seller=True big=True nofx=True %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ============================ ANUNCIOS ============================ #}
+  <section class="hx-section cx-section" id="anuncios">
+    <div class="hx-wrap">
+      {% if listings %}
+      <div class="hx-head">
+        <div>
+          <div class="hx-eyebrow">{% if current_sub %}{{ category.name }}{% else %}Todos los anuncios{% endif %}</div>
+          <h2 class="hx-h2">{% if sort == 'price_asc' %}Del más barato al más caro{% elif sort == 'price_desc' %}Del más caro al más barato{% else %}Recién publicados{% endif %}</h2>
+        </div>
+      </div>
+      <div class="hx-grid" data-feed>
+        {% for l in listings %}{% include "core/partials/hx_card.html" with l=l nofx=True %}{% endfor %}
+      </div>
+
+      {% if page.has_other_pages %}
+      <nav class="cx-pager" aria-label="Páginas">
+        {% if page.has_previous %}<a class="hx-btn hx-btn-ghost" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}{% if sort != 'recent' %}sort={{ sort }}&{% endif %}page={{ page.previous_page_number }}#anuncios"><i data-lucide="arrow-left"></i> Anteriores</a>{% else %}<span></span>{% endif %}
+        <span class="cx-pager-info">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="hx-btn hx-btn-primary" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}{% if sort != 'recent' %}sort={{ sort }}&{% endif %}page={{ page.next_page_number }}#anuncios">Ver más <i data-lucide="arrow-right"></i></a>{% else %}<span></span>{% endif %}
+      </nav>
+      {% endif %}
+
+      {% else %}
+      <div class="cx-empty">
+        <span class="hx-cat-ic cx-ic">{{ category.icon }}</span>
+        <h2>Todavía no hay anuncios aquí</h2>
+        <p>Sé el primero en publicar en {% if current_sub %}{{ current_sub.name|lower }}{% else %}{{ category.name|lower }}{% endif %}. Es gratis y toma menos de un minuto.</p>
+        <div class="hx-sell-actions" style="justify-content:center">
+          <a class="hx-btn hx-btn-primary" href="{{ sell_url }}"><i data-lucide="plus"></i> Publicar gratis</a>
+          <a class="hx-btn hx-btn-ghost" href="{% url 'explore' %}">Explorar todo</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ========================= POR CIUDAD (SEO) ========================= #}
+  <section class="hx-section cx-section">
+    <div class="hx-wrap">
+      <div class="hx-head"><div><div class="hx-eyebrow">Cerca de vos</div><h2 class="hx-h2">{{ category.name }} por ciudad</h2></div></div>
+      <div class="cx-cities">
+        {% for slug, name in cities %}
+        <a href="{% url 'city_category_landing' slug category.slug %}"><i data-lucide="map-pin"></i>{{ name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  {# ========================= OTRAS CATEGORÍAS ========================= #}
+  <section class="hx-section cx-section" style="padding-bottom: 72px">
+    <div class="hx-wrap">
+      <div class="hx-head">
+        <div><div class="hx-eyebrow">Seguí explorando</div><h2 class="hx-h2">Otras categorías</h2></div>
+        <a class="hx-link" href="{% url 'explore' %}">Ver todo <i data-lucide="arrow-right"></i></a>
+      </div>
+      <div class="cx-others">
+        {% for c in other_categories %}
+        <a href="{% url 'category_detail' c.slug %}" style="--c: {{ c|catcolor }}"><span class="hx-cat-ic">{{ c.icon }}</span>{{ c.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endwith %}
+<script src="{% static 'js/home-v2.js' %}" defer></script>
 {% endblock %}

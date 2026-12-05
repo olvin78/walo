@@ -1,108 +1,320 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags %}
 
-{% block title %}Mis Favoritos | Igualo{% endblock %}
+{% block title %}Mis favoritos | Igualo{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}page-home page-favorites{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/favorites.css' %}"><link rel="stylesheet" href="{% static 'css/pages/notify.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="igualo-container" style="padding: 60px 0;">
-  <div class="section-header">
-    <h1>Mis Favoritos ❤️</h1>
-    <p style="color: var(--text-muted);">Aquí tienes los productos que has guardado para ver más tarde.</p>
+<div class="hx fx" id="hx">
+
+  {# ============================== CABECERA ============================== #}
+  <header class="fx-hero">
+    <div class="hx-wrap fx-hero-inner">
+      <span class="fx-hero-ic"><i data-lucide="heart"></i></span>
+      <div class="fx-hero-txt">
+        <h1>Tus favoritos</h1>
+        <p data-fx-count>{% if listings %}{{ listings|length }} anuncio{{ listings|length|pluralize }} guardado{{ listings|length|pluralize }} para ver más tarde.{% else %}Guardá lo que te gusta tocando el ❤️ en cualquier anuncio.{% endif %}</p>
+      </div>
+      <a class="hx-btn hx-btn-ghost fx-explore" href="{% url 'explore' %}"><i data-lucide="compass"></i> Seguir explorando</a>
+    </div>
+  </header>
+
+  {# ============================== PESTAÑAS ============================== #}
+  <div class="hx-wrap">
+    <nav class="fx-switch" role="tablist" aria-label="Favoritos">
+      <button type="button" role="tab" class="is-on" aria-selected="true" data-fx-tab="saved">❤️ Guardados <em>{{ listings|length }}</em></button>
+      <button type="button" role="tab" aria-selected="false" data-fx-tab="watch">⬇️ Avisos de precio <em data-fx-watch-count>{{ watches|length }}</em></button>
+      <button type="button" role="tab" aria-selected="false" data-fx-tab="search">🔎 Alertas de búsqueda <em data-fx-search-count>{{ saved_searches|length }}</em></button>
+    </nav>
   </div>
 
-  <div class="products-grid" style="margin-top: 40px;">
-    {% for listing in listings %}
-    <a href="{{ listing.get_absolute_url }}" class="product-card{% if listing.is_promoted %} promoted-card{% endif %}">
-      <div class="product-img-wrapper">
-        {% if listing.is_promoted %}
-        <div class="featured-badge-pro" title="Anuncio Priorizado">
-          <span class="star-icon">★</span>
+  {# ============================== AVISOS DE PRECIO ============================== #}
+  <section class="hx-section fx-section" id="fx-avisos" data-fx-pane="watch" hidden>
+    <div class="hx-wrap">
+      {% if watches %}
+      <p class="fx-watch-intro">Te avisamos en la <b>🔔 campana de notificaciones</b> cuando estos anuncios bajen de precio o vuelvan a estar disponibles.</p>
+      <div class="hx-grid fx-watch-grid">
+        {% for w in watches %}
+        <div class="fx-watch" data-fx-watch>
+          {% include "core/partials/hx_card.html" with l=w.listing nofx=True %}
+          <div class="fx-watch-bar">
+            <span>{% if w.target_price %}🔔 Si baja a <b>C$ {{ w.target_price|intcomma_safe }}</b>{% else %}🔔 Con <b>cualquier bajada</b>{% endif %}{% if w.listing.status != 'active' %} · {{ w.listing.get_status_display|lower }}{% endif %}</span>
+            <button type="button" data-fx-unwatch="{% url 'price_watch_delete' w.listing_id %}" aria-label="Quitar aviso" title="Quitar aviso"><i data-lucide="bell-off"></i></button>
+          </div>
         </div>
-        {% endif %}
-        {% if listing.image %}
-        <img src="{{ listing.get_thumb }}" alt="{{ listing.title }}" class="product-img" loading="lazy"
-          decoding="async">
-        {% else %}
-        <img src="{% static 'img/hero_bg.png' %}" alt="Sin imagen" class="product-img" loading="lazy">
-        {% endif %}
+        {% endfor %}
       </div>
-      <div class="product-info">
-        <div class="product-price">{{ listing.display_price }}</div>
-        <div class="product-title">{{ listing.title }}</div>
-        <div class="product-footer">
-          <span class="product-location">📍 {{ listing.location }}</span>
-          <button class="btn-favorite active" onclick="event.preventDefault(); toggleFav(this, {{ listing.id }});">
-            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
-              <path
-                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
-              </path>
-            </svg>
-          </button>
-        </div>
+      {% endif %}
+      <div class="fx-empty" data-fx-watch-empty {% if watches %}hidden{% endif %}>
+        <div class="fx-empty-art" aria-hidden="true"><span class="fx-empty-heart fx-empty-bell">🔔</span></div>
+        <h2>Ningún aviso de precio todavía</h2>
+        <p>Entrá a un anuncio y tocá <b>«Avisarme si baja de precio»</b>. Podés elegir cualquier bajada o un precio objetivo, y te avisamos al instante.</p>
+        <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}"><i data-lucide="search"></i> Explorar anuncios</a>
       </div>
-    </a>
-    {% empty %}
-    <div style="grid-column: 1/-1; text-align: center; padding: 100px 0;">
-      <div style="font-size: 4rem; margin-bottom: 20px;">❤️</div>
-      <h2>Aún no tienes favoritos</h2>
-      <p style="color: var(--text-muted); margin-bottom: 30px;">Explora el marketplace y guarda lo que más te guste.</p>
-      <a href="/" class="cmp-btn cmp-btn-primary">Explorar productos</a>
     </div>
-    {% endfor %}
-  </div>
+  </section>
+
+  {# ============================== ALERTAS DE BÚSQUEDA ============================== #}
+  <section class="hx-section fx-section" id="fx-busquedas" data-fx-pane="search" hidden>
+    <div class="hx-wrap">
+      {% if saved_searches %}
+      <p class="fx-watch-intro">Te avisamos en la <b>🔔 campana de notificaciones</b> apenas alguien publique algo que coincida. Llevás {{ saved_searches|length }} de {{ max_alerts }}.</p>
+      <ul class="nt-list fx-search-list">
+        {% for a in saved_searches %}
+        <li class="nt-alert{% if not a.active %} is-off{% endif %}" data-fx-search>
+          <span class="nt-alert-ic">🔎</span>
+          <a class="nt-alert-txt" href="{{ a.explore_url }}"><b>{{ a.label }}</b>
+            <small>{% if a.matches %}{{ a.matches }} aviso{{ a.matches|pluralize }} · último {{ a.last_match_at|ago }}{% else %}Todavía sin coincidencias{% endif %} · creada {{ a.created_at|ago }}</small></a>
+          <label class="nt-switch" title="Activar o pausar"><input type="checkbox" {% if a.active %}checked{% endif %} data-fx-alert-toggle="{% url 'alert_toggle' a.pk %}"><i></i></label>
+          <button type="button" class="nt-del" data-fx-alert-del="{% url 'alert_delete' a.pk %}" aria-label="Borrar alerta"><i data-lucide="trash-2"></i></button>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <div class="fx-empty" data-fx-search-empty {% if saved_searches %}hidden{% endif %}>
+        <div class="fx-empty-art" aria-hidden="true"><span class="fx-empty-heart fx-empty-bell">🔎</span></div>
+        <h2>Ninguna alerta de búsqueda</h2>
+        <p>Buscá algo en Explorar (por ejemplo «iPhone» hasta C$ 10,000) y tocá <b>«Avisarme»</b>. Te avisamos apenas alguien lo publique.</p>
+        <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}"><i data-lucide="search"></i> Ir a Explorar</a>
+      </div>
+    </div>
+  </section>
+
+  {# ============================== GUARDADOS ============================== #}
+  <section class="hx-section fx-section" id="guardados" data-fx-pane="saved">
+    <div class="hx-wrap">
+      {% if listings %}
+        {% if fav_categories|length > 1 %}
+        <div class="hx-tabs" role="tablist" aria-label="Filtrar por categoría">
+          <button class="hx-tab is-active" type="button" role="tab" aria-selected="true" data-tab="">Todo</button>
+          {% for c in fav_categories %}<button class="hx-tab" type="button" role="tab" aria-selected="false" data-tab="{{ c.slug }}">{{ c.icon }} {{ c.name }}</button>{% endfor %}
+        </div>
+        {% endif %}
+      {% endif %}
+      <div class="hx-grid" data-feed data-fx-grid>
+        {% for l in listings %}{% include "core/partials/hx_card.html" with l=l seller=True nofx=True %}{% endfor %}
+      </div>
+
+      <div class="fx-empty" data-fx-empty {% if listings %}hidden{% endif %}>
+        <div class="fx-empty-art" aria-hidden="true">
+          <span class="fx-empty-heart"><i data-lucide="heart"></i></span>
+          <span class="fx-empty-card fx-empty-card--1"></span>
+          <span class="fx-empty-card fx-empty-card--2"></span>
+        </div>
+        <h2>Todavía no guardaste nada</h2>
+        <p>Cuando veas algo que te guste, tocá el <b>❤️</b> y lo vas a encontrar aquí para comparar precios y escribirle al vendedor cuando quieras.</p>
+        <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}"><i data-lucide="search"></i> Explorar anuncios</a>
+      </div>
+    </div>
+  </section>
+
+  {# ============================ NO DISPONIBLES ============================ #}
+  {% if unavailable %}
+  <section class="hx-section fx-section">
+    <div class="hx-wrap">
+      <div class="hx-head">
+        <div>
+          <div class="hx-eyebrow" style="color: var(--hx-dim)">Ya no disponibles</div>
+          <h2 class="hx-h2 fx-h2-sm">Vendidos o pausados</h2>
+          <p class="hx-sub">Los dejamos aquí por si querés buscar algo parecido.</p>
+        </div>
+      </div>
+      <div class="hx-grid fx-unavail-grid">
+        {% for l in unavailable %}
+        <div class="fx-unavail" data-status="{% if l.status == 'sold' %}Vendido{% elif l.status == 'paused' %}Pausado{% else %}No disponible{% endif %}">
+          {% include "core/partials/hx_card.html" with l=l nofx=True %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ============================ SUGERENCIAS ============================ #}
+  {% if suggestions %}
+  <section class="hx-section fx-section" style="padding-bottom: 72px">
+    <div class="hx-wrap">
+      <div class="hx-head">
+        <div>
+          <div class="hx-eyebrow">Para vos</div>
+          <h2 class="hx-h2">{% if fav_categories %}Te puede interesar{% else %}Empezá por estos{% endif %}</h2>
+          <p class="hx-sub">{% if fav_categories %}Anuncios parecidos a lo que guardaste.{% else %}Lo más nuevo en IGUALO.{% endif %}</p>
+        </div>
+        <div class="hx-arrows">
+          <button class="hx-arrow" type="button" data-rail-prev aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+          <button class="hx-arrow" type="button" data-rail-next aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="hx-rail" data-rail>
+        {% for l in suggestions %}{% include "core/partials/hx_card.html" with l=l big=True nofx=True %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="fx-toast" id="fxToast" role="status" aria-live="polite"><span></span><button type="button" data-fx-undo>Deshacer</button></div>
 </div>
 
-<style>
-/* MINIMAL COMPACT FOOTER (INBOX STYLE) */
-footer.footer {
-  background: #070b14 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-  padding: 40px 20px 30px !important;
-  margin-top: 50px !important;
-}
-footer.footer .footer-column,
-footer.footer .footer-bottom,
-footer.footer .footer-links { 
-  display: none !important; 
-}
-footer.footer .footer-grid {
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: center !important;
-  align-items: center !important;
-  padding: 0 !important;
-  margin-bottom: 0 !important;
-  gap: 12px !important;
-}
-footer.footer .footer-brand {
-  text-align: center !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-}
-footer.footer .footer-brand p {
-  display: block !important;
-  font-size: 0.85rem !important;
-  color: var(--text-muted) !important;
-  text-align: center !important;
-  max-width: 340px !important;
-}
-</style>
-
+<script src="{% static 'js/home-v2.js' %}" defer></script>
+<div class="fx-confirm" data-fx-confirm hidden role="dialog" aria-modal="true" aria-labelledby="fxConfirmT">
+  <div class="fx-confirm-card">
+    <span class="fx-confirm-ic" data-fx-confirm-ic aria-hidden="true">🔕</span>
+    <h3 id="fxConfirmT" data-fx-confirm-title></h3>
+    <p data-fx-confirm-text></p>
+    <div class="fx-confirm-item" data-fx-confirm-item></div>
+    <div class="fx-confirm-actions">
+      <button type="button" class="fx-confirm-no" data-fx-confirm-no>Cancelar</button>
+      <button type="button" class="fx-confirm-ok" data-fx-confirm-ok>Quitar</button>
+    </div>
+  </div>
+</div>
 <script>
-  function toggleFav(btn, id) {
-    fetch(`/favoritos/toggle/${id}/`)
-      .then(response => response.json())
-      .then(data => {
-        if (data.is_favorite) {
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
-          // Si estamos en la página de favoritos, podríamos querer ocultar la card
-          // btn.closest('.product-card').remove();
-        }
-      });
+/* Pestañas Guardados / Avisos de precio (+ #avisos en la URL) y quitar avisos */
+(function () {
+  var tabs = document.querySelectorAll("[data-fx-tab]");
+  var saved = document.querySelectorAll("[data-fx-pane='saved'], .fx-section:not([data-fx-pane])");
+  var panes = { watch: document.querySelector("[data-fx-pane='watch']"), search: document.querySelector("[data-fx-pane='search']") };
+  var hashes = { watch: "#avisos", search: "#busquedas" };
+  function show(name) {
+    tabs.forEach(function (t) {
+      var on = t.getAttribute("data-fx-tab") === name; t.classList.toggle("is-on", on); t.setAttribute("aria-selected", on);
+      if (on) { var bar = t.parentNode; bar.scrollLeft = t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2; }
+    });
+    Object.keys(panes).forEach(function (k) { panes[k].hidden = k !== name; });
+    saved.forEach(function (s) { s.hidden = name !== "saved"; });
+    history.replaceState(null, "", hashes[name] || location.pathname);
   }
+  tabs.forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-fx-tab")); }); });
+  if (location.hash === "#avisos") { show("watch"); window.scrollTo(0, 0); }
+  if (location.hash === "#busquedas") { show("search"); window.scrollTo(0, 0); }
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+  function post(url) { return fetch(url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } }).then(function (r) { return r.json(); }); }
+  document.querySelectorAll("[data-fx-alert-toggle]").forEach(function (i) {
+    i.addEventListener("change", function () { post(i.getAttribute("data-fx-alert-toggle")).then(function (d) { i.closest(".nt-alert").classList.toggle("is-off", !d.active); }); });
+  });
+  /* Confirmación propia (en lugar del confirm() del navegador) */
+  var cf = document.querySelector("[data-fx-confirm]");
+  function ask(o) {
+    return new Promise(function (resolve) {
+      cf.querySelector("[data-fx-confirm-ic]").textContent = o.icon;
+      cf.querySelector("[data-fx-confirm-title]").textContent = o.title;
+      cf.querySelector("[data-fx-confirm-text]").textContent = o.text;
+      var it = cf.querySelector("[data-fx-confirm-item]"); it.textContent = o.item || ""; it.hidden = !o.item;
+      var okB = cf.querySelector("[data-fx-confirm-ok]"), noB = cf.querySelector("[data-fx-confirm-no]");
+      okB.textContent = o.ok;
+      cf.hidden = false; document.body.style.overflow = "hidden";
+      requestAnimationFrame(function () { cf.classList.add("is-open"); okB.focus(); });
+      function done(v) {
+        cf.classList.remove("is-open"); document.body.style.overflow = "";
+        setTimeout(function () { cf.hidden = true; }, 200);
+        okB.onclick = noB.onclick = cf.onclick = null; document.removeEventListener("keydown", esc); resolve(v);
+      }
+      function esc(e) { if (e.key === "Escape") done(false); }
+      okB.onclick = function () { done(true); };
+      noB.onclick = function () { done(false); };
+      cf.onclick = function (e) { if (e.target === cf) done(false); };
+      document.addEventListener("keydown", esc);
+    });
+  }
+  function removeEl(el, sel, countSel, emptySel) {
+    el.style.opacity = 0; el.style.transform = "scale(.95)";
+    setTimeout(function () {
+      el.remove(); var n = document.querySelectorAll(sel).length;
+      document.querySelector(countSel).textContent = n;
+      if (!n) document.querySelector(emptySel).hidden = false;
+    }, 250);
+  }
+  document.querySelectorAll("[data-fx-alert-del]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var li = b.closest("[data-fx-search]");
+      ask({ icon: "🔎", title: "¿Borrar esta alerta?", ok: "Sí, borrar",
+            text: "Dejarás de recibir avisos cuando publiquen algo que coincida con esta búsqueda.",
+            item: li.querySelector(".nt-alert-txt b").textContent }).then(function (yes) {
+        if (!yes) return;
+        b.disabled = true;
+        post(b.getAttribute("data-fx-alert-del"))
+          .then(function () { removeEl(li, "[data-fx-search]", "[data-fx-search-count]", "[data-fx-search-empty]"); })
+          .catch(function () { b.disabled = false; });
+      });
+    });
+  });
+  document.querySelectorAll("[data-fx-unwatch]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var card = b.closest("[data-fx-watch]"), t = card.querySelector(".hx-title");
+      ask({ icon: "🔕", title: "¿Quitar este aviso de precio?", ok: "Sí, quitar",
+            text: "Ya no te avisaremos si baja de precio o si vuelve a estar disponible.",
+            item: t ? t.textContent.trim() : "" }).then(function (yes) {
+        if (!yes) return;
+        b.disabled = true;
+        post(b.getAttribute("data-fx-unwatch"))
+          .then(function () { removeEl(card, "[data-fx-watch]", "[data-fx-watch-count]", "[data-fx-watch-empty]"); })
+          .catch(function () { b.disabled = false; });
+      });
+    });
+  });
+})();
+</script>
+<script>
+/* Favoritos: al quitar el ❤️ la tarjeta se va (con "Deshacer"); al poner ❤️ en una sugerencia, se suma arriba. */
+(function () {
+  var grid = document.querySelector("[data-fx-grid]");
+  var toast = document.getElementById("fxToast");
+  var empty = document.querySelector("[data-fx-empty]");
+  var countEl = document.querySelector("[data-fx-count]");
+  var lastRemoved = null, timer = null;
+
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+  function count() { return grid ? grid.querySelectorAll(".hx-card").length : 0; }
+  function refresh() {
+    var n = count();
+    if (countEl) countEl.textContent = n ? n + (n === 1 ? " anuncio guardado" : " anuncios guardados") + " para ver más tarde." : "Guardá lo que te gusta tocando el ❤️ en cualquier anuncio.";
+    if (empty) empty.hidden = n > 0;
+    document.querySelectorAll(".hx-tabs").forEach(function (t) { t.hidden = n === 0; });
+  }
+  function showToast(msg, undo) {
+    toast.querySelector("span").textContent = msg;
+    toast.querySelector("[data-fx-undo]").hidden = !undo;
+    toast.classList.add("is-on");
+    clearTimeout(timer); timer = setTimeout(function () { toast.classList.remove("is-on"); lastRemoved = null; }, 5000);
+  }
+
+  document.addEventListener("hx:fav", function (e) {
+    var card = e.detail.btn.closest(".hx-card");
+    if (!card) return;
+    if (!e.detail.on && grid && grid.contains(card)) {
+      lastRemoved = { card: card, next: card.nextElementSibling, url: e.detail.btn.getAttribute("data-fav") };
+      card.classList.add("fx-leaving");
+      setTimeout(function () { card.remove(); refresh(); }, 280);
+      showToast("Quitado de favoritos", true);
+    } else if (e.detail.on && grid && !grid.contains(card)) {
+      var clone = card.cloneNode(true);
+      clone.classList.add("fx-arriving");
+      grid.insertBefore(clone, grid.firstChild);
+      refresh();
+      showToast("Guardado en favoritos ❤️", false);
+    }
+  });
+
+  toast.querySelector("[data-fx-undo]").addEventListener("click", function () {
+    if (!lastRemoved) return;
+    var r = lastRemoved; lastRemoved = null;
+    fetch(r.url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (res) { return res.json(); })
+      .then(function (d) {
+        if (!d.is_favorite) return;
+        r.card.classList.remove("fx-leaving");
+        var btn = r.card.querySelector(".hx-fav"); if (btn) { btn.classList.add("is-on"); btn.setAttribute("aria-pressed", "true"); }
+        if (r.next && r.next.parentNode === grid) grid.insertBefore(r.card, r.next); else grid.appendChild(r.card);
+        refresh();
+        toast.classList.remove("is-on");
+      });
+  });
+})();
 </script>
 {% endblock %}

@@ -3,353 +3,314 @@
 
 {% block title %}{% if is_edit %}Editar Publicación{% else %}Crear Anuncio Pro{% endif %} | Igualo{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/publish.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="publish-studio" style="min-height: 100vh; background: #000; color: #fff; padding: 40px 0; font-family: 'Space Grotesk', sans-serif;">
-    <div class="igualo-container">
-        
-        <!-- Header Pro -->
-        <div class="studio-header" style="margin-bottom: 30px; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 20px;">
-            <div class="header-left">
-                <span class="studio-badge" style="background: var(--primary); color: #000; padding: 4px 10px; border-radius: 20px; font-weight: 800; font-size: 0.65rem; text-transform: uppercase; margin-bottom: 10px; display: inline-block;">Igualo Studio</span>
-                <h1 id="studio-main-title" style="font-size: 3.5rem; font-weight: 900; letter-spacing: -2px; margin: 0; line-height: 1;">{% if is_edit %}Editar <span style="color: var(--primary);">Publicación</span>{% else %}Nueva <span style="color: var(--primary);">Oferta</span>{% endif %}</h1>
+{% with fd=form_data %}
+<div class="px" id="px" data-draft-key="igualo_publish_{% if is_edit %}edit_{{ listing.id }}{% else %}new{% endif %}" data-server-state="{% if form_data %}1{% else %}0{% endif %}">
+  <header class="px-head">
+    <div class="px-wrap px-head-inner">
+      <div>
+        <span class="px-kicker"><i data-lucide="sparkles"></i> {% if is_edit %}Editando tu anuncio{% else %}Gratis · menos de 1 minuto{% endif %}</span>
+        <h1>{% if is_edit %}Editar <span>anuncio</span>{% else %}Publicá tu <span>anuncio</span>{% endif %}</h1>
+      </div>
+      <div class="px-score" aria-live="polite">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="px-score-bg"/><circle cx="22" cy="22" r="19" class="px-score-fg" data-px-ring/></svg>
+        <div><b data-px-score>0%</b><small id="publish-status" data-px-score-label>Empezá por las fotos</small></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="px-wrap">
+    <form method="POST" enctype="multipart/form-data" id="publish-form" novalidate onsubmit="return handlePublishSubmit(event)">
+      {% csrf_token %}
+      <input type="hidden" name="publish_mode" id="publish-mode" value="{% if fd %}{{ fd.publish_mode|default:'free' }}{% else %}free{% endif %}">
+      <div class="px-draft" data-px-draft hidden>
+        <i data-lucide="history"></i>
+        <span class="px-draft-msg"><b>Recuperamos tu borrador.</b> Seguí donde lo dejaste.</span>
+        <span class="px-draft-ask"><b>¿Borrar el borrador?</b> Se perderán los textos y las fotos.</span>
+        <button type="button" class="px-draft-main" data-px-draft-discard>Empezar de cero</button>
+        <span class="px-draft-confirm">
+          <button type="button" class="px-draft-yes" data-px-draft-yes>Sí, borrar</button>
+          <button type="button" data-px-draft-no>No</button>
+        </span>
+      </div>
+      {% if form_errors.form %}<div class="px-alert"><i data-lucide="alert-triangle"></i> {{ form_errors.form }}</div>{% endif %}
+
+      <div class="px-layout">
+        <div class="px-main">
+
+          {# ============================ 1. FOTOS ============================ #}
+          <section class="px-card" id="px-photos">
+            <div class="px-card-head">
+              <span class="px-step">1</span>
+              <div><h2>Fotos</h2><p>La primera será la portada: <b class="px-hint-mouse">arrastrá las fotos para ordenarlas</b><b class="px-hint-touch">mantené pulsada una foto y arrastrala para ordenarlas</b>. Con 3 fotos o más recibís muchos más mensajes.</p></div>
+              <span class="px-count" data-px-photo-count>0/10</span>
             </div>
-            <div class="header-right" style="text-align: right;">
-                <p style="color: var(--text-muted); margin: 0; font-weight: 500;">Estado</p>
-                <div style="display: flex; align-items: center; gap: 8px; margin-top: 5px; justify-content: flex-end;">
-                    <span id="publish-status" style="font-weight: 800; color: #fff; font-size: 0.9rem;">Borrador</span>
-                    <div style="width: 8px; height: 8px; background: #fbbf24; border-radius: 50%;"></div>
+            <div id="image-management-grid" class="px-photos" data-px-drop>
+              {% if is_edit %}
+                {% if listing.image %}
+                <div class="image-slot existing-slot" data-image-id="main">
+                  <img src="{{ listing.image.url }}" alt="">
+                  <div class="px-slot-x" onclick="removeExistingImage('main', this)" aria-label="Quitar">×</div>
                 </div>
+                {% endif %}
+                {% for extra in listing.images.all %}{% if extra.image.url != listing.image.url %}
+                <div class="image-slot existing-slot" data-image-id="{{ extra.id }}">
+                  <img src="{{ extra.image.url }}" alt="">
+                  <div class="px-slot-x" onclick="removeExistingImage({{ extra.id }}, this)" aria-label="Quitar">×</div>
+                </div>
+                {% endif %}{% endfor %}
+              {% endif %}
+              {% for url in pending_images %}
+              <div class="image-slot pending-slot" data-pending-index="{{ forloop.counter0 }}">
+                <img src="{{ url }}" alt="Imagen del anuncio">
+                <div class="px-slot-x" onclick="removePendingImage({{ forloop.counter0 }}, this)" aria-label="Quitar">×</div>
+                <span class="px-slot-tag">Subida</span>
+              </div>
+              {% endfor %}
+              <div class="image-slot add-slot" onclick="document.getElementById('image-input').click()" role="button" tabindex="0" aria-label="Añadir fotos">
+                <i data-lucide="image-plus"></i>
+                <b>Añadir fotos</b>
+                <small class="px-drop-hint">o arrastralas aquí</small>
+              </div>
             </div>
+            <input type="file" name="images" id="image-input" accept="image/*" multiple hidden onchange="handleNewImages(this)">
+            <input type="hidden" name="image_order" id="px-image-order" value="">
+            <input type="hidden" name="deleted_images" id="deleted-images-input" value="{% if fd %}{{ fd.deleted_images|default:'' }}{% endif %}">
+            <input type="hidden" name="pending_token" id="pending-token-input" value="{{ pending_token|default:'' }}">
+            <input type="hidden" name="pending_keep" id="pending-keep-input" value="{% if pending_keep_default %}{{ pending_keep_default }}{% endif %}">
+            {% if pending_images %}<p class="px-note">📎 {{ pending_images|length }} imagen{{ pending_images|length|pluralize:"es" }} de tu intento anterior {{ pending_images|length|pluralize:"se conserva,se conservan" }} hasta que publiques.</p>{% endif %}
+            <ul class="px-tips">
+              <li><i data-lucide="sun"></i> Buena luz natural</li>
+              <li><i data-lucide="square"></i> Fondo limpio</li>
+              <li><i data-lucide="rotate-3d"></i> Varios ángulos</li>
+              <li><i data-lucide="scan-search"></i> Detalles y defectos</li>
+            </ul>
+          </section>
+
+          {# ========================== 2. QUÉ VENDÉS ========================== #}
+          <section class="px-card">
+            <div class="px-card-head">
+              <span class="px-step">2</span>
+              <div><h2>¿Qué vendés?</h2><p>Un título claro ayuda a que te encuentren en el buscador.</p></div>
+            </div>
+
+            <div class="px-field{% if form_errors.title %} has-error{% endif %}" id="block-title">
+              <label for="form-title">Título</label>
+              <input type="text" name="title" id="form-title" required maxlength="200" autocomplete="off"
+                     placeholder="Ej.: iPhone 13 128GB, batería al 90%"
+                     value="{% if fd %}{{ fd.title }}{% elif is_edit %}{{ listing.title }}{% endif %}" oninput="updateStudioPreview()">
+              <div class="px-help"><span data-px-title-tip>Incluí marca, modelo y lo más importante.</span><span class="px-counter" data-px-counter="form-title" data-max="80">0/80</span></div>
+              <div class="field-error-slot" id="error-slot-title">{% if form_errors.title %}{{ form_errors.title }}{% endif %}</div>
+            </div>
+
+            <div class="px-grid2">
+              <div class="px-field" id="block-category">
+                <label>Categoría</label>
+                <select name="category" id="form-category" required onchange="updateStudioPreview()" class="px-hidden-select" tabindex="-1" aria-hidden="true">
+                  <option value="" disabled selected>Elegir...</option>
+                  {% for cat in categories %}
+                  <option value="{{ cat.id }}" {% if fd %}{% if fd.category_id == cat.id|stringformat:"s" %}selected{% endif %}{% elif is_edit and listing.category_id == cat.id %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
+                  {% endfor %}
+                </select>
+                <div id="category-trigger" class="custom-select-trigger px-picker{% if form_errors.category %} has-error{% endif %}" onclick="openCategoryModal()" role="button" tabindex="0">
+                  <span class="trigger-placeholder" id="category-trigger-text"><i data-lucide="tag" class="trigger-icon"></i> Elegir categoría</span>
+                  <i data-lucide="chevron-down" class="trigger-chevron"></i>
+                </div>
+                <div class="field-error-slot" id="error-slot-category">{% if form_errors.category %}{{ form_errors.category }}{% endif %}</div>
+              </div>
+              <div class="px-field">
+                <label>Subcategoría <em>(opcional)</em></label>
+                <select name="subcategory" id="form-subcategory" class="px-hidden-select" tabindex="-1" aria-hidden="true">
+                  <option value="" disabled selected>Elegir categoría...</option>
+                  {% for sub in subcategories %}
+                  <option value="{{ sub.id }}" data-category="{{ sub.category_id }}" {% if fd %}{% if fd.subcategory_id == sub.id|stringformat:"s" %}selected{% endif %}{% elif is_edit and listing.subcategory_id == sub.id %}selected{% endif %}>{{ sub.icon }} {{ sub.name }}</option>
+                  {% endfor %}
+                </select>
+                <div id="subcategory-trigger" class="custom-select-trigger px-picker is-disabled" onclick="openSubcategoryModal()" role="button" tabindex="0">
+                  <span class="trigger-placeholder" id="subcategory-trigger-text"><i data-lucide="layers" class="trigger-icon"></i> Elegir subcategoría</span>
+                  <i data-lucide="chevron-down" class="trigger-chevron"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-field">
+              <label>Estado</label>
+              {% with cond=cur_condition %}
+              <div class="px-seg" role="radiogroup" aria-label="Estado del producto">
+                <label><input type="radio" name="condition" value="new" {% if cond == 'new' %}checked{% endif %}><span><i data-lucide="sparkles"></i> Nuevo</span></label>
+                <label><input type="radio" name="condition" value="used" {% if cond == 'used' %}checked{% endif %}><span><i data-lucide="recycle"></i> Usado</span></label>
+                <label><input type="radio" name="condition" value="" {% if not cond %}checked{% endif %}><span><i data-lucide="minus"></i> No aplica</span></label>
+              </div>
+              {% endwith %}
+            </div>
+          </section>
+
+          {# ============================ 3. PRECIO ============================ #}
+          <section class="px-card">
+            <div class="px-card-head">
+              <span class="px-step">3</span>
+              <div><h2>Precio</h2><p>En córdobas. Un buen precio vende más rápido.</p></div>
+            </div>
+            <div class="px-field{% if form_errors.price %} has-error{% endif %}" id="block-price">
+              <div class="px-price price-input-wrap{% if form_errors.price %} has-error{% endif %}">
+                <span class="px-currency">C$</span>
+                <input type="number" name="price" id="form-price" step="0.01" min="0" inputmode="decimal" placeholder="0"
+                       value="{% if fd %}{% if fd.is_negotiable %}{% else %}{{ fd.price }}{% endif %}{% elif is_edit and not listing.is_negotiable %}{{ listing.price|stringformat:'.2f' }}{% endif %}" oninput="updateStudioPreview()">
+              </div>
+              <div class="field-error-slot" id="error-slot-price">{% if form_errors.price %}{{ form_errors.price }}{% endif %}</div>
+              <p class="px-hint" data-px-price-hint hidden><i data-lucide="trending-up"></i> <span></span></p>
+            </div>
+            <label class="px-switch-row" for="form-negotiable">
+              <span class="px-switch-ic"><i data-lucide="handshake"></i></span>
+              <span class="px-switch-txt"><b>Precio negociable</b><small>Los compradores podrán hacerte ofertas por el chat.</small></span>
+              <span class="px-switch">
+                <input type="checkbox" name="is_negotiable" id="form-negotiable" {% if fd %}{% if fd.is_negotiable %}checked{% endif %}{% elif is_edit and listing.is_negotiable %}checked{% endif %} onchange="updateStudioPreview()">
+                <span></span>
+              </span>
+            </label>
+          </section>
+
+          {# ========================== 4. DESCRIPCIÓN ========================== #}
+          <section class="px-card">
+            <div class="px-card-head">
+              <span class="px-step">4</span>
+              <div><h2>Descripción</h2><p>Contá el estado, qué incluye y cómo entregás. Evita preguntas repetidas.</p></div>
+            </div>
+            <div class="px-field{% if form_errors.description %} has-error{% endif %}" id="block-description">
+              <div class="px-chips" data-px-snippets>
+                <button type="button" data-snippet="Estado: ">+ Estado</button>
+                <button type="button" data-snippet="Incluye: ">+ Qué incluye</button>
+                <button type="button" data-snippet="Tiempo de uso: ">+ Tiempo de uso</button>
+                <button type="button" data-snippet="Motivo de venta: ">+ Motivo de venta</button>
+                <button type="button" data-snippet="Entrega en: ">+ Entrega</button>
+              </div>
+              <textarea name="description" id="form-description" required rows="6" placeholder="Ej.: Lo usé 6 meses, sin rayones. Incluye caja y cargador original. Entrego en Metrocentro o envío por Managua."
+                        oninput="updatePublishScore()">{% if fd %}{{ fd.description }}{% elif is_edit %}{{ listing.description }}{% endif %}</textarea>
+              <div class="px-help"><span data-px-desc-tip>Mínimo recomendado: 80 caracteres.</span><span class="px-counter" data-px-counter="form-description" data-max="2000">0</span></div>
+              <div class="field-error-slot" id="error-slot-description">{% if form_errors.description %}{{ form_errors.description }}{% endif %}</div>
+            </div>
+          </section>
+
+          {# =========================== 5. UBICACIÓN =========================== #}
+          <section class="px-card">
+            <div class="px-card-head">
+              <span class="px-step">5</span>
+              <div><h2>Ubicación</h2><p>Así aparecés en las búsquedas de tu zona. No mostramos tu dirección exacta.</p></div>
+            </div>
+            {% with city_id=cur_city_id city_label=cur_city_label %}
+            <div class="px-field">
+              <label for="px-city-q">Municipio</label>
+              <div class="px-combo" data-px-combo>
+                <i data-lucide="map-pin"></i>
+                <input type="text" id="px-city-q" autocomplete="off" placeholder="Buscá tu municipio (ej.: Masaya)"
+                       value="{{ city_label|default:'' }}">
+                <input type="hidden" name="city" id="px-city" value="{{ city_id|default:'' }}">
+                <ul class="px-combo-list" role="listbox" hidden></ul>
+              </div>
+            </div>
+            {% endwith %}
+            <div class="px-field">
+              <label for="form-location">Barrio o referencia <em>(opcional)</em></label>
+              <input type="text" name="location" id="form-location" maxlength="100" placeholder="Ej.: Altamira, frente al parque"
+                     value="{{ cur_barrio|default:'' }}" oninput="updateStudioPreview()">
+            </div>
+          </section>
+
+          {# ============================ 6. PAGOS ============================ #}
+          <section class="px-card">
+            <div class="px-card-head">
+              <span class="px-step">6</span>
+              <div><h2>Formas de pago</h2><p>Cómo te pueden pagar.</p></div>
+            </div>
+            <div class="px-pay">
+              <label><input type="checkbox" name="payment_methods" value="Efectivo" {% if fd %}{% if "Efectivo" in fd.payment_methods %}checked{% endif %}{% elif is_edit %}{% if "Efectivo" in listing.payment_methods %}checked{% endif %}{% else %}checked{% endif %}>
+                <span><i data-lucide="banknote"></i><b>Efectivo</b><small>Pago en mano</small></span></label>
+              <label><input type="checkbox" name="payment_methods" value="Transferencia" {% if fd %}{% if "Transferencia" in fd.payment_methods %}checked{% endif %}{% elif is_edit and "Transferencia" in listing.payment_methods %}checked{% endif %}>
+                <span><i data-lucide="landmark"></i><b>Transferencia</b><small>Banco</small></span></label>
+              <label><input type="checkbox" name="payment_methods" value="Apps de Pago" {% if fd %}{% if "Apps de Pago" in fd.payment_methods %}checked{% endif %}{% elif is_edit and "Apps de Pago" in listing.payment_methods %}checked{% endif %}>
+                <span><i data-lucide="smartphone"></i><b>Apps de pago</b><small>Billeteras móviles</small></span></label>
+            </div>
+          </section>
+
+          {% if is_edit %}
+          <section class="px-card">
+            <label class="px-switch-row">
+              <span class="px-switch-ic"><i data-lucide="eye"></i></span>
+              <span class="px-switch-txt"><b>Anuncio visible</b><small>Si lo pausás, nadie podrá verlo hasta que lo actives otra vez.</small></span>
+              <span class="px-switch"><input type="checkbox" name="is_active" {% if fd %}{% if fd.is_active %}checked{% endif %}{% elif listing.is_active %}checked{% endif %}><span></span></span>
+            </label>
+          </section>
+          {% endif %}
+
+          {% if system_payments_enabled and not is_edit %}{% if True %}
+          <section class="px-card px-promo">
+            <span class="px-promo-ic"><i data-lucide="rocket"></i></span>
+            <div><h2>¿Querés venderlo más rápido?</h2><p>Después de publicar vas a poder <b>impulsarlo con fichas ✦</b>: destacado con borde dorado, en la portada o de nuevo arriba de todo. Desde 1 ficha.</p></div>
+            <div class="px-promo-actions">
+              <a href="{% url 'credits' %}" class="px-btn px-btn-pro" target="_blank" rel="noopener">✦ Ver fichas</a>
+            </div>
+          </section>
+          {% endif %}{% endif %}
+
+          <div class="px-actions">
+            <a href="{% if is_edit %}{% url 'my_listings' %}{% else %}{% url 'explore' %}{% endif %}" class="px-btn px-btn-ghost">Cancelar</a>
+            <button type="button" class="px-btn px-btn-ghost px-preview-btn" data-px-preview-open><i data-lucide="eye"></i> Vista previa</button>
+            <button type="submit" class="px-btn px-btn-primary studio-publish-btn" id="publish-submit-btn">
+              <span class="publish-btn-content"><i data-lucide="{% if is_edit %}check{% else %}rocket{% endif %}" class="publish-btn-icon"></i> <span class="publish-btn-text">{% if is_edit %}Guardar cambios{% else %}Publicar anuncio{% endif %}</span></span>
+            </button>
+          </div>
         </div>
 
-        <form method="POST" enctype="multipart/form-data" id="publish-form" novalidate onsubmit="return handlePublishSubmit(event)">
-            {% csrf_token %}
-            <input type="hidden" name="publish_mode" id="publish-mode" value="{% if form_data %}{{ form_data.publish_mode|default:'free' }}{% else %}free{% endif %}">
-            {% if form_errors.form %}
-            <div class="form-general-error" style="margin-bottom: 25px; padding: 15px 20px; border-radius: 14px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4); color: #fecaca; font-weight: 700; font-size: 0.92rem;">
-                {{ form_errors.form }}
-            </div>
-            {% endif %}
-            <div class="studio-layout" style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; align-items: start;">
-                
-                <!-- Columna 1: Live Preview -->
-                <div class="studio-preview-sticky" style="position: sticky; top: 100px; z-index: 10;">
-                    <h3 class="studio-h3" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 20px; font-weight: 800;">Vista Previa</h3>
-                    <div class="preview-card-wrapper" style="display: flex; justify-content: center;">
-                        <div class="listing-preview-card" id="main-preview-card" style="width: 100%; max-width: 380px; aspect-ratio: 3/4; background: #111; border-radius: 25px; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 30px 60px rgba(0,0,0,0.5); transition: 0.4s ease;">
-                            <div id="preview-carousel" style="display: flex; height: 100%; transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1); will-change: transform;">
-                                <img id="preview-img-placeholder" src="{% if is_edit and listing.image %}{{ listing.image.url }}{% else %}https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=60{% endif %}" style="width: 100%; height: 100%; flex-shrink: 0; object-fit: cover; opacity: 0.6;">
-                            </div>
-                            <div id="carousel-dots" style="position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 5;"></div>
-                            <div class="card-overlay" style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 60%); display: flex; flex-direction: column; justify-content: flex-end; padding: 25px; pointer-events: none;">
-                                <div class="card-badge" style="position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); padding: 4px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); font-size: 0.7rem; font-weight: 700;">
-                                    <span id="preview-category">{% if is_edit %}{{ listing.category.name }}{% else %}Categoría{% endif %}</span>
-                                </div>
-                                <h2 id="preview-title" style="font-size: 1.6rem; margin-bottom: 5px; font-weight: 900; line-height: 1.1;">{% if is_edit %}{{ listing.title }}{% else %}Título del Anuncio{% endif %}</h2>
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;">
-                                    <div id="preview-price-container" style="display: flex; align-items: center;">
-                                        <div id="preview-price-fixed" style="font-size: 1.3rem; font-weight: 900; color: var(--primary); display: {% if is_edit and listing.is_negotiable %}none{% else %}block{% endif %};">
-                                            C$ <span id="preview-price">{% if is_edit %}{{ listing.price }}{% else %}0.00{% endif %}</span>
-                                        </div>
-                                        <div id="preview-price-negotiable" style="display: {% if is_edit and listing.is_negotiable %}flex{% else %}none{% endif %}; align-items: center; gap: 4px; background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800;">
-                                            <span>🤝</span> Negociable
-                                        </div>
-                                    </div>
-                                    <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 3px; max-width: 65%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                        <span>📍</span> <span id="preview-location" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{% if is_edit %}{{ listing.location }}{% else %}Ubicación{% endif %}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        {# ======================= VISTA PREVIA (derecha) ======================= #}
+        <aside class="px-aside" data-px-aside>
+          <div class="px-aside-inner">
+            <div class="px-aside-head"><span>Así lo verán</span><button type="button" class="px-aside-close" data-px-preview-close aria-label="Cerrar vista previa"><i data-lucide="x"></i></button></div>
+            <article class="px-pcard" id="main-preview-card">
+              <div class="px-pmedia">
+                <div id="preview-carousel" class="px-ptrack">
+                  {% if is_edit and listing.image %}<img id="preview-img-placeholder" src="{{ listing.image.url }}" alt="">{% endif %}
                 </div>
-
-                <!-- Columna 2: Formulario -->
-                <div class="studio-form-container">
-                    <div class="form-section" style="margin-bottom: 40px;">
-                        <h4 style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--primary); margin-bottom: 15px; font-weight: 900; display: inline-flex; align-items: center; gap: 8px; position: relative;">
-                            01. Galería Multimedia
-                            <span class="info-tooltip-wrapper">
-                                <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'gallery-tooltip')"></i>
-                                <div id="gallery-tooltip" class="tooltip-box">
-                                    <div class="tooltip-arrow"></div>
-                                    <strong>Galería Multimedia</strong>
-                                    <p>Sube imágenes de buena calidad y bien iluminadas de tu producto. La primera foto será la principal y servirá como portada de tu anuncio.</p>
-                                </div>
-                            </span>
-                        </h4>
-                        <div id="image-management-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; background: rgba(255,255,255,0.02); padding: 15px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05);">
-                            {% if is_edit %}
-                                {% if listing.image %}
-                                <div class="image-slot existing-slot" data-image-id="main" style="aspect-ratio: 1; border-radius: 12px; position: relative; overflow: hidden; background: #111;">
-                                    <img src="{{ listing.image.url }}" style="width: 100%; height: 100%; object-fit: cover;">
-                                    <div onclick="removeExistingImage('main', this)" style="position: absolute; top: 4px; right: 4px; background: #ef4444; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 0.7rem; cursor: pointer;">×</div>
-                                    <span style="position: absolute; bottom: 4px; left: 4px; background: var(--primary); color: #000; font-size: 0.5rem; font-weight: 900; padding: 2px 5px; border-radius: 4px;">PRINCIPAL</span>
-                                </div>
-                                {% endif %}
-                                {% for extra in listing.images.all %}
-                                    {% if extra.image.url != listing.image.url %}
-                                    <div class="image-slot existing-slot" data-image-id="{{ extra.id }}" style="aspect-ratio: 1; border-radius: 12px; position: relative; overflow: hidden; background: #111;">
-                                        <img src="{{ extra.image.url }}" style="width: 100%; height: 100%; object-fit: cover;">
-                                        <div onclick="removeExistingImage({{ extra.id }}, this)" style="position: absolute; top: 4px; right: 4px; background: #ef4444; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 0.7rem; cursor: pointer;">×</div>
-                                    </div>
-                                    {% endif %}
-                                {% endfor %}
-                            {% endif %}
-                            {% for url in pending_images %}
-                            <div class="image-slot pending-slot" data-pending-index="{{ forloop.counter0 }}" style="aspect-ratio: 1; border-radius: 12px; position: relative; overflow: hidden; background: #111;">
-                                <img src="{{ url }}" alt="Imagen del anuncio" style="width: 100%; height: 100%; object-fit: cover;">
-                                <div onclick="removePendingImage({{ forloop.counter0 }}, this)" style="position: absolute; top: 4px; right: 4px; background: #ef4444; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 0.7rem; cursor: pointer;">×</div>
-                                <span style="position: absolute; bottom: 4px; left: 4px; background: var(--primary); color: #000; font-size: 0.5rem; font-weight: 900; padding: 2px 5px; border-radius: 4px;">SUBIDA</span>
-                            </div>
-                            {% endfor %}
-                            <div class="image-slot add-slot" onclick="document.getElementById('image-input').click()" style="aspect-ratio: 1; border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: rgba(255,255,255,0.01);">
-                                <span style="font-size: 1.2rem; margin-bottom: 4px;">➕</span>
-                                <span style="font-size: 0.6rem; font-weight: 700; color: var(--text-muted);">Añadir</span>
-                            </div>
-                        </div>
-                        <input type="file" name="images" id="image-input" accept="image/*" multiple style="display: none;" onchange="handleNewImages(this)">
-                        <input type="hidden" name="deleted_images" id="deleted-images-input" value="{% if form_data %}{{ form_data.deleted_images|default:'' }}{% endif %}">
-                        <input type="hidden" name="pending_token" id="pending-token-input" value="{{ pending_token|default:'' }}">
-                        <input type="hidden" name="pending_keep" id="pending-keep-input" value="{% if pending_keep_default %}{{ pending_keep_default }}{% endif %}">
-                        {% if pending_images %}
-                        <p class="pending-images-note" style="margin: 10px 2px 0; font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">
-                            📎 {{ pending_images|length }} imagen{{ pending_images|length|pluralize:"es" }} de un intento anterior {{ pending_images|length|pluralize:"se conserva,se conservan" }} aquí hasta que publiques.
-                        </p>
-                        {% endif %}
-                    </div>
-
-                    <div class="form-section" style="margin-bottom: 40px;">
-                        <h4 style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--primary); margin-bottom: 25px; font-weight: 900;">02. Ficha Técnica</h4>
-                        <div style="display: flex; flex-direction: column; gap: 25px;">
-                            <div class="studio-input-block{% if form_errors.title %} has-error{% endif %}" id="block-title">
-                                <label class="studio-label" style="display: inline-flex; align-items: center; gap: 6px; position: relative;">
-                                    Título
-                                    <span class="info-tooltip-wrapper">
-                                        <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'title-tooltip')"></i>
-                                        <div id="title-tooltip" class="tooltip-box">
-                                            <div class="tooltip-arrow"></div>
-                                            <strong>Título del Anuncio</strong>
-                                            <p>Escribe un nombre claro, directo y descriptivo para tu producto. Evita usar demasiadas mayúsculas o palabras que no describan el artículo real.</p>
-                                        </div>
-                                    </span>
-                                </label>
-                                <input type="text" name="title" id="form-title" required maxlength="200" placeholder="¿Qué vendes?" value="{% if form_data %}{{ form_data.title }}{% elif is_edit %}{{ listing.title }}{% endif %}" style="width: 100%; background: transparent; border: none; border-bottom: 2px solid rgba(255,255,255,0.1); font-size: 2rem; font-weight: 900; color: #fff; padding: 10px 0; outline: none;" oninput="updateStudioPreview()">
-                                <div class="field-error-slot" id="error-slot-title">{% if form_errors.title %}{{ form_errors.title }}{% endif %}</div>
-                            </div>
-                            <div class="grid-fields" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
-                                <div class="studio-input-block{% if form_errors.price %} has-error{% endif %}" id="block-price">
-                                    <label class="studio-label" style="display: inline-flex; align-items: center; gap: 6px; position: relative;">
-                                        Precio (córdobas)
-                                        <span class="info-tooltip-wrapper">
-                                            <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'price-tooltip')"></i>
-                                            <div id="price-tooltip" class="tooltip-box">
-                                                <div class="tooltip-arrow"></div>
-                                                <strong>Precio del Artículo</strong>
-                                                <p>Introduce un precio justo para tu producto. Si prefieres estar abierto a recibir ofertas e intercambios, puedes activar la opción "Precio Negociable".</p>
-                                            </div>
-                                        </span>
-                                    </label>
-                                    <div class="price-input-wrap" style="display: flex; align-items: flex-end; gap: 10px; border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 5px;">
-                                        <input type="number" name="price" id="form-price" step="0.01" placeholder="0.00" value="{% if form_data %}{% if form_data.is_negotiable %}{% else %}{{ form_data.price }}{% endif %}{% elif is_edit and not listing.is_negotiable %}{{ listing.price|stringformat:".2f" }}{% endif %}" style="width: 100%; background: transparent; border: none; font-size: 1.6rem; font-weight: 900; color: var(--primary); outline: none;" oninput="updateStudioPreview()">
-                                    </div>
-                                    <div class="field-error-slot" id="error-slot-price">{% if form_errors.price %}{{ form_errors.price }}{% endif %}</div>
-                                    <!-- Contenedor premium para el switch de negociable -->
-                                    <div class="negotiable-toggle-card" style="margin-top: 15px; background: rgba(255,255,255,0.02); padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; transition: 0.3s; cursor: pointer;" onclick="toggleNegotiable()">
-                                        <div style="display: flex; align-items: center; gap: 10px;">
-                                            <div class="negotiable-icon-wrapper" style="width: 32px; height: 32px; background: rgba(34, 197, 94, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #22c55e;">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-handshake"><path d="m11 17 2 2a1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4l-2-2"/><path d="m18 10.1 2.9-2.9a1 1 0 0 0 0-1.4l-2.6-2.6a1 1 0 0 0-1.4 0L14 6.1"/><path d="m17 11-1.3-1.3a1 1 0 0 0-1.4 0L7 17.1l-1.9-1.9a1 1 0 0 0-1.4 0l-2.6 2.6a1 1 0 0 0 0 1.4L6 24"/><path d="M12.9 8.1 10 11"/><path d="m20 18-2-2"/></svg>
-                                            </div>
-                                            <div>
-                                                <p style="font-weight: 700; color: #fff; margin: 0; font-size: 0.85rem;">Precio Negociable</p>
-                                                <p style="font-size: 0.7rem; color: var(--text-muted); margin: 0;">Sin precio fijo</p>
-                                            </div>
-                                        </div>
-                                        <label class="switch" style="pointer-events: none; margin-bottom: 0;">
-                                            <input type="checkbox" name="is_negotiable" id="form-negotiable" {% if form_data %}{% if form_data.is_negotiable %}checked{% endif %}{% elif is_edit and listing.is_negotiable %}checked{% endif %} onchange="updateStudioPreview()">
-                                            <span class="slider round"></span>
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="studio-input-block{% if form_errors.category %} has-error{% endif %}" id="block-category">
-                                    <label class="studio-label" style="display: inline-flex; align-items: center; gap: 6px; position: relative;">
-                                        Clasificación
-                                        <span class="info-tooltip-wrapper">
-                                            <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'category-tooltip')"></i>
-                                            <div id="category-tooltip" class="tooltip-box">
-                                                <div class="tooltip-arrow"></div>
-                                                <strong>Categoría Principal</strong>
-                                                <p>Selecciona la clasificación general de tu producto. Esto ayuda a agrupar tu anuncio correctamente en las búsquedas y secciones principales.</p>
-                                            </div>
-                                        </span>
-                                    </label>
-                                    <select name="category" id="form-category" required onchange="updateStudioPreview()" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;">
-                                        <option value="" disabled selected>Elegir...</option>
-                                        {% for cat in categories %}
-                                            <option value="{{ cat.id }}" {% if form_data %}{% if form_data.category_id == cat.id|stringformat:"s" %}selected{% endif %}{% elif is_edit and listing.category_id == cat.id %}selected{% endif %}>{{ cat.icon }} {{ cat.name }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    
-                                    <!-- Botón disparador del selector de categorías -->
-                                    <div id="category-trigger" class="custom-select-trigger{% if form_errors.category %} has-error{% endif %}" onclick="openCategoryModal()">
-                                        <span class="trigger-placeholder" id="category-trigger-text">
-                                            <i data-lucide="tag" class="trigger-icon"></i> Elegir clasificación...
-                                        </span>
-                                        <i data-lucide="chevron-down" class="trigger-chevron"></i>
-                                    </div>
-                                    <div class="field-error-slot" id="error-slot-category">{% if form_errors.category %}{{ form_errors.category }}{% endif %}</div>
-                                </div>
-                            </div>
-                            <div class="studio-input-block">
-                                <label class="studio-label" style="display: inline-flex; align-items: center; gap: 6px; position: relative;">
-                                    Subcategoría
-                                    <span class="info-tooltip-wrapper">
-                                        <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'subcategory-tooltip')"></i>
-                                        <div id="subcategory-tooltip" class="tooltip-box">
-                                            <div class="tooltip-arrow"></div>
-                                            <strong>Subcategoría Específica</strong>
-                                            <p>Este campo se habilita únicamente cuando seleccionas una clasificación primero. Permite detallar el tipo exacto de tu producto para una búsqueda más precisa.</p>
-                                        </div>
-                                    </span>
-                                </label>
-                                <select name="subcategory" id="form-subcategory" style="position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;">
-                                    <option value="" disabled selected>Elegir categoría...</option>
-                                    {% for sub in subcategories %}
-                                        <option value="{{ sub.id }}" data-category="{{ sub.category_id }}" {% if form_data %}{% if form_data.subcategory_id == sub.id|stringformat:"s" %}selected{% endif %}{% elif is_edit and listing.subcategory_id == sub.id %}selected{% endif %}>{{ sub.icon }} {{ sub.name }}</option>
-                                    {% endfor %}
-                                </select>
-                                
-                                <!-- Botón disparador del selector de subcategorías -->
-                                <div id="subcategory-trigger" class="custom-select-trigger is-disabled" onclick="openSubcategoryModal()">
-                                    <span class="trigger-placeholder" id="subcategory-trigger-text">
-                                        <i data-lucide="layers" class="trigger-icon"></i> Elegir subcategoría...
-                                    </span>
-                                    <i data-lucide="chevron-down" class="trigger-chevron"></i>
-                                </div>
-                            </div>
-                            <div class="studio-input-block">
-                                <label class="studio-label" style="display: inline-flex; align-items: center; gap: 6px; position: relative;">
-                                    Ubicación
-                                    <span class="info-tooltip-wrapper">
-                                        <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'location-tooltip')"></i>
-                                        <div id="location-tooltip" class="tooltip-box">
-                                            <div class="tooltip-arrow"></div>
-                                            <strong>Formato de Ubicación</strong>
-                                            <p>Por favor, escribe tu ubicación siguiendo el patrón "Barrio, Ciudad, País" (por ejemplo: "Ciudad Jardín, Managua, Nicaragua" o "Altamira, Managua, Nicaragua"). Esto ayuda al sistema a posicionar correctamente tu anuncio para compradores cercanos.</p>
-                                        </div>
-                                    </span>
-                                </label>
-                                <input type="text" name="location" id="form-location" value="{% if form_data %}{{ form_data.location }}{% elif is_edit %}{{ listing.location }}{% else %}{{ user.profile.location }}{% endif %}" placeholder="Ciudad/Barrio" style="width: 100%; background: transparent; border: none; border-bottom: 2px solid rgba(255,255,255,0.1); font-size: 1.1rem; font-weight: 700; color: #fff; padding: 8px 0; outline: none;" oninput="updateStudioPreview()">
-                            </div>
-                        </div>
-                    </div>
-
-                     <div class="form-section" style="margin-bottom: 40px;">
-                        <h4 style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--primary); margin-bottom: 20px; font-weight: 900; display: inline-flex; align-items: center; gap: 8px; position: relative;">
-                            03. Pagos
-                            <span class="info-tooltip-wrapper">
-                                <i data-lucide="help-circle" class="tooltip-icon" onclick="toggleTooltip(event, 'payment-tooltip')"></i>
-                                <div id="payment-tooltip" class="tooltip-box">
-                                    <div class="tooltip-arrow"></div>
-                                    <strong>Métodos de Pago</strong>
-                                    <p>Selecciona las formas en las que estás dispuesto a recibir el dinero por tu venta (Efectivo, Transferencia Bancaria o Apps de Pago Móvil). Esto ayuda a los compradores a saber cómo concretar el trato contigo.</p>
-                                </div>
-                            </span>
-                        </h4>
-                        <div class="payment-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
-                            <label class="payment-option"><input type="checkbox" name="payment_methods" value="Efectivo" {% if form_data %}{% if "Efectivo" in form_data.payment_methods %}checked{% endif %}{% elif is_edit %}{% if "Efectivo" in listing.payment_methods %}checked{% endif %}{% else %}checked{% endif %}>
-                                <div class="payment-card">
-                                    <span class="payment-icon-box" style="background: rgba(34, 197, 94, 0.12); color: #22c55e;"><i data-lucide="banknote"></i></span>
-                                    <p class="payment-title">Efectivo</p>
-                                    <p class="payment-desc">Pago en mano</p>
-                                    <span class="payment-check"><i data-lucide="check"></i></span>
-                                </div>
-                            </label>
-                            <label class="payment-option"><input type="checkbox" name="payment_methods" value="Transferencia" {% if form_data %}{% if "Transferencia" in form_data.payment_methods %}checked{% endif %}{% elif is_edit and "Transferencia" in listing.payment_methods %}checked{% endif %}>
-                                <div class="payment-card">
-                                    <span class="payment-icon-box" style="background: rgba(59, 130, 246, 0.12); color: #3b82f6;"><i data-lucide="landmark"></i></span>
-                                    <p class="payment-title">Transferencia</p>
-                                    <p class="payment-desc">Banco / SINPE</p>
-                                    <span class="payment-check"><i data-lucide="check"></i></span>
-                                </div>
-                            </label>
-                            <label class="payment-option"><input type="checkbox" name="payment_methods" value="Apps de Pago" {% if form_data %}{% if "Apps de Pago" in form_data.payment_methods %}checked{% endif %}{% elif is_edit and "Apps de Pago" in listing.payment_methods %}checked{% endif %}>
-                                <div class="payment-card">
-                                    <span class="payment-icon-box" style="background: rgba(168, 85, 247, 0.12); color: #a855f7;"><i data-lucide="smartphone"></i></span>
-                                    <p class="payment-title">Apps de Pago</p>
-                                    <p class="payment-desc">Tigo Money / Movii</p>
-                                    <span class="payment-check"><i data-lucide="check"></i></span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    {% if is_edit %}
-                    <div class="form-section" style="margin-bottom: 40px;">
-                        <h4 style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--primary); margin-bottom: 20px; font-weight: 900;">04. Disponibilidad</h4>
-                        <div class="availability-toggle" style="background: rgba(255,255,255,0.02); padding: 20px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between;">
-                            <div>
-                                <p style="font-weight: 700; color: #fff; margin: 0;">Anuncio Activo</p>
-                                <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">Si lo desactivas, nadie podrá verlo.</p>
-                            </div>
-                            <label class="switch">
-                                <input type="checkbox" name="is_active" {% if form_data %}{% if form_data.is_active %}checked{% endif %}{% elif listing.is_active %}checked{% endif %}>
-                                <span class="slider round"></span>
-                            </label>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <div style="margin-bottom: 50px;" id="block-description" class="{% if form_errors.description %}has-error{% endif %}">
-                        <textarea name="description" id="form-description" required rows="4" placeholder="Detalles del producto..." style="width: 100%; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 15px; font-size: 1rem; color: #fff; padding: 20px; outline: none; resize: none;" oninput="updatePublishScore()">{% if form_data %}{{ form_data.description }}{% elif is_edit %}{{ listing.description }}{% endif %}</textarea>
-                        <div class="field-error-slot" id="error-slot-description">{% if form_errors.description %}{{ form_errors.description }}{% endif %}</div>
-                    </div>
-
-                    <div style="margin-bottom: 18px; display: grid; gap: 14px;">
-                    {% if system_payments_enabled and is_edit %}
-                        {% if not profile_is_pro and not listing.is_promoted %}
-                        <div class="publish-plan-card" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 22px; padding: 20px; display: grid; gap: 14px;">
-                            <div>
-                                <h4 style="margin: 0 0 8px; font-size: 1rem; color: #fff; font-weight: 800;">Mejora tu anuncio</h4>
-                                <p style="margin: 0; color: rgba(255,255,255,0.55); font-size: 0.9rem;">Puedes destacar este anuncio o pasarte a Pro para no ver este aviso en futuras publicaciones.</p>
-                            </div>
-                            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                                <button type="button" class="f-btn plan-toggle-btn plan-toggle-danger" onclick="setPublishMode('promoted', this)">Publicitar este anuncio</button>
-                                <a href="{% url 'edit_profile' %}#tab-plan" class="f-btn pro-link-cta" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">Hacerte Pro <span class="pro-link-pill">PRO</span></a>
-                            </div>
-                        </div>
-                        {% endif %}
-                    {% elif system_payments_enabled and not profile_is_pro %}
-                    <div class="publish-plan-card" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 22px; padding: 20px; display: grid; gap: 14px;">
-                        <div>
-                            <h4 style="margin: 0 0 8px; font-size: 1rem; color: #fff; font-weight: 800;">Elige cómo publicar</h4>
-                            <p style="margin: 0; color: rgba(255,255,255,0.55); font-size: 0.9rem;">Por defecto se publicará gratis. Si quieres destacar solo este anuncio, actívalo aquí.</p>
-                        </div>
-                        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                            <button type="button" class="f-btn plan-toggle-btn plan-toggle-danger" onclick="setPublishMode('promoted', this)">Publicitar solo esta publicación</button>
-                            <a href="{% url 'edit_profile' %}#tab-plan" class="f-btn pro-link-cta" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">Hacerte Pro <span class="pro-link-pill">PRO</span></a>
-                        </div>
-                    </div>
-                        {% endif %}
-                    </div>
-
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
-                        <a href="{% if is_edit %}{% url 'my_listings' %}{% else %}{% url 'explore' %}{% endif %}" class="publish-cancel-btn">
-                            <i data-lucide="x-circle" class="publish-cancel-icon"></i> Cancelar
-                        </a>
-                        <button type="submit" class="studio-publish-btn" id="publish-submit-btn">
-                            <span class="publish-btn-content">
-                                <i data-lucide="rocket" class="publish-btn-icon"></i>
-                                <span class="publish-btn-text">{% if is_edit %}Guardar Cambios{% else %}Publicar Anuncio{% endif %}</span>
-                            </span>
-                        </button>
-                    </div>
+                <div class="px-pempty" data-px-pempty {% if is_edit and listing.image %}hidden{% endif %}><i data-lucide="image"></i><span>Tus fotos aparecerán aquí</span></div>
+                <div id="carousel-dots" class="px-pdots"></div>
+                <span class="px-pbadge" data-px-pcond hidden></span>
+              </div>
+              <div class="px-pbody">
+                <div id="preview-price-container" class="px-pprice">
+                  <div id="preview-price-fixed">C$ <span id="preview-price">{% if is_edit %}{{ listing.price|floatformat:0 }}{% else %}0{% endif %}</span></div>
+                  <div id="preview-price-negotiable" style="display:none"><span>🤝</span> Negociable</div>
                 </div>
+                <h3 id="preview-title">{% if is_edit %}{{ listing.title }}{% else %}Título del anuncio{% endif %}</h3>
+                <div class="px-pmeta">
+                  <span><i data-lucide="map-pin"></i> <span id="preview-location">{% if is_edit %}{{ listing.location }}{% else %}Ubicación{% endif %}</span></span>
+                  <span class="px-pcat" id="preview-category">{% if is_edit %}{{ listing.category.name }}{% else %}Categoría{% endif %}</span>
+                </div>
+              </div>
+            </article>
+
+            <div class="px-quality">
+              <b>Calidad del anuncio</b>
+              <ul data-px-checklist>
+                <li data-check="photos"><i></i>Al menos 3 fotos</li>
+                <li data-check="title"><i></i>Título descriptivo (15+ letras)</li>
+                <li data-check="category"><i></i>Categoría elegida</li>
+                <li data-check="price"><i></i>Precio o negociable</li>
+                <li data-check="desc"><i></i>Descripción de 80+ letras</li>
+                <li data-check="city"><i></i>Municipio</li>
+              </ul>
             </div>
-        </form>
-    </div>
+          </div>
+        </aside>
+      </div>
+    </form>
+  </div>
 </div>
-
+{% endwith %}
+{{ cities_data|json_script:"px-cities" }}
+{{ price_hints|json_script:"px-price-hints" }}
 <script src="{% static 'js/category-icons.js' %}"></script>
 <script>
 let selectedFiles = [];
@@ -634,7 +595,7 @@ function updatePreviewCarousel() {
     const serverUrls = serverSlideUrls();
 
     if (serverUrls.length === 0 && selectedFiles.length === 0) {
-        carousel.innerHTML = `<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=60" style="width: 100%; height: 100%; flex-shrink: 0; object-fit: cover; opacity: 0.6;">`;
+        carousel.innerHTML = '';
         dots.innerHTML = '';
         currentSlide = 0;
         return;
@@ -716,6 +677,8 @@ function filterSubcategories() {
     }
 
     const selectedCat = catSelect.value;
+    // Conservar la subcategoría ya elegida (antes se perdía al escribir en otro campo)
+    const keepSub = subSelect.value || preselectedSubcategory;
     
     // Limpiar select
     subSelect.innerHTML = '';
@@ -744,7 +707,7 @@ function filterSubcategories() {
             const opt = document.createElement('option');
             opt.value = data.value;
             opt.textContent = data.text;
-            if (preselectedSubcategory && data.value == preselectedSubcategory) {
+            if (keepSub && data.value == keepSub) {
                 opt.selected = true;
                 defaultOpt.selected = false;
             }
@@ -1951,4 +1914,5 @@ footer.footer .footer-brand p {
   max-width: 340px !important;
 }
 </style>
+<script src="{% static 'js/publish.js' %}" defer></script>
 {% endblock %}

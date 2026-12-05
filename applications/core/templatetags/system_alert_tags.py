@@ -28,7 +28,7 @@ def _visible(alerts):
 def get_system_alerts():
     """Devuelve las alertas visibles ahora (activas y en fecha).
 
-    Excluye los popups exclusivos de la web ("Navidad", "Verificacion", "AppIgualo"):
+    Excluye los popups exclusivos de la web ("Navidad", "Verificacion", "AppIgualo", "NovedadesIgualo"):
     esos se muestran como modal en el home, nunca como barra superior.
     """
     from applications.core.models import SystemAlert
@@ -36,7 +36,7 @@ def get_system_alerts():
     try:
         return _visible(
             SystemAlert.objects.filter(active=True).exclude(
-                name__in=["Navidad", "Verificacion", "AppIgualo"]
+                name__in=["Navidad", "Verificacion", "AppIgualo", "NovedadesIgualo"]
             )
         )
     except Exception:

@@ -1,1541 +1,556 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags l10n %}
 
-{% block title %}{% if system_payments_enabled %}Configuración Pro{% else %}Configuración{% endif %} | Igualo{% endblock %}
+{% block title %}Configuración | Igualo{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}page-home page-settings{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}" />
-<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/settings.css' %}">
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
 {% endblock %}
 
+{# Los avisos se muestran como toast dentro de la página #}
+{% block flash_messages %}{% endblock %}
+
 {% block content %}
-<div class="settings-fluid-wrapper">
-    <div class="settings-container">
-        <!-- Sidebar Navigation -->
-        <aside class="settings-sidebar">
-            <h1 class="settings-title">Configuración</h1>
-            <nav class="settings-nav">
-                <button class="nav-btn active" onclick="switchTab('general')">
-                    <span class="icon">👤</span> Perfil Público
-                </button>
-                <button class="nav-btn" onclick="switchTab('security')">
-                    <span class="icon">🔒</span> Seguridad
-                </button>
-                {% if system_payments_enabled %}
-                <button class="nav-btn" onclick="switchTab('plan')">
-                    <span class="icon">⭐</span> Mi plan
-                </button>
-                {% endif %}
-                <button class="nav-btn" onclick="switchTab('verify')">
-                    <span class="icon">🛡️</span> Verificación
-                </button>
+<div class="hx cf" id="cf"
+     data-lat="{{ profile.latitude|unlocalize|default:'' }}" data-lng="{{ profile.longitude|unlocalize|default:'' }}"
+     data-verify-url="{% url 'verify_profile' %}" data-places-url="{% static 'data/ni_places.json' %}">
 
-            </nav>
-        </aside>
-
-        <!-- Main Form Area -->
-        <main class="settings-main">
-            <form method="POST" enctype="multipart/form-data" id="profileForm">
-                {% csrf_token %}
-                <input type="hidden" name="toggle_plan" id="toggle-plan-field" value="">
-
-                <!-- TAB: GENERAL -->
-                <div id="tab-general" class="tab-content active">
-                    <section class="settings-section">
-                        <h2 class="section-h">Identidad Visual</h2>
-
-                        <!-- Cover Upload -->
-                        <div class="fluid-cover-box"
-                            style="{% if profile.has_cover_file %}background-image: url('{{ profile.cover_image.url }}');{% endif %}">
-                            <div class="cover-overlay"></div>
-                            <button type="button" class="change-btn"
-                                onclick="document.getElementById('coverInput').click()">
-                                📷 Cambiar Portada
-                            </button>
-                            <input type="file" name="cover_image" id="coverInput" hidden accept="image/*">
-                        </div>
-
-                        <!-- Avatar Upload -->
-                        <div class="fluid-avatar-edit">
-                            <div class="avatar-preview-box">
-                                {% if profile.has_avatar_file %}
-                                <img src="{{ profile.avatar.url }}" id="avatarPreviewImg">
-                                {% else %}
-                                <div class="avatar-letter">{{ user.username|slice:":1"|upper }}</div>
-                                {% endif %}
-                                <button type="button" class="avatar-edit-btn"
-                                    onclick="document.getElementById('avatarInput').click()">✎</button>
-                            </div>
-                            <input type="file" name="avatar" id="avatarInput" hidden accept="image/*">
-                            <div class="avatar-info">
-                                <h3>{{ user.username }}</h3>
-                                <p>Recomendado: 400x400px</p>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="settings-section">
-                        <h2 class="section-h">Información de contacto</h2>
-
-                        <div class="fluid-input-group">
-                            <label>Ubicación actual</label>
-                            <div class="input-with-action">
-                                <input type="text" name="location" id="locationInput" value="{{ profile.location }}"
-                                    placeholder="Ej: Managua, Nicaragua"
-                                    onkeydown="if(event.key==='Enter'){event.preventDefault();searchLocation();}">
-                                <button type="button" onclick="searchLocation()" class="search-btn">Buscar en
-                                    mapa</button>
-                            </div>
-                            <div id="searchStatus" class="search-status" aria-live="polite"></div>
-                        </div>
-
-                        <!-- Mapa Interactivo Pro -->
-                        <div id="profileMap" class="fluid-map"></div>
-                        <input type="hidden" name="latitude" id="latInput" value="{{ profile.latitude|default:'' }}">
-                        <input type="hidden" name="longitude" id="lngInput" value="{{ profile.longitude|default:'' }}">
-
-                        <div class="fluid-input-group">
-                            <label>Teléfono (WhatsApp)</label>
-                            <input type="text" name="phone" value="{{ profile.phone }}" placeholder="+505 0000 0000">
-                        </div>
-
-                        <div class="fluid-input-group">
-                            <label>Biografía (Bio)</label>
-                            <textarea name="bio" rows="4"
-                                placeholder="Escribe algo sobre ti...">{{ profile.bio }}</textarea>
-                            <span class="input-hint">Esto aparecerá en tu perfil público bajo tu nombre.</span>
-                        </div>
-                    </section>
-                </div>
-
-                <!-- TAB: SECURITY (ACTUALIZED) -->
-                <div id="tab-security" class="tab-content">
-                    <section class="settings-section">
-                        <h2 class="section-h">Seguridad de la Cuenta</h2>
-
-                        <!-- Card: Password Change -->
-                        <div class="security-action-card"
-                            style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px;">
-                            <div class="action-info">
-                                <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">Cambiar contraseña</h3>
-                                <p style="margin: 5px 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.4);">Actualiza
-                                    tu clave para mantener tu cuenta protegida.</p>
-                            </div>
-                            <a href="{% url 'account_change_password' %}" class="f-btn outline"
-                                style="text-decoration: none; display: inline-block; white-space: nowrap;">Configurar</a>
-                        </div>
-
-                        <!-- Card: Email Management -->
-                        <div class="security-action-card"
-                            style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; gap: 20px;">
-                            <div class="action-info">
-                                <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">Cambiar correo</h3>
-                                <p style="margin: 5px 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.4);">Actual:
-                                    <b>{{ user.email }}</b></p>
-                            </div>
-                            <a href="{% url 'account_email' %}" class="f-btn outline"
-                                style="text-decoration: none; display: inline-block; white-space: nowrap;">Gestionar</a>
-                        </div>
-
-                    </section>
-                </div>
-
-                <!-- TAB: PLAN -->
-                {% if system_payments_enabled %}
-                <div id="tab-plan" class="tab-content">
-                    <section class="settings-section">
-                        <h2 class="section-h">Mi plan actual</h2>
-
-                        <div class="security-action-card"
-                            style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
-                            <div class="action-info">
-                                <h3 style="margin: 0; font-size: 1.1rem; color: #fff;">{% if profile.is_pro %}Plan Pro{% else %}Plan Gratis{% endif %}</h3>
-                                <p style="margin: 5px 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.4);">
-                                    {% if profile.is_pro %}
-                                        Tu cuenta está marcada como Pro. Tus anuncios aparecen con estrella automáticamente.
-                                    {% else %}
-                                        Tu cuenta todavía no es Pro. Puedes activarlo para destacar tus publicaciones.
-                                    {% endif %}
-                                </p>
-                            </div>
-                            {% if profile.is_pro %}
-                            <span class="fluid-pro-badge">Pro activo</span>
-                            {% else %}
-                            <button type="button" class="f-btn pro-cta" onclick="openUpgradeModal();">Hazme Pro <span class="pro-cta-badge">★</span></button>
-                            {% endif %}
-                        </div>
-                        <div style="margin-top: 16px; display: flex; gap: 12px; flex-wrap: wrap;">
-                            {% if profile.is_pro %}
-                            <button type="button" class="f-btn plan-toggle-btn plan-toggle-danger" onclick="openPlanModal();">Cambiar a Gratis</button>
-                            {% else %}
-                            <button type="button" class="f-btn plan-toggle-btn plan-toggle-primary" onclick="openUpgradeModal();">Activar Pro</button>
-                            {% endif %}
-                        </div>
-
-                        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.05);">
-                            <p style="font-size: 0.85rem; color: rgba(255,255,255,0.4); line-height: 1.5; text-align: left;">
-                                {% if profile.is_pro %}
-                                    <strong style="color: rgba(255,255,255,0.6);">Política de Cancelación:</strong> Al cancelar tu plan, este no se renovará para el próximo ciclo. Ten en cuenta que <strong>no se realizarán devoluciones de dinero</strong> por el período actual ya pagado, a menos que la cancelación ocurra dentro de las primeras 12 horas desde la activación y el pago sea anulado antes de nuestro período de facturación (días 23 al 25 de cada mes).
-                                {% else %}
-                                    <strong style="color: rgba(255,255,255,0.6);">Términos de Suscripción PRO:</strong> Al activar tu cuenta Pro, el pago se renovará automáticamente cada mes. Puedes cancelar tu suscripción en cualquier momento desde esta configuración.
-                                {% endif %}
-                            </p>
-                        </div>
-                    </section>
-                </div>
-                {% endif %}
-
-                <!-- TAB: VERIFICATION (PRO) -->
-                <div id="tab-verify" class="tab-content">
-                    <div class="verify-scanner-card">
-                        <div class="scanner-header">
-                            <span class="icon">🛡️</span>
-                            <h3>Verificación de Identidad</h3>
-                            <p>Captura tu rostro para confirmar que eres una persona real. Esta foto será revisada por
-                                el equipo de Igualo.</p>
-                        </div>
-
-                        {% if profile.verification_photo %}
-                        <div class="verify-status-msg active">
-                            <span class="status-icon">✓</span>
-                            <div>
-                                <h4>Escaneo recibido</h4>
-                                <p>Tu identidad está siendo procesada. Te avisaremos cuando el sello de verificado
-                                    aparezca en tu perfil.</p>
-                            </div>
-                        </div>
-                        {% endif %}
-
-                        <div class="camera-container">
-                            <video id="webcam" autoplay playsinline muted></video>
-                            <canvas id="canvas" style="display:none;"></canvas>
-                            <div class="face-guide"></div>
-                            <div id="cameraStatus" class="camera-status">Iniciando cámara...</div>
-                        </div>
-
-                        <div class="scanner-actions">
-                            <button type="button" id="startCamBtn" class="scanner-btn-primary" onclick="initCamera()">
-                                <span class="btn-icon">📸</span> Iniciar Escáner
-                            </button>
-                            <button type="button" id="captureBtn" class="scanner-btn-capture" style="display:none;" onclick="takeSnapshot()">
-                                <span class="btn-icon">⚡</span> Capturar y Validar
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-
-
-                <!-- Footer Acciones -->
-                <div class="settings-footer">
-                    <button type="submit" class="f-btn-save">Guardar Cambios</button>
-                </div>
-
-                {% if system_payments_enabled %}
-                <div id="planChangeModal" class="plan-modal" aria-hidden="true">
-                    <div class="plan-modal-backdrop" onclick="closePlanModal()"></div>
-                    <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
-                        <div class="plan-modal-top">
-                            <span class="plan-modal-icon">⚠️</span>
-                            <button type="button" class="plan-modal-close" onclick="closePlanModal()">×</button>
-                        </div>
-                        <h3 id="planModalTitle">Cambiar a plan Gratis</h3>
-                        <p>Si bajas a Gratis, tus anuncios dejarán de llevar prioridad Pro y perderán la estrella automática.</p>
-                        
-                        <div style="background: rgba(239, 68, 68, 0.05); padding: 15px; border-radius: 12px; margin-top: 15px; border: 1px solid rgba(239, 68, 68, 0.1);">
-                            <p style="font-size: 0.8rem; color: #fca5a5; margin: 0;">
-                                <strong>Importante:</strong> Al cancelar, no se renovará tu suscripción. No hacemos devoluciones de dinero a menos que canceles en las primeras 12 horas y antes de nuestro periodo de cobro (días 23 al 25).
-                            </p>
-                        </div>
-
-                        <div class="plan-modal-actions">
-                            <button type="button" class="f-btn outline" onclick="closePlanModal()">Cerrar</button>
-                            <button type="button" class="f-btn plan-modal-confirm" onclick="submitPlanChange()">Sí, cancelar Pro</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="planUpgradeModal" class="plan-modal" aria-hidden="true">
-                    <div class="plan-modal-backdrop" onclick="closeUpgradeModal()"></div>
-                    <div class="plan-modal-card" role="dialog" aria-modal="true" aria-labelledby="planUpgradeModalTitle" style="border-color: rgba(34, 197, 94, 0.2);">
-                        <div class="plan-modal-top">
-                            <span class="plan-modal-icon" style="background: rgba(34, 197, 94, 0.12); color: #86efac;">👑</span>
-                            <button type="button" class="plan-modal-close" onclick="closeUpgradeModal()">×</button>
-                        </div>
-                        <h3 id="planUpgradeModalTitle">Mejorar a Plan Pro</h3>
-                        <p>Lleva tus anuncios al siguiente nivel. Obtén mayor visibilidad y la insignia Pro en todo tu perfil.</p>
-
-                        <p style="font-size: 0.85rem; color: rgba(255,255,255,0.5); margin: 15px 0 8px;">Elige tu método de pago para continuar:</p>
-
-                        <div class="payment-method-list">
-                            <button type="submit" name="stripe_pay" value="1" class="payment-method-row">
-                                <span class="payment-method-icon" style="background: rgba(99, 91, 255, 0.12); color: #a5a0ff;">💳</span>
-                                <span class="payment-method-info">
-                                    <strong>Tarjeta / Google Pay / Apple Pay</strong>
-                                    <span>Débito, crédito o billetera digital</span>
-                                </span>
-                                <span class="payment-method-chevron">›</span>
-                            </button>
-                            <button type="submit" name="paypal_pay" value="1" class="payment-method-row">
-                                <span class="payment-method-icon" style="background: rgba(0, 112, 186, 0.12); color: #6fb8ff;">🅿️</span>
-                                <span class="payment-method-info">
-                                    <strong>PayPal</strong>
-                                    <span>Paga con tu cuenta PayPal</span>
-                                </span>
-                                <span class="payment-method-chevron">›</span>
-                            </button>
-                        </div>
-
-                        <div style="background: rgba(255, 255, 255, 0.03); padding: 15px; border-radius: 12px; margin-top: 15px; border: 1px solid rgba(255, 255, 255, 0.05);">
-                            <p style="font-size: 0.8rem; color: rgba(255,255,255,0.5); margin: 0;">
-                                <strong>Suscripción:</strong> Al activar, aceptas las Condiciones de Suscripción PRO. El plan se renueva automáticamente. Puedes cancelar en cualquier momento desde esta misma página.
-                            </p>
-                        </div>
-
-                        <div class="plan-modal-actions">
-                            <button type="button" class="f-btn outline" onclick="closeUpgradeModal()" style="width: 100%;">Cerrar</button>
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-            </form>
-        </main>
+  {# ============================== CABECERA ============================== #}
+  <header class="cf-hero">
+    <div class="hx-wrap cf-hero-inner">
+      <span class="cf-hero-av">
+        {% if profile.has_avatar_file %}<img src="{{ profile.avatar.url }}" alt="">{% else %}{{ user|display_name|first|upper }}{% endif %}
+      </span>
+      <div class="cf-hero-txt">
+        <h1>Configuración</h1>
+        <p>{{ user|display_name }} · @{{ user.username }}{% if profile.is_pro %} · <span class="cf-chip cf-chip-pro">PRO</span>{% endif %}</p>
+      </div>
+      <a class="hx-btn hx-btn-ghost cf-hero-link" href="{% url 'user_profile' user.username %}"><i data-lucide="eye"></i> <span>Ver mi perfil</span></a>
     </div>
+  </header>
+
+  <div class="hx-wrap cf-layout">
+
+    {# ============================== MENÚ ============================== #}
+    <aside class="cf-side">
+      <nav class="cf-nav" aria-label="Secciones de configuración">
+        <a href="#perfil" data-cf-nav="perfil" class="is-on"><i data-lucide="user-round"></i><span>Perfil público</span></a>
+        <a href="#cuenta" data-cf-nav="cuenta"><i data-lucide="shield"></i><span>Cuenta y seguridad</span></a>
+        {% if system_payments_enabled %}
+        <a href="#plan" data-cf-nav="plan"><i data-lucide="crown"></i><span>Plan y fichas</span>{% if profile.is_pro %}<em class="cf-chip cf-chip-pro">PRO</em>{% endif %}</a>
+        {% endif %}
+        <a href="#verificacion" data-cf-nav="verificacion"><i data-lucide="badge-check"></i><span>Verificación</span>
+          {% if profile.is_verified %}<em class="cf-chip cf-chip-ok">Listo</em>{% elif profile.verification_photo %}<em class="cf-chip cf-chip-wait">En revisión</em>{% else %}<em class="cf-dot" title="Pendiente"></em>{% endif %}
+        </a>
+      </nav>
+
+      <div class="cf-progress">
+        <div class="cf-ring" style="--p: {{ completeness }}"><b>{{ completeness }}%</b></div>
+        <div class="cf-progress-txt">
+          <b>{% if completeness == 100 %}¡Perfil completo! 🎉{% else %}Completá tu perfil{% endif %}</b>
+          <p>{% if completeness == 100 %}Los compradores confían más en perfiles como el tuyo.{% else %}Los perfiles completos reciben más mensajes.{% endif %}</p>
+        </div>
+        {% if missing %}
+        <ul class="cf-missing">
+          {% for m in missing %}<li><i data-lucide="circle-dashed"></i> {{ m }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </aside>
+
+    <main class="cf-main">
+      <form method="POST" enctype="multipart/form-data" id="profileForm" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="toggle_plan" id="toggle-plan-field" value="">
+        <input type="hidden" name="section" value="perfil" data-cf-section-field>
+
+        {# ============================ PERFIL ============================ #}
+        <section class="cf-pane" id="pane-perfil" data-cf-pane="perfil">
+          <div class="cf-pane-head">
+            <h2>Perfil público</h2>
+            <p>Lo que ven los compradores cuando entran a tu perfil o te escriben.</p>
+          </div>
+
+          <div class="cf-card cf-media">
+            <div class="cf-cover" data-cf-cover style="{% if profile.has_cover_file %}background-image: url('{{ profile.cover_image.url }}');{% endif %}">
+              <div class="cf-cover-actions">
+                <label class="cf-mini-btn"><i data-lucide="image-plus"></i> <span>{% if profile.has_cover_file %}Cambiar portada{% else %}Agregar portada{% endif %}</span>
+                  <input type="file" name="cover_image" accept="image/jpeg,image/png,image/webp" hidden data-cf-file="cover">
+                </label>
+                <button type="button" class="cf-mini-btn cf-icon" data-cf-remove="cover" aria-label="Quitar portada" title="Quitar portada" {% if not profile.has_cover_file %}hidden{% endif %}><i data-lucide="trash-2"></i></button>
+              </div>
+            </div>
+            <input type="hidden" name="remove_cover" value="" data-cf-remove-field="cover">
+            <div class="cf-av-row">
+              <div class="cf-av" data-cf-avatar>
+                {% if profile.has_avatar_file %}<img src="{{ profile.avatar.url }}" alt="">{% else %}<span>{{ user|display_name|first|upper }}</span>{% endif %}
+                <label class="cf-av-btn" aria-label="Cambiar foto de perfil" title="Cambiar foto">
+                  <i data-lucide="camera"></i>
+                  <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" hidden data-cf-file="avatar">
+                </label>
+              </div>
+              <input type="hidden" name="remove_avatar" value="" data-cf-remove-field="avatar">
+              <div class="cf-av-txt">
+                <b>Foto de perfil</b>
+                <p>Una foto clara de tu cara genera más confianza. JPG, PNG o WebP, hasta 8 MB.</p>
+                <button type="button" class="cf-link-danger" data-cf-remove="avatar" {% if not profile.has_avatar_file %}hidden{% endif %}>Quitar foto</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cf-card">
+            <h3 class="cf-card-h"><i data-lucide="id-card"></i> Datos personales</h3>
+            <div class="cf-grid2">
+              <label class="cf-field">
+                <span>Nombre</span>
+                <input type="text" name="first_name" value="{{ user.first_name }}" maxlength="150" autocomplete="given-name" placeholder="Ej.: María">
+              </label>
+              <label class="cf-field">
+                <span>Apellido</span>
+                <input type="text" name="last_name" value="{{ user.last_name }}" maxlength="150" autocomplete="family-name" placeholder="Ej.: López">
+              </label>
+            </div>
+            <label class="cf-field">
+              <span>Nombre de usuario</span>
+              <span class="cf-input-static"><i data-lucide="at-sign"></i> {{ user.username }} <em>No se puede cambiar</em></span>
+            </label>
+            <label class="cf-field">
+              <span>Sobre vos <small data-cf-count>0/500</small></span>
+              <textarea name="bio" rows="4" maxlength="500" data-cf-bio placeholder="Ej.: Vendo cosas que ya no uso. Respondo rápido y entrego en Managua.">{{ profile.bio }}</textarea>
+            </label>
+            <div class="cf-suggest" aria-label="Ideas para tu descripción">
+              <span>Ideas:</span>
+              <button type="button" data-cf-add="Respondo rápido.">⚡ Respondo rápido</button>
+              <button type="button" data-cf-add="Hago entregas en persona en lugares públicos.">🤝 Entrego en persona</button>
+              <button type="button" data-cf-add="Hago envíos a todo el país.">🚚 Envíos a todo el país</button>
+              <button type="button" data-cf-add="Acepto transferencia y efectivo.">💵 Transferencia y efectivo</button>
+            </div>
+          </div>
+
+          <div class="cf-card">
+            <h3 class="cf-card-h"><i data-lucide="map-pin"></i> Ubicación</h3>
+            <p class="cf-help">Ayuda a que te encuentren compradores cerca. En tu perfil solo se muestra la ciudad, nunca el punto exacto.</p>
+            <div class="cf-loc">
+              <label class="cf-field cf-loc-input">
+                <span class="cf-sr">Ciudad o barrio</span>
+                <input type="text" name="location" id="locationInput" value="{% if profile.location != 'Nicaragua' %}{{ profile.location }}{% endif %}" maxlength="100" placeholder="Escribí tu barrio o ciudad" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cfPlaces">
+                <ul class="cf-places" id="cfPlaces" role="listbox" data-cf-places hidden></ul>
+              </label>
+              <button type="button" class="cf-btn" data-cf-search><i data-lucide="search"></i> <span>Buscar</span></button>
+              <button type="button" class="cf-btn" data-cf-geo title="Usar mi ubicación actual"><i data-lucide="locate-fixed"></i> <span>Mi ubicación</span></button>
+            </div>
+            <p class="cf-status" data-cf-status aria-live="polite"></p>
+            <div class="cf-map" id="profileMap"></div>
+            <p class="cf-help cf-help-sm"><i data-lucide="mouse-pointer-click"></i> Tocá el mapa o arrastrá el pin para ajustar.</p>
+            <input type="hidden" name="latitude" id="latInput" value="{{ profile.latitude|unlocalize|default:'' }}">
+            <input type="hidden" name="longitude" id="lngInput" value="{{ profile.longitude|unlocalize|default:'' }}">
+          </div>
+
+          <div class="cf-card">
+            <h3 class="cf-card-h"><i data-lucide="phone"></i> Teléfono de WhatsApp</h3>
+            <label class="cf-field cf-phone">
+              <span class="cf-sr">Teléfono</span>
+              <span class="cf-prefix">🇳🇮 +505</span>
+              <input type="tel" name="phone" value="{{ profile.phone }}" maxlength="20" inputmode="tel" autocomplete="tel-national" placeholder="8888 8888">
+            </label>
+            <p class="cf-help"><i data-lucide="lock"></i> En la web tu número no se muestra: los compradores te escriben por el chat de IGUALO. En la app móvil se usa para el botón de WhatsApp de tus anuncios.</p>
+          </div>
+        </section>
+
+        {# ======================= CUENTA Y SEGURIDAD ======================= #}
+        <section class="cf-pane" id="pane-cuenta" data-cf-pane="cuenta" hidden>
+          <div class="cf-pane-head">
+            <h2>Cuenta y seguridad</h2>
+            <p>Tu acceso a IGUALO.</p>
+          </div>
+          <div class="cf-card cf-rows">
+            <div class="cf-row">
+              <span class="cf-row-ic cf-ic-teal"><i data-lucide="mail"></i></span>
+              <div class="cf-row-txt"><b>Correo electrónico</b><p>{{ user.email|default:"Sin correo" }}</p></div>
+              <a class="cf-btn" href="{% url 'account_email' %}">Gestionar</a>
+            </div>
+            <div class="cf-row">
+              <span class="cf-row-ic cf-ic-green"><i data-lucide="key-round"></i></span>
+              <div class="cf-row-txt"><b>Contraseña</b><p>Usá una clave larga que no uses en otros sitios.</p></div>
+              <a class="cf-btn" href="{% url 'account_change_password' %}">Cambiar</a>
+            </div>
+            <div class="cf-row">
+              <span class="cf-row-ic cf-ic-violet"><i data-lucide="calendar-check"></i></span>
+              <div class="cf-row-txt"><b>Miembro desde</b><p>{{ user.date_joined|date:"j \d\e F \d\e Y" }}</p></div>
+            </div>
+            <div class="cf-row">
+              <span class="cf-row-ic cf-ic-coral"><i data-lucide="log-out"></i></span>
+              <div class="cf-row-txt"><b>Cerrar sesión</b><p>Salir de tu cuenta en este dispositivo.</p></div>
+              <button type="submit" class="cf-btn cf-btn-danger" form="cfLogout">Salir</button>
+            </div>
+          </div>
+          <div class="cf-tips">
+            <i data-lucide="shield-check"></i>
+            <div><b>Consejos para comprar y vender seguro</b>
+              <p>Nunca compartas códigos que te lleguen por SMS, no pagues por adelantado y encontrate en lugares públicos. <a href="{% url 'safety_rules' %}">Ver normas de seguridad</a></p>
+            </div>
+          </div>
+
+          <p class="cf-danger-h">Zona de peligro</p>
+          <div class="cf-danger">
+            <div class="cf-danger-txt">
+              <b>Eliminar mi cuenta</b>
+              <p>Borra tu perfil, tus anuncios y tus datos personales. No se puede deshacer.</p>
+            </div>
+            <button type="button" class="cf-btn cf-btn-danger" data-del-open><i data-lucide="trash-2"></i> Eliminar cuenta</button>
+          </div>
+        </section>
+
+        {# ============================== PLAN ============================== #}
+        {% if system_payments_enabled %}
+        <section class="cf-pane" id="pane-plan" data-cf-pane="plan" hidden>
+          <div class="cf-pane-head">
+            <h2>Mi plan</h2>
+            <p>Más visibilidad para tus anuncios.</p>
+          </div>
+          <a class="cf-credits" href="{% url 'credits' %}">
+            <span class="cf-credits-coin">✦</span>
+            <span class="cf-credits-txt"><b>{{ credits_balance|fichas }}</b><small>Impulsá un anuncio cuando quieras, sin suscripción. Desde US$ 1.99.</small></span>
+            <span class="cf-credits-go">Mis fichas <i data-lucide="chevron-right"></i></span>
+          </a>
+          <div class="cf-plan {% if profile.is_pro %}is-pro{% endif %}">
+            <div class="cf-plan-top">
+              <span class="cf-plan-ic"><i data-lucide="{% if profile.is_pro %}crown{% else %}sparkles{% endif %}"></i></span>
+              <div>
+                <span class="cf-plan-label">Tu plan actual</span>
+                <h3>{% if profile.is_pro %}IGUALO PRO{% else %}Gratis{% endif %}</h3>
+                {% if profile.is_pro and profile.pro_current_period_end %}
+                <p>{% if profile.pro_cancel_at_period_end %}Termina el{% else %}Se renueva el{% endif %} {{ profile.pro_current_period_end|date:"j \d\e F" }}</p>
+                {% endif %}
+              </div>
+            </div>
+            <ul class="cf-plan-perks">
+              <li><i data-lucide="star"></i> Estrella de destacado en todos tus anuncios</li>
+              <li><i data-lucide="trending-up"></i> Prioridad en búsquedas y categorías</li>
+              <li><i data-lucide="badge"></i> Insignia PRO en tu perfil</li>
+              <li><i data-lucide="gift"></i> 15 fichas ✦ de regalo cada mes</li>
+            </ul>
+            {% if profile.is_pro %}
+              {% if not profile.pro_cancel_at_period_end %}
+              <button type="button" class="cf-btn cf-btn-quiet" onclick="openPlanModal();">Cancelar suscripción</button>
+              {% endif %}
+            {% else %}
+              <button type="button" class="cf-btn cf-btn-gold" onclick="openUpgradeModal();"><i data-lucide="crown"></i> Hacerme PRO</button>
+            {% endif %}
+          </div>
+          <p class="cf-fine">
+            {% if profile.is_pro %}<b>Política de cancelación:</b> al cancelar, tu plan no se renueva para el próximo ciclo. No hay devoluciones por el período ya pagado, salvo que canceles dentro de las primeras 12 horas desde la activación y antes de nuestro período de facturación (días 23 al 25 de cada mes).
+            {% else %}<b>Suscripción PRO:</b> el pago se renueva automáticamente cada mes. Podés cancelar cuando quieras desde esta página.{% endif %}
+          </p>
+
+          <div id="planChangeModal" class="cf-modal plan-modal" aria-hidden="true">
+            <div class="cf-modal-card" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+              <span class="cf-modal-ic cf-ic-coral"><i data-lucide="alert-triangle"></i></span>
+              <h3 id="planModalTitle">¿Cancelar PRO?</h3>
+              <p>Tus anuncios dejarán de llevar la estrella y la prioridad PRO.</p>
+              <p class="cf-modal-note">No se renovará tu suscripción. No hacemos devoluciones salvo que canceles en las primeras 12 horas y antes de nuestro período de cobro (días 23 al 25).</p>
+              <div class="cf-modal-actions">
+                <button type="button" class="cf-btn" onclick="closePlanModal()">Mantener PRO</button>
+                <button type="button" class="cf-btn cf-btn-danger-solid" onclick="submitPlanChange()">Sí, cancelar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="planUpgradeModal" class="cf-modal plan-modal" aria-hidden="true">
+            <div class="cf-modal-card" role="dialog" aria-modal="true" aria-labelledby="planUpgradeModalTitle">
+              <span class="cf-modal-ic cf-ic-amber"><i data-lucide="crown"></i></span>
+              <h3 id="planUpgradeModalTitle">Pasate a PRO</h3>
+              <p>Elegí cómo querés pagar:</p>
+              {% if pay_providers.stripe or pay_providers.paypal %}
+              <div class="cf-pay">
+                {% if pay_providers.stripe %}<button type="submit" name="stripe_pay" value="1"><span class="cf-pay-ic">💳</span><span><b>Tarjeta, Google Pay o Apple Pay</b><small>Débito, crédito o billetera digital</small></span><i data-lucide="chevron-right"></i></button>{% endif %}
+                {% if pay_providers.paypal %}<button type="submit" name="paypal_pay" value="1"><span class="cf-pay-ic">🅿️</span><span><b>PayPal</b><small>Pagá con tu cuenta PayPal</small></span><i data-lucide="chevron-right"></i></button>{% endif %}
+              </div>
+              {% else %}
+              <div class="cf-soon">
+                <span>🛠️</span>
+                <div><b>Muy pronto</b><p>Estamos conectando el pago con tarjeta, Apple Pay, Google Pay y PayPal. Mientras tanto podés usar <a href="{% url 'credits' %}">fichas ✦</a> para destacar tus anuncios, pagándolas por transferencia bancaria.</p></div>
+              </div>
+              {% endif %}
+              <p class="cf-modal-note">Al activar aceptás las condiciones de la suscripción PRO. Se renueva automáticamente; podés cancelar cuando quieras.</p>
+              <div class="cf-modal-actions"><button type="button" class="cf-btn" onclick="closeUpgradeModal()">Ahora no</button></div>
+            </div>
+          </div>
+        </section>
+        {% endif %}
+
+        {# =========================== VERIFICACIÓN =========================== #}
+        <section class="cf-pane" id="pane-verificacion" data-cf-pane="verificacion" hidden>
+          <div class="cf-pane-head">
+            <h2>Verificación de identidad</h2>
+            <p>El sello <span class="cf-chip cf-chip-ok"><i data-lucide="badge-check"></i> Verificado</span> le dice a los compradores que sos una persona real.</p>
+          </div>
+
+          {% if profile.is_verified %}
+          <div class="cf-verify-state is-ok">
+            <span class="cf-row-ic cf-ic-teal"><i data-lucide="badge-check"></i></span>
+            <div><b>Tu identidad está verificada</b><p>El sello ya aparece en tu perfil, tus anuncios y tus chats.</p></div>
+          </div>
+          {% else %}
+            {% if profile.verification_photo %}
+            <div class="cf-verify-state is-wait">
+              <span class="cf-row-ic cf-ic-amber"><i data-lucide="hourglass"></i></span>
+              <div><b>Estamos revisando tu foto</b><p>Suele tardar menos de 24 horas. Si querés, podés enviar otra.</p></div>
+            </div>
+            {% endif %}
+          <div class="cf-card vf" data-vf>
+            {# ---------- 1. Consejos ---------- #}
+            <div class="vf-step" data-vf-step="intro">
+              <div class="vf-ill" aria-hidden="true">
+                <svg viewBox="0 0 160 160">
+                  <defs><linearGradient id="vfG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
+                  <circle cx="80" cy="80" r="70" fill="rgba(45,212,191,.08)" stroke="url(#vfG)" stroke-width="4" stroke-dasharray="8 7" class="vf-ill-ring"/>
+                  <circle cx="80" cy="66" r="22" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                  <path d="M38 128c6-22 24-34 42-34s36 12 42 34" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                  <line x1="28" y1="60" x2="132" y2="60" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" class="vf-ill-scan"/>
+                  <circle cx="126" cy="122" r="16" fill="#22c55e"/><path d="M119 122l5 5 9-10" fill="none" stroke="#04130a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <h3>Verificá tu identidad en 30 segundos</h3>
+              <p class="vf-sub">Te pedimos una selfie para confirmar que sos una persona real. Seguí estos consejos:</p>
+              <ul class="vf-tips">
+                <li><span>💡</span><div><b>Buena luz</b><small>De frente a una ventana o una lámpara, no de espaldas.</small></div></li>
+                <li><span>🧢</span><div><b>Cara despejada</b><small>Sin lentes de sol, gorra ni mascarilla.</small></div></li>
+                <li><span>📱</span><div><b>A la altura de los ojos</b><small>Mirá a la cámara y quedate quieto un segundo.</small></div></li>
+              </ul>
+              <button type="button" class="cf-btn cf-btn-primary vf-big" data-vf-start><i data-lucide="scan-face"></i> Empezar verificación</button>
+              <label class="vf-alt">¿No funciona la cámara? <span>Subí una selfie</span>
+                <input type="file" accept="image/*" capture="user" data-vf-file hidden>
+              </label>
+              <p class="vf-privacy"><i data-lucide="lock"></i> Tu foto solo la ve el equipo de IGUALO para confirmar tu identidad. No se publica.</p>
+            </div>
+
+            {# ---------- 2. Cámara con guía ---------- #}
+            <div class="vf-step" data-vf-step="camera" hidden>
+              <div class="vf-stage" data-vf-stage>
+                <video id="webcam" autoplay playsinline muted></video>
+                <svg class="vf-mask" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <defs><mask id="vfHole"><rect width="100" height="100" fill="#fff"/><circle cx="50" cy="46" r="28" fill="#000"/></mask></defs>
+                  <rect width="100" height="100" fill="rgba(4,8,16,.74)" mask="url(#vfHole)"/>
+                  <circle cx="50" cy="46" r="29.5" class="vf-ring-bg"/>
+                  <circle cx="50" cy="46" r="29.5" class="vf-ring" pathLength="100" data-vf-ring/>
+                </svg>
+                <div class="vf-count" data-vf-count aria-live="assertive"></div>
+                <div class="vf-flash" data-vf-flash></div>
+                <p class="vf-hint" data-vf-hint aria-live="polite">Preparando la cámara…</p>
+                <button type="button" class="vf-close" data-vf-cancel aria-label="Cancelar"><i data-lucide="x"></i></button>
+              </div>
+              <ul class="vf-checks">
+                <li data-vf-check="light"><span>💡</span> Luz</li>
+                <li data-vf-check="face"><span>😊</span> Cara centrada</li>
+                <li data-vf-check="dist"><span>📏</span> Distancia</li>
+              </ul>
+              <p class="vf-mode" data-vf-mode></p>
+              <button type="button" class="cf-btn vf-snap" data-vf-snap><i data-lucide="aperture"></i> Tomar foto ahora</button>
+            </div>
+
+            {# ---------- 3. Revisar ---------- #}
+            <div class="vf-step" data-vf-step="review" hidden>
+              <div class="vf-shot"><img alt="Tu selfie" data-vf-shot></div>
+              <h3>¿Se ve bien tu cara?</h3>
+              <p class="vf-sub">Tiene que verse completa, nítida y con buena luz.</p>
+              <p class="cf-status" data-vf-status aria-live="polite"></p>
+              <div class="vf-actions">
+                <button type="button" class="cf-btn" data-vf-retake><i data-lucide="rotate-ccw"></i> Repetir</button>
+                <button type="button" class="cf-btn cf-btn-primary" data-vf-send><i data-lucide="send"></i> Enviar para revisión</button>
+              </div>
+            </div>
+
+            {# ---------- 4. Enviada ---------- #}
+            <div class="vf-step vf-done" data-vf-step="done" hidden>
+              <svg class="vf-check" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><path d="M24 41l11 11 21-23"/></svg>
+              <h3>¡Foto enviada!</h3>
+              <p class="vf-sub" data-vf-done-msg>La revisamos en menos de 24 h. Cuando esté lista, el sello aparece solo en tu perfil.</p>
+            </div>
+            <canvas id="canvas" hidden></canvas>
+          </div>
+          {% endif %}
+        </section>
+
+        {# ======================= BARRA DE GUARDADO ======================= #}
+        <div class="cf-savebar" data-cf-savebar hidden>
+          <span><i data-lucide="pencil-line"></i> Tenés cambios sin guardar</span>
+          <div>
+            <button type="button" class="cf-btn" data-cf-discard>Descartar</button>
+            <button type="submit" class="cf-btn cf-btn-primary" data-cf-save><i data-lucide="check"></i> Guardar cambios</button>
+          </div>
+        </div>
+      </form>
+      <form id="cfLogout" action="{% url 'account_logout' %}" method="post" hidden>{% csrf_token %}</form>
+    </main>
+  </div>
+
+  <div class="cf-toast {% for m in messages %}{% if m.tags == 'error' %}is-error{% endif %}{% endfor %}" id="cfToast" role="status" aria-live="polite">
+    <span>{% for m in messages %}{{ m }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+  </div>
 </div>
 
-<style>
-    .fluid-pro-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: rgba(251, 191, 36, 0.12);
-        border: 1px solid rgba(251, 191, 36, 0.22);
-        color: #fbbf24;
-        font-size: 0.75rem;
-        font-weight: 900;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-    }
-    .f-btn.pro-cta {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        background: #111827;
-        color: #fbbf24;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-        border: 1px solid rgba(251, 191, 36, 0.22);
-        cursor: pointer;
-    }
-    .f-btn.pro-cta:hover {
-        background: #0f172a;
-        color: #fcd34d;
-        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34);
-        transform: translateY(-3px);
-    }
-    .pro-cta-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 22px;
-        height: 22px;
-        background: rgba(251, 191, 36, 0.12);
-        color: #fbbf24;
-        font-size: 0.75rem;
-        font-weight: 900;
-        border-radius: 999px;
-        border: 1px solid rgba(251, 191, 36, 0.22);
-        transform: translateY(-1px);
-    }
-
-    .settings-fluid-wrapper {
-        background: #0a0b10;
-        min-height: 100vh;
-        color: #fff;
-        font-family: 'Space Grotesk', sans-serif;
-        padding: 60px 20px;
-    }
-
-    .settings-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        display: grid;
-        grid-template-columns: 280px 1fr;
-        gap: 60px;
-    }
-
-    /* Sidebar */
-    .settings-sidebar {
-        position: sticky;
-        top: 100px;
-        height: fit-content;
-    }
-
-    .settings-title {
-        font-size: 2.2rem;
-        font-weight: 800;
-        margin-bottom: 40px;
-        letter-spacing: -1.5px;
-    }
-
-    .settings-nav {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .nav-btn {
-        background: none;
-        border: none;
-        color: rgba(255, 255, 255, 0.4);
-        text-align: left;
-        padding: 15px 20px;
-        border-radius: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: 0.3s;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 1rem;
-    }
-
-    .nav-btn .icon {
-        font-size: 1.2rem;
-    }
-
-    .nav-btn:hover {
-        background: rgba(255, 255, 255, 0.03);
-        color: #fff;
-    }
-
-    .nav-btn.active {
-        background: rgba(34, 197, 94, 0.1);
-        color: #22c55e;
-    }
-
-    .badge-new {
-        background: #22c55e;
-        color: #000;
-        font-size: 0.65rem;
-        padding: 2px 6px;
-        border-radius: 4px;
-        font-weight: 800;
-    }
-
-    /* Main */
-    .settings-main {
-        max-width: 800px;
-    }
-
-    .tab-content {
-        display: none;
-    }
-
-    .tab-content.active {
-        display: block;
-    }
-
-    .settings-section {
-        margin-bottom: 50px;
-    }
-
-    .section-h {
-        font-size: 1.4rem;
-        font-weight: 700;
-        margin-bottom: 30px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        padding-bottom: 15px;
-    }
-
-    /* Cover Box */
-    .fluid-cover-box {
-        height: 160px;
-        border-radius: 24px;
-        background: #1a1a1a;
-        position: relative;
-        overflow: hidden;
-        background-size: cover;
-        background-position: center;
-        margin-bottom: 30px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .cover-overlay {
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.4);
-    }
-
-    .change-btn {
-        position: relative;
-        z-index: 2;
-        background: rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: #fff;
-        padding: 10px 20px;
-        border-radius: 50px;
-        cursor: pointer;
-        font-weight: 600;
-    }
-
-    /* Avatar Edit */
-    .fluid-avatar-edit {
-        display: flex;
-        align-items: center;
-        gap: 25px;
-        margin-bottom: 40px;
-    }
-
-    .avatar-preview-box {
-        width: 100px;
-        height: 100px;
-        border-radius: 50%;
-        background: #222;
-        position: relative;
-        border: 3px solid #0a0b10;
-        box-shadow: 0 0 0 2px var(--primary);
-    }
-
-    .avatar-preview-box img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        border-radius: 50%;
-    }
-
-    .avatar-letter {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 2.5rem;
-        font-weight: 800;
-    }
-
-    .avatar-edit-btn {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        background: #22c55e;
-        color: #fff;
-        border: none;
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        cursor: pointer;
-        font-weight: bold;
-        border: 3px solid #0a0b10;
-    }
-
-    .avatar-info h3 {
-        margin: 0 0 5px;
-        font-size: 1.2rem;
-    }
-
-    .avatar-info p {
-        margin: 0;
-        color: rgba(255, 255, 255, 0.3);
-        font-size: 0.85rem;
-    }
-
-    /* Inputs */
-    .fluid-input-group {
-        margin-bottom: 25px;
-    }
-
-    .fluid-input-group label {
-        display: block;
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 0.9rem;
-        margin-bottom: 10px;
-        font-weight: 600;
-    }
-
-    .fluid-input-group input,
-    .fluid-input-group textarea {
-        width: 100%;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        padding: 14px;
-        color: #fff;
-        font-family: inherit;
-        transition: 0.3s;
-        font-size: 1rem;
-    }
-
-    .fluid-input-group input:focus,
-    .fluid-input-group textarea:focus {
-        border-color: #22c55e;
-        background: rgba(255, 255, 255, 0.05);
-        outline: none;
-        box-shadow: 0 0 15px rgba(34, 197, 94, 0.1);
-    }
-
-    .input-hint {
-        font-size: 0.8rem;
-        color: rgba(255, 255, 255, 0.2);
-        margin-top: 8px;
-        display: block;
-    }
-
-    .input-with-action {
-        display: flex;
-        gap: 10px;
-    }
-
-    .search-btn {
-        background: #22c55e;
-        color: #fff;
-        border: none;
-        padding: 0 20px;
-        border-radius: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        font-size: 0.9rem;
-    }
-
-    .fluid-map {
-        height: 300px;
-        border-radius: 16px;
-        margin-bottom: 30px;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        background: #12141a;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .map-fallback {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 20px;
-        color: rgba(255, 255, 255, 0.7);
-        font-size: 0.9rem;
-        background: #12141a;
-        z-index: 500;
-        flex-direction: column;
-        gap: 8px;
-    }
-    .map-fallback a {
-        color: #60a5fa;
-        font-weight: 600;
-    }
-    .map-fallback small {
-        color: rgba(255, 255, 255, 0.4);
-    }
-
-    /* Overlay "Cargando mapa…" mientras llega la primera tesela */
-    .map-loading {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 0.9rem;
-        background: #12141a;
-        z-index: 500;
-        animation: mapPulse 1.4s ease-in-out infinite;
-    }
-    @keyframes mapPulse {
-        0%, 100% { opacity: 0.55; }
-        50% { opacity: 1; }
-    }
-
-    /* Estado del buscador de ubicación */
-    .search-status {
-        margin-top: 6px;
-        font-size: 0.82rem;
-        min-height: 1.1em;
-        color: rgba(255, 255, 255, 0.55);
-    }
-    .search-status.ok { color: #4ade80; }
-    .search-status.err { color: #f87171; }
-
-    /* Toggle Mapa / Satélite */
-    .map-style-toggle {
-        display: flex;
-        background: rgba(18, 20, 26, 0.92);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 8px;
-        overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-    }
-    .map-style-toggle button {
-        border: 0;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.65);
-        padding: 6px 11px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        cursor: pointer;
-        font-family: inherit;
-        transition: background 0.15s, color 0.15s;
-    }
-    .map-style-toggle button.active {
-        background: #2563eb;
-        color: #fff;
-    }
-    .map-style-toggle button:not(.active):hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-    }
-
-    /* Fondo oscuro del contenedor Leaflet (evita el recuadro blanco) */
-    .fluid-map .leaflet-container {
-        background: #12141a;
-        font-family: inherit;
-    }
-    .fluid-map .leaflet-control-attribution {
-        padding: 1px 5px;
-        font-size: 9px;
-        opacity: 0.72;
-        background: rgba(18, 20, 26, 0.65);
-    }
-
-    /* Footer */
-    .settings-footer {
-        position: sticky;
-        bottom: 20px;
-        background: rgba(10, 11, 16, 0.8);
-        backdrop-filter: blur(15px);
-        padding: 20px;
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        display: flex;
-        justify-content: flex-end;
-        z-index: 100;
-        margin-top: 40px;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-    }
-
-    .f-btn-save {
-        background: #fff;
-        color: #000;
-        border: none;
-        padding: 14px 40px;
-        border-radius: 12px;
-        font-weight: 800;
-        cursor: pointer;
-        font-size: 1rem;
-        transition: 0.3s;
-    }
-
-    .f-btn-save:hover {
-        background: #22c55e;
-        color: #fff;
-        transform: scale(1.05);
-    }
-
-    .plan-toggle-btn {
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 14px 22px;
-        border-radius: 14px;
-        font-weight: 800;
-        transition: 0.25s ease;
-    }
-
-    .plan-toggle-primary {
-        background: rgba(34, 197, 94, 0.14);
-        color: #dcfce7;
-        box-shadow: 0 12px 24px rgba(34, 197, 94, 0.12);
-    }
-
-    .plan-toggle-primary:hover {
-        background: rgba(34, 197, 94, 0.22);
-        color: #fff;
-        transform: translateY(-2px);
-    }
-
-    .plan-toggle-danger {
-        background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(59, 130, 246, 0.16));
-        color: #fff;
-        box-shadow: 0 12px 24px rgba(59, 130, 246, 0.12);
-    }
-
-    .plan-toggle-danger:hover {
-        background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(59, 130, 246, 0.24));
-        color: #fff;
-        transform: translateY(-2px);
-    }
-
-    .plan-modal {
-        position: fixed;
-        inset: 0;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-    }
-
-    .plan-modal.open {
-        display: flex;
-    }
-
-    .plan-modal-backdrop {
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.72);
-        backdrop-filter: blur(8px);
-    }
-
-    .plan-modal-card {
-        position: relative;
-        width: min(92vw, 460px);
-        background: #0f172a;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 24px;
-        padding: 24px;
-        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-        z-index: 1;
-    }
-
-    .plan-modal-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-    }
-
-    .plan-modal-icon {
-        width: 42px;
-        height: 42px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 14px;
-        background: rgba(239, 68, 68, 0.12);
-        color: #fecaca;
-        font-size: 1.2rem;
-    }
-
-    .plan-modal-close {
-        width: 36px;
-        height: 36px;
-        border-radius: 12px;
-        border: 1px solid rgba(255,255,255,0.08);
-        background: rgba(255,255,255,0.04);
-        color: #fff;
-        font-size: 1.4rem;
-        line-height: 1;
-        cursor: pointer;
-    }
-
-    .plan-modal-card h3 {
-        margin: 0 0 10px;
-        font-size: 1.3rem;
-        color: #fff;
-    }
-
-    .plan-modal-card p {
-        margin: 0;
-        color: rgba(255,255,255,0.72);
-        line-height: 1.5;
-    }
-
-    .plan-modal-actions .f-btn {
-        border: 1px solid rgba(255,255,255,0.08);
-        border-radius: 14px;
-        padding: 12px 18px;
-        font-weight: 800;
-    }
-
-    .plan-modal-actions .outline {
-        background: rgba(255,255,255,0.04);
-        color: #fff;
-    }
-
-    .plan-modal-actions .outline:hover {
-        background: rgba(255,255,255,0.08);
-    }
-
-    .plan-modal-actions {
-        display: flex;
-        gap: 12px;
-        justify-content: flex-end;
-        margin-top: 22px;
-        flex-wrap: wrap;
-    }
-
-    .plan-modal-confirm {
-        background: linear-gradient(135deg, #22c55e, #16a34a);
-        color: #fff;
-        border: none;
-    }
-
-    .plan-modal-confirm:hover {
-        background: linear-gradient(135deg, #16a34a, #15803d);
-        transform: translateY(-2px);
-    }
-
-    .payment-method-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .payment-method-row {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        width: 100%;
-        padding: 14px 16px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 14px;
-        cursor: pointer;
-        text-align: left;
-        transition: 0.2s;
-        font-family: inherit;
-    }
-
-    .payment-method-row:hover {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(255, 255, 255, 0.12);
-    }
-
-    .payment-method-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.1rem;
-        flex-shrink: 0;
-    }
-
-    .payment-method-info {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-    }
-
-    .payment-method-info strong {
-        color: #fff;
-        font-size: 0.9rem;
-    }
-
-    .payment-method-info span {
-        color: rgba(255, 255, 255, 0.4);
-        font-size: 0.78rem;
-        margin-top: 2px;
-    }
-
-    .payment-method-chevron {
-        color: rgba(255, 255, 255, 0.3);
-        font-size: 1.4rem;
-    }
-
-    /* Scanner Styles */
-    .verify-scanner-card {
-        background: rgba(255, 255, 255, 0.02);
-        border-radius: 24px;
-        padding: 40px;
-        border: 1px dashed rgba(255, 255, 255, 0.1);
-    }
-
-    .scanner-header {
-        text-align: center;
-        margin-bottom: 30px;
-    }
-
-    .scanner-header h3 {
-        font-size: 1.6rem;
-        margin-bottom: 10px;
-    }
-
-    .scanner-header p {
-        color: rgba(255, 255, 255, 0.4);
-        font-size: 0.95rem;
-    }
-
-    .camera-container {
-        width: 100%;
-        max-width: 400px;
-        aspect-ratio: 4/3;
-        background: #000;
-        margin: 0 auto 30px;
-        border-radius: 24px;
-        overflow: hidden;
-        position: relative;
-        border: 2px solid rgba(255, 255, 255, 0.1);
-    }
-
-    #webcam {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .face-guide {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 220px;
-        height: 280px;
-        border: 2px dashed #22c55e;
-        border-radius: 110px / 140px;
-        pointer-events: none;
-        opacity: 0.5;
-        box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.5);
-    }
-
-    .camera-status {
-        position: absolute;
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.7);
-        padding: 5px 15px;
-        border-radius: 50px;
-        font-size: 0.8rem;
-        color: #22c55e;
-        display: none;
-    }
-
-    .scanner-actions {
-        display: flex;
-        justify-content: center;
-        gap: 16px;
-        margin-top: 24px;
-    }
-
-    .scanner-btn-primary {
-        background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        padding: 16px 36px;
-        border-radius: 16px;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 1rem;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        position: relative;
-        overflow: hidden;
-    }
-
-    .scanner-btn-primary:hover {
-        transform: translateY(-3px) scale(1.02);
-        box-shadow: 0 14px 32px rgba(34, 197, 94, 0.5);
-        background: linear-gradient(135deg, #26d063 0%, #16a34a 100%);
-    }
-
-    .scanner-btn-primary:active {
-        transform: translateY(0) scale(0.98);
-    }
-
-    .scanner-btn-capture {
-        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        padding: 16px 36px;
-        border-radius: 16px;
-        font-family: 'Space Grotesk', sans-serif;
-        font-size: 1rem;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .scanner-btn-capture:hover {
-        transform: translateY(-3px) scale(1.02);
-        box-shadow: 0 14px 32px rgba(59, 130, 246, 0.5);
-    }
-
-    .btn-icon {
-        font-size: 1.2rem;
-    }
-
-    .verify-status-msg {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-        background: rgba(34, 197, 94, 0.1);
-        padding: 20px;
-        border-radius: 16px;
-        margin-bottom: 30px;
-        border: 1px solid rgba(34, 197, 94, 0.2);
-    }
-
-    .status-icon {
-        background: #22c55e;
-        color: #000;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 800;
-    }
-
-    .verify-status-msg h4 {
-        margin: 0 0 5px;
-        color: #22c55e;
-    }
-
-    .verify-status-msg p {
-        margin: 0;
-        font-size: 0.85rem;
-        color: rgba(255, 255, 255, 0.6);
-    }
-
-    @media (max-width: 900px) {
-        .settings-fluid-wrapper {
-            padding: 20px 10px;
-        }
-
-        .settings-container {
-            display: block;
-        }
-
-        /* Adiós grid problemático */
-
-    .settings-sidebar { position: static; margin-bottom: 30px; text-align: center; }
-    .settings-title { font-size: 1.6rem; margin-bottom: 20px; }
-
-        /* Tabs como botones de App */
-        .settings-nav {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            overflow: hidden;
-        }
-
-        .nav-btn {
-            justify-content: center;
-            padding: 12px;
-            font-size: 0.9rem;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        .nav-btn .badge-new {
-            display: none;
-        }
-
-        /* Quitamos ruido en movil */
-
-        .settings-main {
-            width: 100%;
-            max-width: 100%;
-            margin-top: 20px;
-        }
-
-        .settings-section {
-            padding: 0 5px;
-            margin-bottom: 40px;
-        }
-
-        .section-h {
-            font-size: 1.2rem;
-            text-align: center;
-            margin-bottom: 25px;
-        }
-
-        /* Cover y Avatar centrado */
-        .fluid-cover-box {
-            height: 140px;
-            border-radius: 16px;
-        }
-
-        .fluid-avatar-edit {
-            flex-direction: column;
-            text-align: center;
-            margin-top: -50px;
-        }
-
-        .avatar-preview-box {
-            width: 120px;
-            height: 120px;
-        }
-
-        /* Inputs a ancho completo */
-        .fluid-input-group label {
-            text-align: left;
-        }
-
-        .input-with-action {
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .search-btn {
-            width: 100%;
-            padding: 15px;
-        }
-
-        /* Botón flotante o al final pero BIEN grande */
-        .settings-footer {
-            position: static;
-            padding: 20px 0;
-            background: none;
-            border: none;
-            box-shadow: none;
-        }
-
-        .f-btn-save {
-            width: 100%;
-            height: 60px;
-            font-size: 1.1rem;
-            background: #22c55e;
-            color: #fff;
-        }
-
-        .fluid-map {
-            height: 280px;
-            border-radius: 12px;
-        }
-
-        .verify-scanner-card {
-            padding: 20px 10px;
-            border-style: solid;
-        }
-
-        .camera-container {
-            border-radius: 16px;
-            margin: 0 -10px 20px;
-            width: calc(100% + 20px);
-        }
-    }
-</style>
-
+<script src="{% static 'js/settings.js' %}" defer></script>
+
+{# ============================== ELIMINAR CUENTA (3 pasos) ============================== #}
+<div class="del-modal" data-del-modal data-step="1" {% if not delete_info.open %}hidden{% endif %} role="dialog" aria-modal="true" aria-labelledby="delTitle">
+  <form class="del-card" method="post" action="{% url 'account_delete' %}" data-del-form data-code-url="{% url 'account_delete_code' %}">
+    {% csrf_token %}
+    <button type="button" class="del-x" data-del-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+    <ol class="del-steps" aria-label="Pasos"><li data-n="1"><b>1</b> Confirmar</li><li data-n="2"><b>2</b> ¿Seguro?</li><li data-n="3"><b>3</b> Código</li></ol>
+
+    {# ---------- Paso 1: qué se pierde + contraseña + ELIMINAR ---------- #}
+    <div class="del-step" data-del-pane="1">
+      <span class="del-ic">😢</span>
+      <h3 id="delTitle">¿Eliminar tu cuenta de IGUALO?</h3>
+      <p class="del-sub">Esto <b>no se puede deshacer</b>. Vas a perder:</p>
+      <ul class="del-list">
+        <li><span>📦</span> {% if delete_info.listings %}Tus <b>{{ delete_info.listings }} anuncio{{ delete_info.listings|pluralize }}</b> y sus fotos{% else %}Tu perfil y tus fotos{% endif %}</li>
+        <li><span>❤️</span> Favoritos, alertas y avisos de precio</li>
+        <li><span>⭐</span> Tus opiniones y tu sello de verificado</li>
+        {% if credits_balance %}<li><span>✦</span> Tus <b>{{ credits_balance|fichas }}</b> (no se devuelven)</li>{% endif %}
+        {% if delete_info.is_pro %}<li class="is-warn"><span>⚠️</span> Tu plan PRO: cancelá antes la suscripción para que no te vuelvan a cobrar</li>{% endif %}
+      </ul>
+      <p class="del-note">Por ley conservamos por un tiempo los registros de pagos y una copia de los mensajes para requerimientos judiciales. <a href="{% url 'data_deletion' %}" target="_blank">Más info</a></p>
+      {% if delete_info.has_password %}
+      <label class="del-field"><span>Tu contraseña</span><input type="password" name="password" autocomplete="current-password" required></label>
+      {% endif %}
+      <label class="del-field"><span>Escribí <b>ELIMINAR</b> para confirmar</span><input type="text" name="confirm" autocomplete="off" autocapitalize="characters" data-del-confirm required></label>
+      <p class="del-err" data-del-err1 {% if not messages %}hidden{% endif %}>{% for m in messages %}{% if m.tags == 'error' %}{{ m }}{% endif %}{% endfor %}</p>
+      <div class="del-actions">
+        <button type="button" class="del-cancel" data-del-close>Mejor no</button>
+        <button type="button" class="del-go" data-del-go disabled>Continuar</button>
+      </div>
+    </div>
+
+    {# ---------- Paso 2: ¿Seguro, seguro? (3 s) ---------- #}
+    <div class="del-step" data-del-pane="2" hidden>
+      <span class="del-ic del-ic-warn">⚠️</span>
+      <h3>¿Seguro, seguro?</h3>
+      <p class="del-sub">Es tu <b>última oportunidad</b> de arrepentirte. Si seguís, vas a tener que copiar un <b>código de seguridad</b> para terminar.</p>
+      <p class="del-err" data-del-err2 hidden></p>
+      <div class="del-actions">
+        <button type="button" class="del-cancel" data-del-back="1">No, volver</button>
+        <button type="button" class="del-go del-go-final" data-del-send disabled>Continuar (<span data-del-count>3</span>)</button>
+      </div>
+    </div>
+
+    {# ---------- Paso 3: código en pantalla que cambia cada 30 s ---------- #}
+    <div class="del-step" data-del-pane="3" hidden>
+      <span class="del-ic del-ic-mail">🔐</span>
+      <h3>Código de seguridad</h3>
+      <p class="del-sub">Escribí este código <b>tal cual</b> para eliminar tu cuenta definitivamente.</p>
+      <div class="del-show" aria-live="polite">
+        <div class="del-digits" data-del-digits aria-label="Código"></div>
+        <div class="del-timer"><i data-del-bar></i></div>
+        <small data-del-left>Cambia en 30 s</small>
+      </div>
+      <label class="del-field del-code"><span>Escribilo acá</span>
+        <input type="text" name="code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••" data-del-code></label>
+      <p class="del-err" data-del-err3 hidden></p>
+      <div class="del-actions">
+        <button type="button" class="del-cancel" data-del-close>Cancelar</button>
+        <button type="submit" class="del-go del-go-final" data-del-final disabled>Eliminar mi cuenta</button>
+      </div>
+    </div>
+  </form>
+</div>
 <script>
-    const systemPaymentsEnabled = {{ system_payments_enabled|yesno:"true,false" }};
-
-    function activateTab(tabId) {
-        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        const tab = document.getElementById(`tab-${tabId}`);
-        if (!tab) return;
-        tab.classList.add('active');
-        if (tabId === 'general' && map) setTimeout(() => map.invalidateSize(), 100);
+(function () {
+  var m = document.querySelector("[data-del-modal]");
+  if (!m) return;
+  var form = m.querySelector("[data-del-form]");
+  var conf = m.querySelector("[data-del-confirm]"), pw = m.querySelector("input[name=password]"), code = m.querySelector("[data-del-code]");
+  var go = m.querySelector("[data-del-go]"), send = m.querySelector("[data-del-send]"), fin = m.querySelector("[data-del-final]");
+  var tick = null, rtick = null;
+  function $(sel) { return m.querySelector(sel); }
+  function err(n, msg) { var e = $("[data-del-err" + n + "]"); e.textContent = msg || ""; e.hidden = !msg; }
+  function step(n) {
+    m.setAttribute("data-step", n);
+    m.querySelectorAll("[data-del-pane]").forEach(function (p) { p.hidden = p.getAttribute("data-del-pane") !== String(n); });
+    clearInterval(tick);
+    if (n === 2) {
+      var s = 3; send.disabled = true; send.innerHTML = 'Continuar (<span>3</span>)'; err(2, "");
+      tick = setInterval(function () { s -= 1; if (s > 0) { send.querySelector("span").textContent = s; return; }
+        clearInterval(tick); send.disabled = false; send.textContent = "Sí, continuar"; }, 1000);
+      $("[data-del-back]").focus();
     }
-
-    function switchTab(tabId) {
-        activateTab(tabId);
-        if (typeof event !== 'undefined' && event.currentTarget) {
-            event.currentTarget.classList.add('active');
+    if (n !== 3) clearInterval(rtick);
+    if (n === 3) { code.value = ""; fin.disabled = true; err(3, ""); setTimeout(function () { code.focus(); }, 50); }
+  }
+  function open() { m.hidden = false; document.body.style.overflow = "hidden"; step(1); setTimeout(function () { (pw || conf).focus(); }, 50); }
+  function close() { m.hidden = true; document.body.style.overflow = ""; clearInterval(tick); clearInterval(rtick); step(1); }
+  function check() { go.disabled = conf.value.trim().toUpperCase() !== "ELIMINAR" || (pw && !pw.value); }
+  /* Muestra el código y lo cambia solo cuando se acaba el tiempo */
+  function showCode(c, life) {
+    var box = $("[data-del-digits]"); box.innerHTML = "";
+    c.split("").forEach(function (ch, k) { var sp = document.createElement("span"); sp.textContent = ch; sp.style.animationDelay = (k * 50) + "ms"; box.appendChild(sp); });
+    var left = life, bar = $("[data-del-bar]"), lbl = $("[data-del-left]");
+    bar.style.transition = "none"; bar.style.width = "100%"; void bar.offsetWidth;
+    bar.style.transition = "width " + life + "s linear"; bar.style.width = "0%";
+    lbl.textContent = "Cambia en " + left + " s"; m.classList.remove("is-late");
+    clearInterval(rtick);
+    rtick = setInterval(function () {
+      left -= 1;
+      lbl.textContent = left > 0 ? "Cambia en " + left + " s" : "Cambiando…";
+      m.classList.toggle("is-late", left <= 5);
+      if (left <= 0) { clearInterval(rtick); requestCode(null, null, 3); }
+    }, 1000);
+  }
+  function requestCode(btn, onOk, errN) {
+    var label = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "Un momento…"; }
+    var fd = new FormData(); fd.append("csrfmiddlewaretoken", form.querySelector("[name=csrfmiddlewaretoken]").value);
+    fd.append("confirm", conf.value); if (pw) fd.append("password", pw.value);
+    fetch(form.getAttribute("data-code-url"), { method: "POST", body: fd, credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) {
+          if (btn) { btn.textContent = label; btn.disabled = false; }
+          if (/contraseña|ELIMINAR/.test(d.message || "")) { step(1); err(1, d.message); } else err(errN, d.message);
+          return;
         }
-    }
+        showCode(d.code, d.expires_in || 30);
+        if (onOk) onOk();
+      })
+      .catch(function () { if (btn) { btn.textContent = label; btn.disabled = false; } err(errN, "Sin conexión. Probá de nuevo."); });
+  }
 
-    function openUpgradeModal() {
-        document.getElementById('planUpgradeModal').classList.add('open');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeUpgradeModal() {
-        document.getElementById('planUpgradeModal').classList.remove('open');
-        document.body.style.overflow = '';
-    }
-
-    function openPlanModal() {
-        const modal = document.getElementById('planChangeModal');
-        if (modal) {
-            modal.classList.add('open');
-            modal.setAttribute('aria-hidden', 'false');
-        }
-    }
-
-    function closePlanModal() {
-        const modal = document.getElementById('planChangeModal');
-        if (modal) {
-            modal.classList.remove('open');
-            modal.setAttribute('aria-hidden', 'true');
-        }
-    }
-
-    function submitPlanChange() {
-        const form = document.getElementById('profileForm');
-        const field = document.getElementById('toggle-plan-field');
-        if (field) field.value = '1';
-        form.submit();
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        if (window.location.hash === '#tab-verify') {
-            activateTab('verify');
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            const verifyBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.textContent.includes('Verificación'));
-            if (verifyBtn) verifyBtn.classList.add('active');
-        } else if (systemPaymentsEnabled && window.location.hash === '#tab-plan') {
-            activateTab('plan');
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            const planBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.textContent.includes('Mi plan'));
-            if (planBtn) planBtn.classList.add('active');
-        }
-    });
-
-    // Inicialización del Mapa (Leaflet local + teselas con respaldo)
-    let map = null;
-    let marker = null;
-    let initialLat = parseFloat("{{ profile.latitude|default:'12.115' }}");
-    let initialLng = parseFloat("{{ profile.longitude|default:'-86.236' }}");
-    const mapEl = document.getElementById('profileMap');
-
-    function updateInputs(lat, lng) {
-        document.getElementById('latInput').value = lat.toFixed(6);
-        document.getElementById('lngInput').value = lng.toFixed(6);
-    }
-
-    function mapNotice(msg) {
-        if (!mapEl) return;
-        const div = document.createElement('div');
-        div.className = 'map-fallback';
-        div.textContent = msg;
-        mapEl.appendChild(div);
-    }
-
-    if (typeof L === 'undefined') {
-        mapNotice('No se pudo cargar el mapa. Recarga la página.');
-    } else {
-        map = L.map('profileMap', {
-            maxZoom: 18,
-            minZoom: 7,
-            attributionControl: true
-        }).setView([initialLat, initialLng], 13);
-        map.attributionControl.setPrefix(false);
-
-        // Satélite: foto real Esri + capa de etiquetas (calles/lugares) encima.
-        const satelliteBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; Esri, Earthstar Geographics', maxZoom: 18
-        });
-        const satelliteLabels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; Esri', maxZoom: 18
-        });
-
-        let generation = 0;
-        let tileLoaded = false;
-        let errorsOnCurrent = 0;
-        let watchdog = null;
-
-        function clearMapOverlays() {
-            mapEl.querySelectorAll('.map-loading, .map-fallback').forEach(el => el.remove());
-        }
-
-        function showMapError() {
-            clearMapOverlays();
-            if (mapEl.querySelector('.map-fallback')) return;
-            const div = document.createElement('div');
-            div.className = 'map-fallback';
-            div.innerHTML = 'No se pudieron cargar las teselas del mapa.<br>' +
-                '<a href="https://www.openstreetmap.org/#map=13/' + initialLat + '/' + initialLng + '" target="_blank" rel="noopener">Abrir esta ubicación en OpenStreetMap ↗</a>' +
-                '<small>Si usas adblock o una red bloqueada, desactívalo para ver el mapa.</small>';
-            mapEl.appendChild(div);
-        }
-
-        function startChain(layers, gen) {
-            function tryAt(i) {
-                const layer = layers[i];
-                layer.on('tileload', function () {
-                    if (gen !== generation || tileLoaded) return;
-                    tileLoaded = true;
-                    if (watchdog) clearTimeout(watchdog);
-                    clearMapOverlays();
-                });
-                layer.on('tileerror', function () {
-                    if (gen !== generation || tileLoaded) return;
-                    errorsOnCurrent += 1;
-                    if (errorsOnCurrent >= 3 && i < layers.length - 1) {
-                        map.removeLayer(layer);
-                        errorsOnCurrent = 0;
-                        tryAt(i + 1);
-                    }
-                });
-                layer.addTo(map);
-            }
-            tryAt(0);
-        }
-
-        function activateSatellite() {
-            generation += 1;
-            const gen = generation;
-            tileLoaded = false;
-            errorsOnCurrent = 0;
-            if (watchdog) clearTimeout(watchdog);
-
-            // Quitar todas las capas de teselas anteriores
-            const toRemove = [];
-            map.eachLayer(l => { if (l instanceof L.TileLayer) toRemove.push(l); });
-            toRemove.forEach(l => map.removeLayer(l));
-
-            clearMapOverlays();
-            const loadingEl = document.createElement('div');
-            loadingEl.className = 'map-loading';
-            loadingEl.textContent = 'Cargando satélite…';
-            mapEl.appendChild(loadingEl);
-
-            startChain([satelliteBase], gen);
-            satelliteLabels.addTo(map); // encima de la foto
-
-            // Si en 8s no llega ninguna tesela → overlay de error (cubre todo el mapa)
-            watchdog = setTimeout(function () {
-                if (gen === generation && !tileLoaded) showMapError();
-            }, 8000);
-
-        }
-
-        activateSatellite();
-
-        marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
-        marker.on('dragend', () => updateInputs(marker.getLatLng().lat, marker.getLatLng().lng));
-        map.on('click', e => { marker.setLatLng(e.latlng); updateInputs(e.latlng.lat, e.latlng.lng); });
-
-        // Leaflet necesita saber su tamaño real cuando el layout ya está dibujado
-        window.addEventListener('load', () => setTimeout(() => map && map.invalidateSize(), 200));
-        setTimeout(() => map && map.invalidateSize(), 400);
-        map.whenReady(() => setTimeout(() => map && map.invalidateSize(), 100));
-    }
-
-    async function searchLocation() {
-        const input = document.getElementById('locationInput');
-        const status = document.getElementById('searchStatus');
-        const btn = document.querySelector('.search-btn');
-        const query = input.value.trim();
-        if (!query) return;
-        if (!map || !marker) {
-            status.textContent = 'El mapa no está disponible en este momento.';
-            status.className = 'search-status err';
-            return;
-        }
-        const fullQuery = query.toLowerCase().includes('nicaragua') ? query : query + ", Nicaragua";
-        status.textContent = 'Buscando…';
-        status.className = 'search-status';
-        btn.disabled = true;
-        try {
-            const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(fullQuery)}&countrycodes=ni&limit=10`);
-            const d = await r.json();
-            if (d && d.length > 0) {
-                // Nominatim suele devolver primero el departamento o municipio.
-                // Para una ciudad, priorizamos city/town/village y no el límite administrativo.
-                const cityTypes = ['city', 'town', 'village', 'hamlet'];
-                const result = d
-                    .map((item, index) => {
-                        const address = item.address || {};
-                        const isCity = cityTypes.includes(item.addresstype) ||
-                            cityTypes.some(type => address[type]);
-                        return { item, score: (isCity ? 100 : 0) + (item.importance || 0) - index * 0.001 };
-                    })
-                    .sort((a, b) => b.score - a.score)[0].item;
-                const lat = parseFloat(result.lat); const lon = parseFloat(result.lon);
-                map.flyTo([lat, lon], 16, { duration: 1.2 });
-                marker.setLatLng([lat, lon]);
-                updateInputs(lat, lon);
-                input.value = result.display_name.split(',')[0] + ', ' + ((result.address && result.address.country) || 'Nicaragua');
-                status.textContent = 'Encontrado: ' + result.display_name;
-                status.className = 'search-status ok';
-            } else {
-                status.textContent = 'No encontramos «' + query + '» en Nicaragua. Prueba con otro nombre.';
-                status.className = 'search-status err';
-            }
-        } catch (e) {
-            console.error(e);
-            status.textContent = 'No se pudo contactar con el buscador. Revisa tu conexión o desactiva el bloqueador.';
-            status.className = 'search-status err';
-        } finally {
-            btn.disabled = false;
-        }
-    }
-
-    // Image Previews
-    const coverInput = document.getElementById('coverInput');
-    coverInput.addEventListener('change', function () {
-        if (this.files && this.files[0]) {
-            const rd = new FileReader();
-            rd.onload = e => document.querySelector('.fluid-cover-box').style.backgroundImage = `url(${e.target.result})`;
-            rd.readAsDataURL(this.files[0]);
-        }
-    });
-
-    const avatarInput = document.getElementById('avatarInput');
-    avatarInput.addEventListener('change', function () {
-        if (this.files && this.files[0]) {
-            const rd = new FileReader();
-            rd.onload = e => {
-                const img = document.getElementById('avatarPreviewImg');
-                if (img) img.src = e.target.result;
-                else location.reload(); // Recargar si es la primera vez que se sube (para crear el img tag)
-            };
-            rd.readAsDataURL(this.files[0]);
-        }
-    });
-
-    // Scanner Logic
-    let stream = null;
-    const webcamVideo = document.getElementById('webcam');
-    const webcamCanvas = document.getElementById('canvas');
-    const webcamStatus = document.getElementById('cameraStatus');
-
-    async function initCamera() {
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-            webcamVideo.srcObject = stream;
-            document.getElementById('startCamBtn').style.display = 'none';
-            document.getElementById('captureBtn').style.display = 'inline-block';
-            webcamStatus.style.display = 'block';
-            webcamStatus.innerText = "Cámara activa • Posiciona tu rostro";
-        } catch (err) {
-            console.error("Error cam:", err);
-            alert("No se pudo acceder a la cámara. Asegúrate de dar permisos.");
-        }
-    }
-
-    async function takeSnapshot() {
-        const context = webcamCanvas.getContext('2d');
-        webcamCanvas.width = webcamVideo.videoWidth;
-        webcamCanvas.height = webcamVideo.videoHeight;
-        context.drawImage(webcamVideo, 0, 0, webcamCanvas.width, webcamCanvas.height);
-
-        const imageData = webcamCanvas.toDataURL('image/jpeg');
-
-        if (stream) { stream.getTracks().forEach(track => track.stop()); }
-
-        const fd = new FormData();
-        fd.append('image', imageData);
-        fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
-
-        webcamStatus.innerText = "Enviando escaneo...";
-        webcamStatus.style.color = "#fbbf24";
-
-        try {
-            const r = await fetch('{% url "verify_profile" %}', {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const d = await r.json();
-            if (d.status === 'success') {
-                alert(d.message);
-                location.reload();
-            }
-        } catch (e) { console.error(e); alert("Error al enviar el escaneo."); }
-    }
+  document.querySelectorAll("[data-del-open]").forEach(function (b) { b.addEventListener("click", open); });
+  m.querySelectorAll("[data-del-close]").forEach(function (b) { b.addEventListener("click", close); });
+  m.addEventListener("click", function (e) { if (e.target === m) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !m.hidden) close(); });
+  conf.addEventListener("input", check); if (pw) pw.addEventListener("input", check);
+  go.addEventListener("click", function () { if (!go.disabled) { err(1, ""); step(2); } });
+  m.querySelector("[data-del-back]").addEventListener("click", function () { step(1); });
+  send.addEventListener("click", function () { if (!send.disabled) requestCode(send, function () { step(3); }, 2); });
+  code.addEventListener("paste", function (e) { e.preventDefault(); err(3, "Escribilo a mano, no se puede pegar."); });
+  code.addEventListener("input", function () { code.value = code.value.replace(/\D/g, "").slice(0, 6); fin.disabled = code.value.length !== 6; err(3, ""); });
+  form.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var st = m.getAttribute("data-step");
+    if (st !== "3" || fin.disabled) { e.preventDefault(); if (st === "1" && !go.disabled) { err(1, ""); step(2); } }
+  });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (m.getAttribute("data-step") !== "3" || fin.disabled) return;
+    fin.disabled = true; fin.textContent = "Eliminando…";
+    fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) { location.href = d.redirect || "/"; return; }
+        fin.textContent = "Eliminar mi cuenta"; fin.disabled = code.value.length !== 6;
+        if (/contraseña|ELIMINAR/.test(d.message || "")) { step(1); err(1, d.message); return; }
+        err(3, d.message); code.value = ""; fin.disabled = true; code.focus();
+        if (/cambió|venció|Demasiados/.test(d.message || "")) requestCode(null, null, 3);
+      })
+      .catch(function () { fin.textContent = "Eliminar mi cuenta"; fin.disabled = false; err(3, "Sin conexión. Probá de nuevo."); });
+  });
+  if (!m.hidden) { document.body.style.overflow = "hidden"; check(); }
+})();
 </script>
 {% endblock %}

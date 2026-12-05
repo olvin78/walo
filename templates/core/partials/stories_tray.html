@@ -1,0 +1,29 @@
+{% load home_tags %}{# Barra de historias (estilo Instagram). Requiere stories_data. #}
+<section class="st-tray" aria-label="Historias">
+  <div class="st-tray-scroll">
+    {# Tu historia #}
+    {% with me=user %}
+    <div class="st-item st-item--me">
+      <button type="button" class="st-ring {% for g in stories_data %}{% if g.is_me %}has-stories{% endif %}{% endfor %}"
+              data-st-open-me aria-label="Tu historia">
+        <span class="st-avatar">
+          {% if me.profile.has_avatar_file %}<img src="{{ me.profile.avatar.url }}" alt="">{% else %}{{ me|display_name|first|upper }}{% endif %}
+        </span>
+      </button>
+      <button type="button" class="st-add" data-st-create aria-label="Crear historia"><i data-lucide="plus"></i></button>
+      <span class="st-name">Tu historia</span>
+    </div>
+    {% endwith %}
+
+    {% for g in stories_data %}{% if not g.is_me %}
+    <button type="button" class="st-item" data-st-user="{{ g.user_id }}" data-st-ids="{% for s in g.stories %}{{ s.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
+      <span class="st-ring has-stories">
+        <span class="st-avatar">
+          {% if g.avatar %}<img src="{{ g.avatar }}" alt="" loading="lazy">{% else %}{{ g.name|first|upper }}{% endif %}
+        </span>
+      </span>
+      <span class="st-name">{{ g.name }}</span>
+    </button>
+    {% endif %}{% endfor %}
+  </div>
+</section>

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load static home_tags %}
+{% block title %}Pedido {{ code }} | Igualo{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}page-home page-credits{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/credits.css' %}">
+{% endblock %}
+{% block flash_messages %}{% endblock %}
+{% block content %}
+<div class="hx fc">
+  <div class="hx-wrap fc-order">
+    <a class="fc-backlink" href="{% url 'credits' %}"><i data-lucide="arrow-left"></i> Mis fichas</a>
+    {% for m in messages %}
+    <div class="fc-flash{% if m.tags == 'error' %} is-error{% endif %}"><i data-lucide="{% if m.tags == 'error' %}alert-circle{% else %}check-circle-2{% endif %}"></i><span>{{ m }}</span></div>
+    {% endfor %}
+
+    <div class="fc-card fc-order-card">
+      {% if purchase.status == 'paid' %}
+        <span class="fc-order-ic is-ok"><i data-lucide="check"></i></span>
+        <h1>¡Pago confirmado!</h1>
+        <p>Sumamos <b>{{ purchase.credits }} fichas</b> a tu cuenta. ¡Gracias!</p>
+        <a class="hx-btn hx-btn-primary" href="{% url 'my_listings' %}"><i data-lucide="zap"></i> Impulsar un anuncio</a>
+      {% elif in_review %}
+        <span class="fc-order-ic is-review"><i data-lucide="hourglass"></i></span>
+        <p class="fc-eyebrow">Pedido {{ code }}</p>
+        <h1>Estamos revisando tu pago</h1>
+        <p class="fc-lead">Recibimos tu comprobante el {{ purchase.proof_at|date:"j \d\e F \a \l\a\s H:i" }}. Cuando lo confirmemos, tus <b>{{ purchase.credits }} fichas</b> aparecen solas en tu cuenta.</p>
+        <p class="fc-note fc-note-c"><i data-lucide="clock"></i> Normalmente lo confirmamos el mismo día.</p>
+        {% if contact_url %}<a class="hx-btn hx-btn-ghost fc-contact" href="{{ contact_url }}" {% if contact_kind == 'whatsapp' %}target="_blank" rel="noopener"{% endif %}><i data-lucide="message-circle"></i> Escribir al equipo de IGUALO</a>{% endif %}
+      {% else %}
+        <span class="fc-order-ic"><i data-lucide="landmark"></i></span>
+        <p class="fc-eyebrow">Pago por transferencia</p>
+        <h1>Tu pedido <span class="fc-code">{{ code }}</span></h1>
+        <div class="fc-order-sum">
+          <div><span>Recibís</span><b>{{ purchase.credits }} ✦</b><small>fichas</small></div>
+          <div><span>Total</span><b>US$ {{ purchase.amount|stringformat:'.2f' }}</b><small>≈ C$ {{ nio|intcomma_safe }}</small></div>
+        </div>
+
+        <ol class="fc-steps2">
+          <li>
+            <span class="fc-step-n">1</span>
+            <div class="fc-step-body">
+              <b>Transferí a una de estas cuentas</b>
+              {% if accounts %}
+              <div class="fc-accounts">
+                {% for a in accounts %}
+                <div class="fc-acc">
+                  <div class="fc-acc-top"><b>{{ a.name }}</b><span class="fc-acc-cur">{{ a.get_currency_display }}</span></div>
+                  <dl>
+                    <div><dt>Titular</dt><dd>{{ a.holder }}</dd></div>
+                    <div><dt>{% if a.kind == 'bank' %}Cuenta{% if a.account_type %} ({{ a.account_type|lower }}){% endif %}{% else %}Número{% endif %}</dt>
+                      <dd><span class="fc-mono">{{ a.number }}</span> <button type="button" class="fc-copy" data-copy="{{ a.number }}" aria-label="Copiar número"><i data-lucide="copy"></i></button></dd></div>
+                    <div><dt>Monto exacto</dt><dd><b class="fc-acc-amt">{{ a.amount_txt }}</b></dd></div>
+                  </dl>
+                  {% if a.notes %}<p class="fc-acc-note">{{ a.notes }}</p>{% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              {% else %}
+              <p class="fc-note">Todavía no publicamos las cuentas. Escribinos y te las pasamos.</p>
+              {% endif %}
+            </div>
+          </li>
+          <li>
+            <span class="fc-step-n">2</span>
+            <div class="fc-step-body">
+              <b>En el concepto o la descripción escribí <span class="fc-code fc-code-sm">{{ code }}</span></b>
+              <p>Así sabemos que es tu pago. <button type="button" class="fc-copy fc-copy-txt" data-copy="{{ code }}"><i data-lucide="copy"></i> Copiar código</button></p>
+            </div>
+          </li>
+          <li>
+            <span class="fc-step-n">3</span>
+            <div class="fc-step-body">
+              <b>Subí el comprobante</b>
+              <form method="post" enctype="multipart/form-data" class="fc-proof" data-fc-proof>
+                {% csrf_token %}
+                <label class="fc-drop" data-fc-drop>
+                  <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" required data-fc-file>
+                  <i data-lucide="upload-cloud"></i>
+                  <span data-fc-filename><b>Tocá para elegir</b> la captura o el PDF del comprobante</span>
+                  <small>JPG, PNG o PDF · hasta 8 MB</small>
+                </label>
+                <input type="text" name="note" maxlength="200" class="fc-input" placeholder="Opcional: banco y número de referencia">
+                <button type="submit" class="hx-btn hx-btn-primary fc-contact"><i data-lucide="send"></i> Enviar comprobante</button>
+              </form>
+            </div>
+          </li>
+        </ol>
+        {% if contact_url %}<p class="fc-help-line">¿Dudas? <a href="{{ contact_url }}" {% if contact_kind == 'whatsapp' %}target="_blank" rel="noopener"{% endif %}>Escribile al equipo de IGUALO</a></p>{% endif %}
+        <p class="fc-secure"><i data-lucide="shield-check"></i> Nunca te vamos a pedir contraseñas, PIN ni códigos de tu banco.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="fc-toast" data-fc-toast role="status" aria-live="polite"></div>
+</div>
+<script>
+(function () {
+  var toast = document.querySelector("[data-fc-toast]"), t;
+  function show(m) { toast.textContent = m; toast.classList.add("is-on"); clearTimeout(t); t = setTimeout(function () { toast.classList.remove("is-on"); }, 2200); }
+  document.querySelectorAll("[data-copy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = b.getAttribute("data-copy");
+      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { show("Copiado: " + v); }, function () { window.prompt("Copiá:", v); });
+    });
+  });
+  var file = document.querySelector("[data-fc-file]"), name = document.querySelector("[data-fc-filename]");
+  if (file) file.addEventListener("change", function () {
+    var f = file.files[0]; if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { show("El archivo pesa más de 8 MB"); file.value = ""; return; }
+    name.innerHTML = "<b>✓ " + f.name.replace(/[<>&"]/g, "") + "</b>";
+    file.closest("[data-fc-drop]").classList.add("is-ready");
+  });
+  var form = document.querySelector("[data-fc-proof]");
+  if (form) form.addEventListener("submit", function () { var b = form.querySelector("button[type=submit]"); setTimeout(function () { b.disabled = true; b.lastChild.textContent = " Enviando…"; }, 0); });
+})();
+</script>
+{% endblock %}

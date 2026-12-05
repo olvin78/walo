@@ -1,0 +1,28 @@
+{% load home_tags %}{# Ventana para impulsar un anuncio con fichas. Se abre con [data-boost-open data-url data-title] #}
+<div class="bo-modal" id="boModal" hidden data-buy-url="{% url 'credits' %}">
+  <div class="bo-card" role="dialog" aria-modal="true" aria-labelledby="boTitle">
+    <button type="button" class="bo-x" data-bo-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+    <div class="bo-head">
+      <span class="bo-coin">✦</span>
+      <div>
+        <h2 id="boTitle">Impulsar anuncio</h2>
+        <p data-bo-name></p>
+      </div>
+    </div>
+    {% if first_boost_free %}<div class="bo-gift"><span>🎁</span><div><b>Tu primer destacado es gratis</b><small>Usá tus fichas de regalo: «Destacado 3 días» ya está elegido.</small></div></div>{% endif %}
+    <p class="bo-balance">Tenés <b data-bo-balance>{{ credits_balance }}</b> <span data-bo-unit>{% if credits_balance|stringformat:"s" == "1" %}ficha{% else %}fichas{% endif %}</span> · <a href="{% url 'credits' %}" data-bo-buy>Comprar más</a></p>
+    <div class="bo-options" role="radiogroup" aria-label="Elegí un impulso">
+      {% for b in boost_options %}
+      <label class="bo-opt{% if b.best %} is-best{% endif %}">
+        <input type="radio" name="bo-option" value="{{ b.code }}" data-cost="{{ b.cost }}" {% if b.best %}checked{% endif %}>
+        <span class="bo-ic">{{ b.icon }}</span>
+        <span class="bo-txt"><b>{{ b.title }}{% if b.best %} <em>Recomendado</em>{% endif %}</b><small>{{ b.desc }}</small></span>
+        <span class="bo-cost">{{ b.cost }} ✦</span>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="bo-msg" data-bo-msg></p>
+    <button type="button" class="bo-go" data-bo-go>Usar <span data-bo-cost>5</span> fichas</button>
+    <a class="bo-go bo-buy" data-bo-need hidden href="{% url 'credits' %}">Te faltan <span data-bo-missing></span> · Comprar fichas</a>
+  </div>
+</div>

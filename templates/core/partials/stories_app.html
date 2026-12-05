@@ -1,0 +1,155 @@
+{% load static %}{# Editor + visor de historias. Requiere stories_data y story_music. #}
+{{ stories_data|json_script:"st-data" }}
+{{ story_music|json_script:"st-music" }}
+<script>window.ST_CONFIG = { uploadUrl: "{% url 'upload_story' %}", deleteUrl: "/historias/eliminar/", csrf: "{{ csrf_token }}", me: {{ user.id }}, siteUrl: "{{ site_url|escapejs }}" };</script>
+
+{# =============================== EDITOR =============================== #}
+<div class="st-editor" id="stEditor" role="dialog" aria-modal="true" aria-label="Crear historia" hidden>
+  <input type="file" id="stFile" accept="image/*" hidden>
+
+  {# Pantalla inicial: foto o texto #}
+  <div class="st-start" data-st-start>
+    <button type="button" class="st-icon-btn st-close" data-st-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+    <div class="st-start-inner">
+      <h2>Crear historia</h2>
+      <p>Mostrá lo que vendés o compartí algo con tu comunidad. Dura 24 horas.</p>
+      <div class="st-start-opts">
+        <button type="button" class="st-start-opt" data-st-pick>
+          <span class="st-start-ic st-start-ic--photo"><i data-lucide="image"></i></span>
+          <b>Subir foto</b><small>Desde tu galería o cámara</small>
+        </button>
+        <button type="button" class="st-start-opt" data-st-textmode>
+          <span class="st-start-ic st-start-ic--text">Aa</span>
+          <b>Solo texto</b><small>Sobre un fondo de color</small>
+        </button>
+      </div>
+      <p class="st-drop-hint">o arrastrá una imagen aquí</p>
+    </div>
+  </div>
+
+  {# Lienzo #}
+  <div class="st-studio" data-st-studio hidden>
+    <div class="st-stage-wrap">
+      <div class="st-stage" id="stStage">
+        <canvas id="stBg"></canvas>
+        <div class="st-layers" id="stLayers"></div>
+        <div class="st-guide st-guide--v" hidden></div>
+        <div class="st-guide st-guide--h" hidden></div>
+        <div class="st-trash" id="stTrash" hidden><i data-lucide="trash-2"></i></div>
+
+        <div class="st-top">
+          <button type="button" class="st-icon-btn" data-st-close aria-label="Descartar"><i data-lucide="x"></i></button>
+          <div class="st-tools">
+            <button type="button" class="st-tool" data-st-tool="text" aria-label="Texto"><span class="st-aa">Aa</span></button>
+            <button type="button" class="st-tool" data-st-tool="stickers" aria-label="Stickers"><i data-lucide="sticker"></i></button>
+            <button type="button" class="st-tool" data-st-tool="music" aria-label="Música"><i data-lucide="music"></i></button>
+            <button type="button" class="st-tool" data-st-tool="filters" aria-label="Filtros" data-st-photo-only><i data-lucide="sparkles"></i></button>
+            <button type="button" class="st-tool" data-st-tool="bg" aria-label="Fondo" data-st-text-only><i data-lucide="palette"></i></button>
+          </div>
+        </div>
+        <div class="st-music-chip" id="stMusicChip" hidden>
+          <i data-lucide="music-2"></i><span></span>
+          <button type="button" data-st-music-remove aria-label="Quitar música"><i data-lucide="x"></i></button>
+        </div>
+        <p class="st-hint" id="stHint">Arrastrá para mover · pellizcá para ampliar</p>
+      </div>
+    </div>
+
+    <div class="st-bottom">
+      <button type="button" class="st-chip-btn" data-st-pick><i data-lucide="image"></i> Cambiar foto</button>
+      <button type="button" class="st-share" id="stShare"><span>Compartir historia</span> <i data-lucide="send"></i></button>
+    </div>
+  </div>
+
+  {# Editor de texto #}
+  <div class="st-texter" id="stTexter" hidden>
+    <div class="st-texter-top">
+      <button type="button" class="st-pill" data-st-align aria-label="Alineación"><i data-lucide="align-center"></i></button>
+      <button type="button" class="st-pill" data-st-textbg aria-label="Fondo del texto"><span class="st-a-box">A</span></button>
+      <button type="button" class="st-done" data-st-text-done>Listo</button>
+    </div>
+    <div class="st-texter-body">
+      <input type="range" class="st-size" min="40" max="150" value="72" aria-label="Tamaño" data-st-size>
+      <div class="st-texter-field"><textarea rows="1" maxlength="220" placeholder="Escribí algo…" data-st-textarea></textarea></div>
+    </div>
+    <div class="st-texter-foot">
+      <div class="st-fonts" data-st-fonts></div>
+      <div class="st-colors" data-st-colors></div>
+    </div>
+  </div>
+
+  {# Hojas inferiores #}
+  <div class="st-sheet" id="stSheetStickers" hidden>
+    <div class="st-sheet-card">
+      <div class="st-sheet-head"><b>Stickers</b><button type="button" class="st-icon-btn" data-st-sheet-close aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+      <p class="st-sheet-label">Para vender</p>
+      <div class="st-tags" data-st-tags></div>
+      <p class="st-sheet-label">Emojis</p>
+      <div class="st-emojis" data-st-emojis></div>
+    </div>
+  </div>
+
+  <div class="st-sheet" id="stSheetMusic" hidden>
+    <div class="st-sheet-card st-sheet-card--tall">
+      <div class="st-sheet-head"><b>Música</b><button type="button" class="st-icon-btn" data-st-sheet-close aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+      <label class="st-search"><i data-lucide="search"></i><input type="search" placeholder="Buscar canción, artista o estilo" data-st-music-q autocomplete="off"></label>
+      <div class="st-moods" data-st-moods></div>
+      <div class="st-tracks" data-st-tracks></div>
+      <div class="st-trim" data-st-trim hidden>
+        <div class="st-trim-head"><span>Elegí el fragmento</span><b data-st-trim-time>0:00</b></div>
+        <div class="st-trim-bar"><div class="st-wave" data-st-wave></div><input type="range" min="0" max="35" step="0.5" value="0" data-st-trim-range aria-label="Inicio del fragmento"></div>
+        <button type="button" class="st-done st-done--block" data-st-music-done>Usar esta canción</button>
+      </div>
+      <p class="st-credits">Música con licencia Creative Commons de artistas independientes (Jamendo).</p>
+    </div>
+  </div>
+
+  <div class="st-sheet" id="stSheetFilters" hidden>
+    <div class="st-sheet-card">
+      <div class="st-sheet-head"><b>Filtros</b><button type="button" class="st-icon-btn" data-st-sheet-close aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+      <div class="st-filters" data-st-filters></div>
+    </div>
+  </div>
+
+  <div class="st-sheet" id="stSheetBg" hidden>
+    <div class="st-sheet-card">
+      <div class="st-sheet-head"><b>Fondo</b><button type="button" class="st-icon-btn" data-st-sheet-close aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+      <div class="st-gradients" data-st-gradients></div>
+    </div>
+  </div>
+
+  <div class="st-publishing" id="stPublishing" hidden><span class="st-spinner"></span><b>Publicando tu historia…</b></div>
+  <audio id="stPreviewAudio" preload="none"></audio>
+</div>
+
+{# =============================== VISOR =============================== #}
+<div class="st-viewer" id="stViewer" role="dialog" aria-modal="true" aria-label="Historias" hidden>
+  <div class="st-v-backdrop" id="stVBackdrop"></div>
+  <button type="button" class="st-v-nav st-v-nav--prev" data-st-v-prevuser aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+  <div class="st-v-card" id="stVCard">
+    <img class="st-v-img" id="stVImg" alt="">
+    <div class="st-v-shade"></div>
+    <div class="st-v-bars" id="stVBars"></div>
+    <header class="st-v-head">
+      <a class="st-v-user" id="stVUser">
+        <span class="st-avatar st-avatar--sm" id="stVAvatar"></span>
+        <span class="st-v-meta"><b id="stVName"></b><small id="stVAgo"></small></span>
+      </a>
+      <div class="st-v-actions">
+        <button type="button" class="st-icon-btn st-icon-btn--ghost" id="stVMute" aria-label="Silenciar" hidden><i data-lucide="volume-2"></i></button>
+        <button type="button" class="st-icon-btn st-icon-btn--ghost" id="stVPause" aria-label="Pausar"><i data-lucide="pause"></i></button>
+        <button type="button" class="st-icon-btn st-icon-btn--ghost" id="stVMore" aria-label="Más opciones"><i data-lucide="more-horizontal"></i></button>
+        <button type="button" class="st-icon-btn st-icon-btn--ghost" data-st-v-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+      </div>
+    </header>
+    <div class="st-v-music" id="stVMusic" hidden><i data-lucide="music-2"></i><span class="st-marquee"><span id="stVMusicTxt"></span></span></div>
+    <div class="st-v-tap st-v-tap--prev" data-st-v-prev></div>
+    <div class="st-v-tap st-v-tap--next" data-st-v-next></div>
+    <footer class="st-v-foot" id="stVFoot"></footer>
+    <div class="st-v-menu" id="stVMenu" hidden></div>
+  </div>
+  <button type="button" class="st-v-nav st-v-nav--next" data-st-v-nextuser aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
+  <audio id="stVAudio" preload="auto"></audio>
+</div>
+
+<script src="{% static 'js/stories.js' %}" defer></script>

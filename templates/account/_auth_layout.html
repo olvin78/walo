@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static socialaccount auth_tags %}
+{% block robots %}noindex, follow{% endblock %}
+{% block body_class %}page-home page-auth{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="au">
+  {# ================= Formulario ================= #}
+  <main class="au-main">
+    <div class="au-card">
+      <a href="{% url 'home' %}" class="au-logo au-logo-m">IGUALO<b>✦</b></a>
+      <div class="au-head">
+        <span class="au-ic">{% block card_icon %}👋{% endblock %}</span>
+        <h1>{% block card_title %}{% endblock %}</h1>
+        <p>{% block card_sub %}{% endblock %}</p>
+      </div>
+
+      {% block google %}{% endblock %}
+
+      {% block form %}{% endblock %}
+
+      <div class="au-foot">{% block foot %}{% endblock %}</div>
+    </div>
+    <p class="au-legal">{% block legal %}Al continuar aceptás los <a href="{% url 'terms' %}">Términos</a> y la <a href="{% url 'privacy' %}">Política de privacidad</a> de IGUALO.{% endblock %}</p>
+  </main>
+</div>
+<script src="{% static 'js/auth.js' %}" defer></script>
+{% endblock %}

@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.contrib.sitemaps import Sitemap
 from django.contrib.sitemaps.views import x_robots_tag
 from django.core.paginator import EmptyPage, PageNotAnInteger
+from django.db.models import Q
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import reverse
@@ -16,13 +17,15 @@ from .models import Category, Department, Listing, department_listings_q
 class HomeSitemap(Sitemap):
     protocol = "https"
     changefreq = "daily"
-    priority = 1.0
 
     def items(self):
-        return ["home"]
+        return ["home", "sustainability"]
 
     def location(self, item):
         return reverse(item)
+
+    def priority(self, item):
+        return 1.0 if item == "home" else 0.5
 
 
 class CategorySitemap(Sitemap):
@@ -51,18 +54,24 @@ class ListingSitemap(Sitemap):
 
 
 class ProfileSitemap(Sitemap):
-    """La indexabilidad de un perfil depende únicamente de User (is_active,
-    username), no de si ya existe una fila Profile persistida: user_profile
-    crea el Profile de forma perezosa (get_or_create) en la primera visita,
-    así que consultar Profile aquí podía dejar fuera del sitemap usuarios
-    reales cuyo Profile no se hubiera creado todavía (p. ej. si la señal
-    post_save de creación no se disparó al insertar el User)."""
+    """Perfiles públicos con señal mínima de calidad para evitar indexar spam/usuarios vacíos."""
     protocol = "https"
     changefreq = "weekly"
     priority = 0.5
 
     def items(self):
-        return User.objects.filter(is_active=True).exclude(username__startswith="_")
+        return (
+            User.objects.filter(is_active=True)
+            .exclude(username__startswith="_")
+            .exclude(username__contains="@")
+            .filter(
+                Q(listing__is_active=True)
+                | Q(profile__is_verified=True)
+                | Q(profile__avatar__gt="")
+                | Q(profile__bio__gt="")
+            )
+            .distinct()
+        )
 
     def location(self, obj):
         return reverse("user_profile", kwargs={"username": obj.username})

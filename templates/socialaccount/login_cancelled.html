@@ -1,0 +1,9 @@
+{% extends "account/_auth_layout.html" %}
+{% block title %}Inicio de sesión cancelado | IGUALO · Nicaragua{% endblock %}
+{% block card_icon %}👋{% endblock %}
+{% block card_title %}Cancelaste el inicio de sesión{% endblock %}
+{% block card_sub %}No pasa nada. Podés volver a intentarlo cuando quieras o entrar con tu correo.{% endblock %}
+{% block form %}
+<a class="au-submit" href="{% url 'account_login' %}"><span>Volver a entrar</span><i data-lucide="arrow-right"></i></a>
+{% endblock %}
+{% block legal %}{% endblock %}

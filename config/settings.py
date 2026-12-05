@@ -30,6 +30,15 @@ PAYPAL_PRO_PRICE = env("PAYPAL_PRO_PRICE", default="2.99")
 PAYPAL_PRO_CURRENCY = env("PAYPAL_PRO_CURRENCY", default="USD")
 
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
+PAYPAL_WEBHOOK_ID = env("PAYPAL_WEBHOOK_ID", default="")
+# Fichas ✦: tipo de cambio solo para MOSTRAR el equivalente en córdobas (se cobra en USD)
+USD_NIO_RATE = env.float("USD_NIO_RATE", default=36.6)
+# WhatsApp del equipo de IGUALO para pagos por transferencia/efectivo (solo dígitos, con 505)
+SUPPORT_WHATSAPP = env("SUPPORT_WHATSAPP", default="")
+# Correos que reciben avisos (p. ej. comprobantes de transferencia): ADMIN_EMAILS=a@x.com,b@y.com
+ADMINS = [(e, e) for e in env.list("ADMIN_EMAILS", default=[])]
+
 
 # El dominio canónico es igualo.com (sin www, ver PUBLIC_BASE_URL / Site.domain).
 # www.igualo.com se mantiene aquí a propósito: si queda tráfico entrante a la
@@ -73,6 +82,8 @@ INSTALLED_APPS = [
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.apple",
+    "allauth.socialaccount.providers.facebook",
     "applications.core",
     "applications.api",
     "rest_framework",
@@ -81,6 +92,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.CanonicalHostMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -192,6 +204,11 @@ LOGIN_URL = "/accounts/login/"
 SITE_ID = 1
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0 if DEBUG else 31536000)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=not DEBUG)
+SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
@@ -206,6 +223,9 @@ ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 ACCOUNT_LOGIN_METHODS = {'email', 'username'}
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_USERNAME_MIN_LENGTH = 3
+ACCOUNT_USERNAME_VALIDATORS = "applications.core.views_account.username_validators"
+ACCOUNT_USERNAME_BLACKLIST = ["admin", "administrador", "igualo", "soporte", "support", "staff", "root", "api", "ayuda", "moderador", "sistema"]
 
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
@@ -233,3 +253,36 @@ SOCIALACCOUNT_PROVIDERS = {
         },
     }
 }
+
+# Entrar con Google: basta con poner GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en el .env
+# (se crean en Google Cloud Console → Credenciales → ID de cliente OAuth «Aplicación web»).
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="").strip()
+GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="").strip()
+if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
+    SOCIALACCOUNT_PROVIDERS["google"]["APP"] = {"client_id": GOOGLE_CLIENT_ID, "secret": GOOGLE_CLIENT_SECRET, "key": ""}
+
+# Entrar con Apple (requiere cuenta de Apple Developer): Services ID, Team ID, Key ID y la clave .p8
+APPLE_CLIENT_ID = env("APPLE_CLIENT_ID", default="").strip()        # Services ID, ej. com.igualo.web
+APPLE_TEAM_ID = env("APPLE_TEAM_ID", default="").strip()
+APPLE_KEY_ID = env("APPLE_KEY_ID", default="").strip()
+APPLE_PRIVATE_KEY = env("APPLE_PRIVATE_KEY", default="").replace("\\n", "\n").strip()  # contenido del .p8
+if APPLE_CLIENT_ID and APPLE_TEAM_ID and APPLE_KEY_ID and APPLE_PRIVATE_KEY:
+    SOCIALACCOUNT_PROVIDERS["apple"] = {"APPS": [{
+        "client_id": APPLE_CLIENT_ID, "secret": APPLE_KEY_ID, "key": APPLE_TEAM_ID,
+        "settings": {"certificate_key": APPLE_PRIVATE_KEY},
+    }]}
+
+# Entrar con Facebook: App ID y App Secret de developers.facebook.com
+FACEBOOK_APP_ID = env("FACEBOOK_APP_ID", default="").strip()
+FACEBOOK_APP_SECRET = env("FACEBOOK_APP_SECRET", default="").strip()
+SOCIALACCOUNT_PROVIDERS["facebook"] = {
+    "METHOD": "oauth2",
+    "SCOPE": ["email", "public_profile"],
+    "FIELDS": ["id", "email", "first_name", "last_name", "name", "picture"],
+    "VERIFIED_EMAIL": False,
+}
+if FACEBOOK_APP_ID and FACEBOOK_APP_SECRET:
+    SOCIALACCOUNT_PROVIDERS["facebook"]["APP"] = {"client_id": FACEBOOK_APP_ID, "secret": FACEBOOK_APP_SECRET, "key": ""}
+
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # si ya existe una cuenta con ese correo, entra en ella
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True

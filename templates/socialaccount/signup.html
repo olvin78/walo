@@ -1,0 +1,22 @@
+{% extends "account/_auth_layout.html" %}
+{% block title %}Completá tu cuenta | IGUALO · Nicaragua{% endblock %}
+{% block card_icon %}{% with p=account.get_provider.id %}{% if p == 'facebook' %}📘{% elif p == 'apple' %}🍎{% else %}✨{% endif %}{% endwith %}{% endblock %}
+{% block card_title %}¡Ya casi!{% endblock %}
+{% block card_sub %}Entraste con <b>{{ account.get_provider.name }}</b>. Solo falta elegir tu nombre de usuario{% if not form.email.value %} y tu correo{% endif %}.{% endblock %}
+{% block form %}
+<form method="post" action="{% url 'socialaccount_signup' %}" class="au-form" id="signup_form" data-au-form novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="au-alert"><i data-lucide="shield-alert"></i><span>{{ form.non_field_errors.0 }}</span></div>{% endif %}
+  {% include "account/_field.html" with f=form.email label="Correo electrónico" icon="mail" hint="Lo usamos para avisarte y para recuperar tu cuenta." %}
+  <div data-au-user data-url="{% url 'username_check' %}">
+    {% include "account/_field.html" with f=form.username label="Nombre de usuario" icon="at-sign" hint="Así te van a ver los demás. Sin espacios." %}
+    <p class="au-ustat" data-au-ustat hidden></p>
+    <div class="au-usug" data-au-usug hidden><small>Ideas libres:</small><span data-au-usug-list></span></div>
+  </div>
+  {% for f in form %}{% if f.name not in "email username" %}{% include "account/_field.html" with f=f label=f.label icon="circle-dot" %}{% endif %}{% endfor %}
+  {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
+  <button class="au-submit" type="submit"><span>Crear mi cuenta</span><i data-lucide="sparkles"></i></button>
+  <p class="au-gift">🎁 Te regalamos fichas para destacar tus anuncios al registrarte.</p>
+</form>
+{% endblock %}
+{% block foot %}¿Ya tenés cuenta con correo? <a href="{% url 'account_login' %}">Entrá acá</a>{% endblock %}

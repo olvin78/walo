@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load static home_tags %}
+
+{% block title %}Mis fichas | Igualo{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}page-home page-credits{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/credits.css' %}">
+{% endblock %}
+{% block flash_messages %}{% endblock %}
+
+{% block content %}
+<div class="hx fc">
+  <header class="fc-hero">
+    <div class="hx-wrap fc-hero-inner">
+      <div class="fc-coin" aria-hidden="true">✦</div>
+      <div class="fc-hero-txt">
+        <p class="fc-eyebrow">Mis fichas</p>
+        <h1><b>{{ balance }}</b> ficha{{ balance|pluralize }}</h1>
+        <p>Usalas para que tus anuncios aparezcan más y se vendan antes. No vencen nunca.</p>
+      </div>
+      {% if next %}<a class="hx-btn hx-btn-ghost fc-back" href="{{ next }}"><i data-lucide="arrow-left"></i> Volver al anuncio</a>{% endif %}
+    </div>
+  </header>
+
+  <div class="hx-wrap fc-body">
+    {% for m in messages %}
+    <div class="fc-flash{% if m.tags == 'error' %} is-error{% endif %}"><i data-lucide="{% if m.tags == 'error' %}alert-circle{% else %}check-circle-2{% endif %}"></i><span>{{ m }}</span></div>
+    {% endfor %}
+
+    {% if not enabled %}
+    <div class="fc-card fc-off"><i data-lucide="moon"></i><div><b>Las fichas no están disponibles por ahora.</b><p>Volvé pronto: estamos preparando todo.</p></div></div>
+    {% else %}
+
+    {% if not is_verified %}
+    <a class="fc-gift" href="{% url 'edit_profile' %}#verificacion">
+      <span>🎁</span><div><b>Recibí {{ welcome_bonus }} fichas gratis</b><p>Verificá tu identidad con una selfie y te las regalamos.</p></div><i data-lucide="chevron-right"></i>
+    </a>
+    {% endif %}
+
+    {# ============================ COMPRAR ============================ #}
+    <section class="fc-sec" id="comprar">
+      <h2>Comprar fichas</h2>
+      <p class="fc-sub">Un solo pago, sin suscripción. Más fichas = mejor precio.</p>
+      {% if first_purchase %}
+      <div class="fc-promo"><span>🎉</span><div><b>Tu primera compra trae el doble de fichas</b><p>Elegí cualquier paquete: te damos el doble, al mismo precio.</p></div></div>
+      {% endif %}
+      <form method="post" action="{% url 'credits_buy' %}" class="fc-buy" data-fc-buy>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="fc-packs" role="radiogroup" aria-label="Paquetes">
+          {% for p in packs %}
+          <label class="fc-pack{% if p.best %} is-best{% endif %}">
+            <input type="radio" name="pack" value="{{ p.code }}" {% if p.best %}checked{% endif %}>
+            {% if p.best %}<span class="fc-ribbon">El más elegido</span>{% endif %}
+            <span class="fc-pack-n">{% if first_purchase %}<s>{{ p.normal }}</s> {% endif %}<b>{{ p.total }}</b> fichas</span>
+            {% if p.bonus %}<span class="fc-bonus">+{{ p.bonus }} de regalo 🎁</span>{% else %}<span class="fc-bonus fc-bonus-none">{{ p.name }}</span>{% endif %}
+            <span class="fc-price">US$ {{ p.usd|stringformat:'.2f' }}</span>
+            <span class="fc-nio">≈ C$ {{ p.nio|intcomma_safe }}</span>
+            <span class="fc-per">US$ {{ p.per|stringformat:'.2f' }} por ficha</span>
+          </label>
+          {% endfor %}
+        </div>
+
+        <p class="fc-pay-h">¿Cómo querés pagar?</p>
+        <div class="fc-pay">
+          {% if providers.stripe %}
+          <button type="submit" name="provider" value="stripe" class="fc-pay-btn"><span class="fc-pay-ic">💳</span><span><b>Tarjeta, Apple Pay o Google Pay</b><small>Débito o crédito · al instante · procesado por Stripe</small></span><i data-lucide="chevron-right"></i></button>
+          {% endif %}
+          {% if providers.paypal %}
+          <button type="submit" name="provider" value="paypal" class="fc-pay-btn"><span class="fc-pay-ic">🅿️</span><span><b>PayPal</b><small>Con tu cuenta PayPal · al instante</small></span><i data-lucide="chevron-right"></i></button>
+          {% endif %}
+          <button type="submit" name="provider" value="manual" class="fc-pay-btn"><span class="fc-pay-ic">🏦</span><span><b>Transferencia bancaria</b><small>En córdobas o dólares · subís el comprobante y listo</small></span><i data-lucide="chevron-right"></i></button>
+          {% if providers.dev %}
+          <button type="submit" name="provider" value="dev" class="fc-pay-btn fc-pay-dev"><span class="fc-pay-ic">🧪</span><span><b>Pago simulado</b><small>Solo en modo desarrollo: no cobra nada</small></span><i data-lucide="chevron-right"></i></button>
+          {% endif %}
+        </div>
+        {% if not providers.stripe and not providers.paypal %}
+        <p class="fc-note"><i data-lucide="info"></i> Muy pronto también con tarjeta, Apple Pay, Google Pay y PayPal. Mientras tanto podés pagar por transferencia bancaria.</p>
+        {% endif %}
+        <p class="fc-secure"><i data-lucide="shield-check"></i> Pago seguro: tu tarjeta la procesa Stripe o PayPal, IGUALO nunca ve sus datos. Las fichas se suman cuando el pago se confirma.</p>
+      </form>
+    </section>
+
+    {% if pending %}
+    <section class="fc-sec">
+      <h2>Pedidos esperando tu pago</h2>
+      <div class="fc-list">
+        {% for p in pending %}
+        <a class="fc-row" href="{% url 'credits_order' p.pk %}">
+          <span class="fc-row-ic fc-ic-amber"><i data-lucide="hourglass"></i></span>
+          <span class="fc-row-txt"><b>IGU-{{ p.pk }} · {{ p.credits }} fichas</b><small>US$ {{ p.amount|stringformat:'.2f' }} · creado {{ p.created_at|ago }}</small></span>
+          <span class="fc-row-go">Ver <i data-lucide="chevron-right"></i></span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ============================ PARA QUÉ SIRVEN ============================ #}
+    <section class="fc-sec">
+      <h2>¿Qué podés hacer con tus fichas?</h2>
+      <p class="fc-sub">Elegí un impulso desde tu anuncio o desde <a href="{% url 'my_listings' %}">Mis anuncios</a> → «✦ Impulsar».</p>
+      <div class="fc-boosts">
+        {% for b in boosts %}
+        <div class="fc-boost{% if b.best %} is-best{% endif %}">
+          <span class="fc-boost-ic">{{ b.icon }}</span>
+          <div><b>{{ b.title }}</b><p>{{ b.desc }}</p></div>
+          <span class="fc-cost">{{ b.cost }} ✦</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if active_listings %}
+    <section class="fc-sec">
+      <h2>Tus anuncios impulsados</h2>
+      <div class="fc-list">
+        {% for l in active_listings %}
+        <a class="fc-row" href="{{ l.get_absolute_url }}">
+          {% if l.image %}<img src="{{ l.get_thumb }}" alt="" class="fc-row-img">{% else %}<span class="fc-row-ic">{{ l.category.icon }}</span>{% endif %}
+          <span class="fc-row-txt"><b>{{ l.title }}</b>
+            <small>{% if l.featured_until and l.featured_until > now_dt %}★ Destacado hasta {{ l.featured_until|date:"j M, H:i" }}{% endif %}{% if l.urgent_until and l.urgent_until > now_dt %} · 🔥 Urge hasta {{ l.urgent_until|date:"j M" }}{% endif %}</small></span>
+          <i data-lucide="chevron-right"></i>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ============================ MOVIMIENTOS ============================ #}
+    <section class="fc-sec">
+      <h2>Movimientos</h2>
+      {% if history %}
+      <div class="fc-list">
+        {% for t in history %}
+        <div class="fc-row">
+          <span class="fc-row-ic {% if t.amount > 0 %}fc-ic-green{% else %}fc-ic-coral{% endif %}"><i data-lucide="{% if t.kind == 'purchase' %}shopping-bag{% elif t.kind == 'spend' %}zap{% elif t.kind == 'bonus' or t.kind == 'pro' %}gift{% elif t.kind == 'refund' %}undo-2{% else %}settings-2{% endif %}"></i></span>
+          <span class="fc-row-txt"><b>{{ t.description|default:t.get_kind_display }}</b><small>{{ t.created_at|date:"j M Y, H:i" }}</small></span>
+          <span class="fc-amt {% if t.amount > 0 %}is-plus{% else %}is-minus{% endif %}">{% if t.amount > 0 %}+{% endif %}{{ t.amount }} ✦</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="fc-empty">Todavía no tenés movimientos.</p>
+      {% endif %}
+    </section>
+
+    <section class="fc-sec fc-faq">
+      <h2>Preguntas frecuentes</h2>
+      <details><summary>¿Las fichas vencen?</summary><p>No. Las usás cuando quieras.</p></details>
+      <details><summary>¿Qué pasa cuando termina un destacado?</summary><p>El anuncio vuelve a mostrarse de forma normal. Podés volver a impulsarlo cuando quieras; si lo impulsás mientras sigue activo, el tiempo se suma.</p></details>
+      <details><summary>¿Es seguro pagar?</summary><p>Sí. Los pagos con tarjeta los procesa Stripe y los de PayPal, PayPal. IGUALO nunca recibe ni guarda los datos de tu tarjeta.</p></details>
+      <details><summary>¿Puedo pagar en córdobas?</summary><p>Sí: elegí «Transferencia bancaria» y te mostramos el monto exacto en córdobas. Con tarjeta y PayPal se cobra en dólares; mostramos el equivalente aproximado.</p></details>
+      <details><summary>¿Cuánto tarda una transferencia?</summary><p>Subís el comprobante desde tu pedido y lo confirmamos normalmente el mismo día. Con tarjeta o PayPal las fichas llegan al instante.</p></details>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

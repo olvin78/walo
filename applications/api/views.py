@@ -211,6 +211,9 @@ class ListingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         instance = self.get_object()
         if not instance.is_active and instance.user != request.user and not request.user.is_staff:
             raise Http404
+        if instance.is_active:
+            from applications.core.stats import count_view
+            count_view(request, instance)  # misma regla que la web: 1 por persona y día
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
@@ -681,14 +684,25 @@ class ProfileReviewAPIView(APIView):
 
         serializer = ProfileRatingSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        from applications.core.models import review_conversation
+        conv = review_conversation(request.user, profile_user)
+        if not conv:
+            return Response({"detail": "Podés opinar después de chatear con esta persona (que los dos se hayan escrito)."},
+                            status=status.HTTP_403_FORBIDDEN)
         review, _ = ProfileReview.objects.update_or_create(
             profile_user=profile_user,
             reviewer=request.user,
             defaults={
                 "rating": serializer.validated_data["rating"],
                 "comment": serializer.validated_data.get("comment", ""),
+                "conversation": conv,
             },
         )
+        profile_user.profile.refresh_from_db()
+        return Response({
+            "rating": review.rating, "comment": review.comment, "verified": True,
+            "average_rating": float(profile_user.profile.rating), "reviews_count": profile_user.profile.reviews_count,
+        }, status=status.HTTP_200_OK)
 
 
 class ConversationListCreateAPIView(APIView):
@@ -1022,7 +1036,7 @@ class SystemAlertListAPIView(generics.ListAPIView):
         return [
             a
             for a in SystemAlert.objects.filter(active=True)
-            .exclude(name__in=["Navidad", "Verificacion", "AppIgualo"])
+            .exclude(name__in=["Navidad", "Verificacion", "AppIgualo", "NovedadesIgualo"])
             .order_by("order", "name")
             if a.visible_now
         ]
@@ -1041,3 +1055,118 @@ class SystemAlertListAPIView(generics.ListAPIView):
             for a in queryset
         ]
         return Response(data)
+
+
+class SavedSearchListCreateAPIView(APIView):
+    """Alertas de búsqueda: GET lista, POST crea (mismos parámetros que /search/)."""
+    permission_classes = [IsAuthenticated]
+
+    def _data(self, a):
+        return {"id": a.id, "label": a.label, "params": a.params, "active": a.active,
+                "matches": a.matches, "last_match_at": a.last_match_at, "created_at": a.created_at}
+
+    def get(self, request):
+        from applications.core.models import SavedSearch
+        return Response([self._data(a) for a in SavedSearch.objects.filter(user=request.user)])
+
+    def post(self, request):
+        from applications.core import alerts
+        from applications.core.models import SavedSearch
+        from django.http import QueryDict
+        qd = QueryDict(mutable=True)
+        for k in alerts.ALERT_KEYS:
+            v = request.data.get(k)
+            if v not in (None, ""):
+                qd[k] = str(v)
+        params = alerts.normalize_params(qd)
+        if not params:
+            return Response({"detail": "Elegí al menos una búsqueda o un filtro."}, status=status.HTTP_400_BAD_REQUEST)
+        if SavedSearch.objects.filter(user=request.user).count() >= alerts.MAX_ALERTS_PER_USER:
+            return Response({"detail": f"Podés tener hasta {alerts.MAX_ALERTS_PER_USER} alertas."}, status=status.HTTP_400_BAD_REQUEST)
+        a, created = SavedSearch.objects.get_or_create(user=request.user, params=params, defaults={"label": alerts.describe(params)})
+        return Response(self._data(a), status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+
+class SavedSearchDetailAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        from applications.core.models import SavedSearch
+        a = SavedSearch.objects.filter(pk=pk, user=request.user).first()
+        if not a:
+            raise Http404
+        if "active" in request.data:
+            a.active = bool(request.data.get("active"))
+            a.save(update_fields=["active"])
+        return Response({"id": a.id, "active": a.active})
+
+    def delete(self, request, pk):
+        from applications.core.models import SavedSearch
+        deleted, _ = SavedSearch.objects.filter(pk=pk, user=request.user).delete()
+        if not deleted:
+            raise Http404
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PriceWatchAPIView(APIView):
+    """«Avisame si baja de precio»: GET estado, POST {target?} crea/actualiza, DELETE quita."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        from applications.core.models import PriceWatch
+        w = PriceWatch.objects.filter(user=request.user, listing_id=pk).first()
+        return Response({"watching": bool(w), "target": int(w.target_price) if w and w.target_price else None})
+
+    def post(self, request, pk):
+        from decimal import Decimal, InvalidOperation
+        from applications.core.models import Listing, PriceWatch
+        listing = Listing.objects.filter(pk=pk, status=Listing.STATUS_ACTIVE).first()
+        if not listing:
+            raise Http404
+        if listing.user_id == request.user.id:
+            return Response({"detail": "Es tu propio anuncio."}, status=status.HTTP_400_BAD_REQUEST)
+        target = None
+        raw = str(request.data.get("target") or "").replace(",", "").strip()
+        if raw:
+            try:
+                target = Decimal(raw).quantize(Decimal("1"))
+            except (InvalidOperation, ValueError):
+                return Response({"detail": "Precio inválido."}, status=status.HTTP_400_BAD_REQUEST)
+            if target <= 0 or (listing.price and target >= listing.price):
+                return Response({"detail": "Elegí un precio menor que el actual."}, status=status.HTTP_400_BAD_REQUEST)
+        PriceWatch.objects.update_or_create(user=request.user, listing=listing, defaults={"target_price": target})
+        return Response({"watching": True, "target": int(target) if target else None})
+
+    def delete(self, request, pk):
+        from applications.core.models import PriceWatch
+        PriceWatch.objects.filter(user=request.user, listing_id=pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AccountDeleteAPIView(APIView):
+    """Eliminar la cuenta desde la app, en dos llamadas:
+    1) POST {"password", "confirm": "ELIMINAR"} -> 202 {"code": "583927", "expires_in": 30}: la app muestra el código
+       (cambia cada 30 s; para uno nuevo, repetir esta llamada)
+    2) POST {"password", "confirm": "ELIMINAR", "code": "583927"} -> 200, cuenta eliminada.
+    Las cuentas creadas con Google/Facebook/Apple no tienen contraseña: basta con "confirm"."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from applications.core.account_deletion import delete_account
+        from applications.core.views_account import check_delete_confirmation
+
+        from applications.core.views_account import check_delete_code, new_delete_code, _code_key
+        from django.core.cache import cache
+
+        error = check_delete_confirmation(request.user, request.data.get("password"), request.data.get("confirm"))
+        if error:
+            return Response({"detail": error}, status=status.HTTP_400_BAD_REQUEST)
+        if not request.data.get("code"):
+            code, life = new_delete_code(request.user)  # la app lo muestra y la persona lo escribe
+            return Response({"code": code, "expires_in": life}, status=status.HTTP_202_ACCEPTED)
+        error = check_delete_code(request.user, request.data.get("code"))
+        if error:
+            return Response({"detail": error}, status=status.HTTP_400_BAD_REQUEST)
+        cache.delete(_code_key(request.user))
+        delete_account(request.user)
+        return Response({"detail": "Cuenta eliminada."}, status=status.HTTP_200_OK)

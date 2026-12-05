@@ -43,18 +43,29 @@
   <link rel="stylesheet" href="{% static 'css/components/cards.css' %}" />
   {% if google_tag_manager_id %}
   <!-- Google Tag Manager -->
-   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-   })(window,document,'script','dataLayer','{{ google_tag_manager_id }}');</script>
+   <script>
+   /* Solo se carga si la persona aceptó las cookies analíticas */
+   window.igualoLoadGTM = function () {
+     if (window.__gtmLoaded) return; window.__gtmLoaded = true;
+     (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+     })(window,document,'script','dataLayer','{{ google_tag_manager_id }}');
+   };
+   try { if (localStorage.getItem('igualo_analytics_consent') === 'true') window.igualoLoadGTM(); } catch (e) {}
+   </script>
   <!-- End Google Tag Manager -->
   {% endif %}
+  <link rel="stylesheet" href="{% static 'css/components/navbar-v2.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/components/footer-v2.css' %}" />
   {% block extra_head %}{% endblock %}
   <style>
-    html,
+    /* Solo en body (no en html): así el navegador lo aplica a la ventana y
+       ni position: sticky del navbar ni los bloqueos de scroll se rompen. */
     body {
       overflow-x: hidden;
+      overflow-x: clip;
     }
 
     /* Bug Report Styles */
@@ -774,16 +785,24 @@
   {% endfor %}
   {% endif %}
   {% if google_tag_manager_id %}
-  <!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ google_tag_manager_id }}"
-  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-  <!-- End Google Tag Manager (noscript) -->
   {% endif %}
   <nav class="cmp-navbar{% if nav_is_pro %} is-pro{% endif %}">
     <div class="igualo-container cmp-navbar-inner">
       <a href="/" class="logo">IGUALO <span class="logo-spark">✦</span></a>
 
       <div class="cmp-navbar-menu{% if nav_is_pro %} is-pro{% endif %}" id="navbar-menu">
+        {# --- Solo móvil: cabecera del panel --- #}
+        <div class="nav-m-head">
+          {% if user.is_authenticated %}
+          <a class="nav-m-user" href="{% url 'user_profile' user.username %}">
+            <span class="nav-m-avatar">{% if user.profile.has_avatar_file %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.first_name|default:user.username|first|upper }}{% endif %}</span>
+            <span class="nav-m-who"><b>{{ user.get_full_name|default:user.username }}</b><small>{% if nav_is_pro %}★ Cuenta Pro · {% endif %}Ver mi perfil</small></span>
+          </a>
+          {% else %}
+          <div class="nav-m-hello"><b>¡Hola! 👋</b><small>Comprá y vendé cerca de vos.</small></div>
+          {% endif %}
+        </div>
+        <p class="nav-m-label">Navegación</p>
         <a href="{% url 'home' %}"><i data-lucide="store" class="nav-icon"></i> Inicio</a>
         <a href="{% url 'explore' %}"><i data-lucide="compass" class="nav-icon"></i> Explorar</a>
 
@@ -795,27 +814,39 @@
           {% endif %}
         </a>
         <a href="{% url 'favorites' %}"><i data-lucide="heart" class="nav-icon"></i> Favoritos</a>
-        <a href="/publicar/"><i data-lucide="plus-circle" class="nav-icon"></i> Publicar</a>
+        <a href="{% url 'notifications' %}" class="nav-item-with-badge nav-bell" title="Notificaciones">
+          <i data-lucide="bell" class="nav-icon"></i> <span class="nav-bell-txt">Avisos</span>
+          {% if notifications_unread %}<span class="nav-unread-badge nav-bell-badge">{{ notifications_unread }}</span>{% endif %}
+        </a>
+        <a href="/publicar/" class="nav-m-publish"><i data-lucide="plus-circle" class="nav-icon"></i> Publicar</a>
 
+        <p class="nav-m-label">Tu cuenta</p>
         <div class="cmp-navbar-dropdown" id="config-dropdown">
-          <button class="dropdown-trigger{% if nav_is_pro %} is-pro{% endif %}" onclick="toggleConfigSubmenu(event)">
+          <button class="dropdown-trigger{% if nav_is_pro %} is-pro{% endif %}" onclick="toggleConfigSubmenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="config-submenu">
             <i data-lucide="settings" class="nav-icon"></i> Configuraciones
             <span class="arrow">▾</span>
           </button>
           <div class="dropdown-menu" id="config-submenu">
+            <div class="dd-user">
+              <span class="nav-m-avatar">{% if user.profile.has_avatar_file %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.first_name|default:user.username|first|upper }}{% endif %}</span>
+              <span class="dd-user-txt"><b>{{ user.get_full_name|default:user.username }}</b><small>@{{ user.username }}{% if nav_is_pro %} · ★ Pro{% endif %}</small></span>
+            </div>
             <a href="{% url 'user_profile' user.username %}"><i data-lucide="user" class="sub-icon"></i> Mi Perfil</a>
             <a href="{% url 'my_listings' %}"><i data-lucide="package" class="sub-icon"></i> Mis publicaciones</a>
+            <a href="{% url 'favorites' %}#busquedas"><i data-lucide="bell-plus" class="sub-icon"></i> Alertas de búsqueda</a>
+            {% if system_payments_enabled %}<a href="{% url 'credits' %}" class="dd-credits"><span class="dd-spark">✦</span> Mis fichas <em>{{ credits_balance }}</em></a>{% endif %}
             <a href="{% url 'edit_profile' %}"><i data-lucide="edit-3" class="sub-icon"></i> Editar mi perfil</a>
             <a href="{% url 'account_change_password' %}"><i data-lucide="key" class="sub-icon"></i> Cambiar
               contraseña</a>
-            <form action="{% url 'account_logout' %}" method="post">
+            <div class="dd-sep" role="separator"></div>
+            <form action="{% url 'account_logout' %}" method="post" class="dd-logout">
               {% csrf_token %}
               <button type="submit"><i data-lucide="log-out" class="sub-icon"></i> Cerrar sesión</button>
             </form>
           </div>
         </div>
         {% else %}
-        <a href="{% url 'account_login' %}"><i data-lucide="log-in" class="nav-icon"></i> Entrar</a>
+        <a href="{% url 'account_login' %}" class="nav-m-login"><i data-lucide="log-in" class="nav-icon"></i> Entrar</a>
         <a href="{% url 'account_signup' %}" class="cmp-btn cmp-btn-primary nav-cta-mobile"><i data-lucide="rocket"
             class="nav-icon"></i> Registrarse</a>
         <a href="{% url 'account_login' %}"><i data-lucide="plus-square" class="nav-icon"></i> Publicar</a>
@@ -824,7 +855,12 @@
         {% if user.is_authenticated %}
         <button class="report-bug-trigger" onclick="openBugModal()">💡 Sugerencias</button>
         {% endif %}
+        {# --- Solo móvil: pie del panel --- #}
+        <div class="nav-m-foot">
+          <a href="{% url 'help_center' %}">Ayuda</a><span>·</span><a href="{% url 'safety_rules' %}">Seguridad</a><span>·</span><a href="{% url 'terms' %}">Términos</a>
+        </div>
       </div>
+      <div class="nav-m-backdrop" id="navbar-backdrop" aria-hidden="true"></div>
 
       <!-- Botón Hamburguesa a la Derecha -->
       <button class="cmp-navbar-toggle" id="navbar-toggle" aria-label="Abrir menú">
@@ -869,40 +905,58 @@
   {% endif %}
 
   <!-- Bug Report Modal -->
-  <div id="bug-modal" class="bug-modal-overlay">
-    <div class="bug-modal-content">
-      <button class="close-bug-modal" onclick="closeBugModal()">&times;</button>
-      <h3>¡Ayúdanos a mejorar! 🛠️</h3>
-      <p>¿Algo no funciona como debería? Explícanos qué está pasando y lo revisaremos cuanto antes.</p>
-      <form action="{% url 'report_bug' %}" method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <div class="bug-form-group">
-          <label>¿Cómo podemos ayudar?</label>
-          <textarea name="description" placeholder="Explícanos tu sugerencia o el problema que encontraste..."
-            required></textarea>
+  <div id="bug-modal" class="bug-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bm-title">
+    <div class="bm-card">
+      <button type="button" class="bm-close" onclick="closeBugModal()" aria-label="Cerrar"><i data-lucide="x"></i></button>
+      <div class="bm-head">
+        <span class="bm-badge"><i data-lucide="lightbulb"></i></span>
+        <div>
+          <h3 id="bm-title">Ayudanos a mejorar</h3>
+          <p>Contanos qué encontraste o qué te gustaría ver en IGUALO. Leemos todos los mensajes.</p>
         </div>
-        <div class="bug-form-group">
-          <label>Captura de pantalla (opcional):</label>
-          <div class="custom-file-upload">
+      </div>
+      <form action="{% url 'report_bug' %}" method="post" enctype="multipart/form-data" class="bm-form">
+        {% csrf_token %}
+        <div class="bm-types" role="radiogroup" aria-label="Tipo de mensaje">
+          <label><input type="radio" name="kind" value="sugerencia" checked><span><i data-lucide="sparkles"></i>Sugerencia</span></label>
+          <label><input type="radio" name="kind" value="fallo"><span><i data-lucide="bug"></i>Algo falla</span></label>
+          <label><input type="radio" name="kind" value="otro"><span><i data-lucide="message-circle"></i>Otro</span></label>
+        </div>
+
+        <div class="bm-field">
+          <label for="bm-desc">Tu mensaje</label>
+          <textarea id="bm-desc" name="description" maxlength="2000" required
+            placeholder="Ej.: al subir fotos desde el celular se queda cargando…"></textarea>
+          <small class="bm-count"><span id="bm-count">0</span>/2000</small>
+        </div>
+
+        <div class="bm-field">
+          <label>Captura de pantalla <em>(opcional)</em></label>
+          <div class="custom-file-upload bm-drop">
             <input type="file" name="screenshot" id="bug-screenshot" accept="image/*" onchange="updateFileName(this)">
-            <label for="bug-screenshot" class="file-upload-label">
-              <span class="upload-icon">📸</span>
-              <span id="bug-file-label">Seleccionar imagen...</span>
+            <label for="bug-screenshot" class="bm-drop-label">
+              <i data-lucide="image-plus"></i>
+              <span id="bug-file-label">Tocá para adjuntar una imagen</span>
             </label>
           </div>
-          <button type="button" class="capture-screen-btn" onclick="captureScreen()">
-            🖥️ Capturar pantalla ahora
+          <button type="button" class="capture-screen-btn bm-capture" onclick="captureScreen()">
+            <i data-lucide="monitor"></i> Capturar esta pantalla
           </button>
-          <div id="bug-screenshot-preview" class="bug-preview" style="display: none;"></div>
+          <div id="bug-screenshot-preview" class="bug-preview bm-preview" style="display: none;"></div>
         </div>
-        <div class="bug-form-group">
-          <label>Captcha de verificación:</label>
-          <div style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 12px 15px; border-radius: 10px;">
-            <span style="font-weight: 700; color: #fff; white-space: nowrap;">{% math_captcha %}</span>
-            <input type="text" name="captcha_answer" id="captcha-answer" required placeholder="Tu respuesta" autocomplete="off" style="flex: 1; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 5px 0; outline: none;">
+
+        <div class="bm-field">
+          <label for="captcha-answer">Verificación rápida</label>
+          <div class="bm-captcha">
+            <span class="bm-captcha-q"><i data-lucide="shield-check"></i>{% math_captcha %}</span>
+            <input type="text" inputmode="numeric" name="captcha_answer" id="captcha-answer" required placeholder="Respuesta" autocomplete="off">
           </div>
         </div>
-        <button type="submit" class="cmp-btn cmp-btn-primary" style="width: 100%; margin-top: 15px;">ENVIAR
+
+        <div class="bm-actions">
+          <button type="button" class="bm-btn bm-btn-ghost" onclick="closeBugModal()">Cancelar</button>
+          <button type="submit" class="bm-btn bm-btn-primary"><i data-lucide="send"></i> Enviar</button>
+        </div>
       </form>
     </div>
   </div>
@@ -925,89 +979,121 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="footer">
+  <footer class="footer ft">
+    {# ---------- Franja de llamada ---------- #}
+    <div class="ft-cta">
+      <div class="igualo-container ft-cta-inner">
+        <div class="ft-cta-txt">
+          <span class="ft-cta-ic" aria-hidden="true">📦</span>
+          <div>
+            <b>¿Tenés algo que ya no usás?</b>
+            <p>Publicalo gratis en un minuto y dale una segunda vida.</p>
+          </div>
+        </div>
+        <a class="ft-cta-btn" href="{% if user.is_authenticated %}{% url 'create_listing' %}{% else %}{% url 'account_signup' %}{% endif %}">
+          <i data-lucide="plus"></i> Publicar gratis
+        </a>
+      </div>
+      <div class="igualo-container">
+        <ul class="ft-trust">
+          <li><i data-lucide="lock"></i> Chat privado: tu número no se muestra</li>
+          <li><i data-lucide="badge-check"></i> Perfiles verificados</li>
+          <li><i data-lucide="hand-coins"></i> Sin comisiones por vender</li>
+          <li><i data-lucide="shield-check"></i> Reportes revisados por el equipo</li>
+        </ul>
+      </div>
+    </div>
+
     <div class="igualo-container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a href="/" class="logo">IGUALO <span class="logo-spark">✦</span></a>
-          <p style="margin-top: 15px; color: var(--text-muted); line-height: 1.6; font-size: 0.95rem;">
-            El marketplace de confianza en Nicaragua. Compra, vende y conecta con tu comunidad local de forma segura y
-            rápida.
-          </p>
-        </div>
-
-        <div class="footer-column">
-          <h4 style="color: #fff; margin-bottom: 20px; font-size: 1.1rem;">Plataforma</h4>
-          <div class="footer-links" style="display: flex; flex-direction: column; gap: 12px;">
-            <a href="{% url 'home' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Inicio</a>
-            <a href="{% url 'explore' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Explorar</a>
-            <a href="{% url 'inbox' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Mensajes</a>
-            <a href="{% url 'favorites' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Mis Favoritos</a>
+      <div class="ft-grid">
+        {# ---------- Marca ---------- #}
+        <div class="ft-brand">
+          <a href="{% url 'home' %}" class="logo ft-logo">IGUALO <span class="logo-spark">✦</span></a>
+          <p>El marketplace de confianza en Nicaragua. Comprá, vendé y conectá con tu comunidad, de forma segura y cerca de vos.</p>
+          <div class="ft-badges">
+            <span class="ft-badge">🇳🇮 Pensado para Nicaragua</span>
+            <a class="ft-badge ft-badge-eco" href="{% url 'sustainability' %}">🌱 Segunda vida</a>
+          </div>
+          <div class="ft-social">
+            <a href="https://www.facebook.com/profile.php?id=61591618176060" target="_blank" rel="noopener noreferrer" class="ft-soc ft-soc-fb" aria-label="IGUALO en Facebook">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24V15.562H7.078V12.073h3.047V9.414c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.266h3.414l-.546 3.489h-2.868V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+              <span>Facebook</span>
+            </a>
+            <a href="https://www.google.com/search?q=IGUALO+Nicaragua" target="_blank" rel="noopener noreferrer" class="ft-soc ft-soc-g" aria-label="Calificá a IGUALO en Google">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              <span>Calificanos en Google</span>
+            </a>
           </div>
         </div>
 
-        <div class="footer-column">
-          <h4 style="color: #fff; margin-bottom: 20px; font-size: 1.1rem;">Soporte</h4>
-          <div class="footer-links" style="display: flex; flex-direction: column; gap: 12px;">
-            <a href="{% url 'support' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Soporte</a>
-            <a href="{% url 'help_center' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Centro de Ayuda</a>
-            <a href="{% url 'safety_rules' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Reglas de Seguridad</a>
-            <a href="{% url 'selling_tips' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Consejos para Vender</a>
-          </div>
-        </div>
+        {# ---------- Columnas (acordeón en móvil) ---------- #}
+        <details class="ft-col" open>
+          <summary>Explorar <i data-lucide="chevron-down"></i></summary>
+          <nav>
+            <a href="{% url 'explore' %}">Todos los anuncios</a>
+            <a href="{% url 'explore' %}?sort=-created_at">Recién publicados</a>
+            <a href="{% url 'explore' %}?condition=used">Artículos usados ♻️</a>
+            <a href="{% url 'explore' %}?condition=new">Artículos nuevos</a>
+            <a href="{% url 'explore' %}?max_price=1000">Gangas: menos de C$ 1,000</a>
+          </nav>
+        </details>
 
-        <div class="footer-column">
-          <h4 style="color: #fff; margin-bottom: 20px; font-size: 1.1rem;">Legal</h4>
-          <div class="footer-links" style="display: flex; flex-direction: column; gap: 12px;">
-            <a href="{% url 'terms' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Términos de Servicio</a>
-            <a href="{% url 'privacy' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Privacidad</a>
-            <a href="{% url 'cookies' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Política de Cookies</a>
-            <a href="{% url 'legal_notice' %}"
-              style="color: var(--text-muted); text-decoration: none; transition: 0.3s;">Aviso Legal</a>
-          </div>
-        </div>
+        <details class="ft-col" open>
+          <summary>Tu cuenta <i data-lucide="chevron-down"></i></summary>
+          <nav>
+            {% if user.is_authenticated %}
+            <a href="{% url 'create_listing' %}">Publicar un anuncio</a>
+            <a href="{% url 'my_listings' %}">Mis anuncios</a>
+            <a href="{% url 'inbox' %}">Mensajes</a>
+            <a href="{% url 'favorites' %}">Favoritos</a>
+            {% if system_payments_enabled %}<a href="{% url 'credits' %}">✦ Mis fichas</a>{% endif %}
+            <a href="{% url 'edit_profile' %}">Configuración</a>
+            {% else %}
+            <a href="{% url 'account_signup' %}">Crear cuenta gratis</a>
+            <a href="{% url 'account_login' %}">Iniciar sesión</a>
+            <a href="{% url 'account_signup' %}">Publicar un anuncio</a>
+            {% endif %}
+          </nav>
+        </details>
+
+        <details class="ft-col" open>
+          <summary>Ayuda <i data-lucide="chevron-down"></i></summary>
+          <nav>
+            <a href="{% url 'help_center' %}">Centro de ayuda</a>
+            <a href="{% url 'safety_rules' %}">Reglas de seguridad</a>
+            <a href="{% url 'selling_tips' %}">Consejos para vender</a>
+            <a href="{% url 'sustainability' %}">🌱 Compromiso sostenible</a>
+            <a href="{% url 'support' %}">Contactar a soporte</a>
+          </nav>
+        </details>
+
+        <details class="ft-col" open>
+          <summary>Legal <i data-lucide="chevron-down"></i></summary>
+          <nav>
+            <a href="{% url 'terms' %}">Términos de servicio</a>
+            <a href="{% url 'privacy' %}">Privacidad</a>
+            <a href="{% url 'cookies' %}">Política de cookies</a>
+            <a href="{% url 'legal_notice' %}">Aviso legal</a>
+          </nav>
+        </details>
       </div>
 
-      <div class="footer-bottom"
-        style="margin-top: 60px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
-        <p style="color: var(--text-muted); font-size: 0.85rem;">&copy; 2026 Igualo. Hecho con ❤️ en Nicaragua para vos.
-        </p>
-        <div class="footer-socials" style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center;">
-          <!-- Facebook Button Premium -->
-          <a href="https://www.facebook.com/profile.php?id=61591618176060" target="_blank" rel="noopener noreferrer"
-             style="display: flex; align-items: center; gap: 8px; color: #fff; background: rgba(24, 119, 242, 0.1); border: 1px solid rgba(24, 119, 242, 0.3); padding: 8px 16px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; text-decoration: none; transition: all 0.3s;"
-             onmouseover="this.style.background='rgba(24, 119, 242, 0.2)'; this.style.borderColor='#1877F2'; this.style.transform='translateY(-2px)';" 
-             onmouseout="this.style.background='rgba(24, 119, 242, 0.1)'; this.style.borderColor='rgba(24, 119, 242, 0.3)'; this.style.transform='translateY(0)';">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" xmlns="http://www.w3.org/2000/svg">
-              <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24V15.562H7.078V12.073h3.047V9.414c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.266h3.414l-.546 3.489h-2.868V24C19.612 23.094 24 18.1 24 12.073z"/>
-            </svg>
-            Facebook
-          </a>
-          <!-- Google Reviews Button Premium -->
-          <a href="https://www.google.com/search?q=IGUALO+Nicaragua" target="_blank" rel="noopener noreferrer"
-             style="display: flex; align-items: center; gap: 8px; color: #fff; background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.3); padding: 8px 16px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; text-decoration: none; transition: all 0.3s;"
-             onmouseover="this.style.background='rgba(251, 191, 36, 0.2)'; this.style.borderColor='#fbbf24'; this.style.transform='translateY(-2px)';" 
-             onmouseout="this.style.background='rgba(251, 191, 36, 0.1)'; this.style.borderColor='rgba(251, 191, 36, 0.3)'; this.style.transform='translateY(0)';">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="#fbbf24" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-            </svg>
-            Califícanos en Google
-          </a>
-        </div>
+      <div class="ft-bottom">
+        <p>&copy; {% now "Y" %} IGUALO · Hecho con ❤️ para Nicaragua.</p>
+        <button type="button" class="ft-top" data-ft-top aria-label="Volver arriba"><i data-lucide="arrow-up"></i> Volver arriba</button>
       </div>
     </div>
   </footer>
+  <script>
+  (function () {
+    // En pantallas chicas las columnas empiezan cerradas (acordeón)
+    if (window.matchMedia("(max-width: 720px)").matches) {
+      document.querySelectorAll(".ft-col").forEach(function (d) { d.removeAttribute("open"); });
+    }
+    var top = document.querySelector("[data-ft-top]");
+    if (top) top.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  })();
+  </script>
 
   <!-- Lucide Icons Library -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1017,13 +1103,28 @@
 
     const toggle = document.getElementById('navbar-toggle');
     const menu = document.getElementById('navbar-menu');
+    const backdrop = document.getElementById('navbar-backdrop');
+    if (backdrop) backdrop.addEventListener('click', () => toggle && toggle.click());
 
     if (toggle && menu) {
-      toggle.addEventListener('click', () => {
-        toggle.classList.toggle('is-active');
-        menu.classList.toggle('is-active');
-        document.body.style.overflow = menu.classList.contains('is-active') ? 'hidden' : 'auto';
-      });
+      const setMenu = (open) => {
+        toggle.classList.toggle('is-active', open);
+        menu.classList.toggle('is-active', open);
+        if (backdrop) backdrop.classList.toggle('is-active', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+        // Bloquear el scroll en <html> (en <body> rompe el navbar sticky)
+        document.documentElement.style.overflow = open ? 'hidden' : '';
+      };
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.addEventListener('click', () => setMenu(!menu.classList.contains('is-active')));
+      // Cerrar al tocar un enlace del menú o con Escape
+      menu.addEventListener('click', (e) => { if (e.target.closest('a[href]')) setMenu(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('is-active')) setMenu(false); });
+      // Si se agranda la ventana a escritorio, cerrar y desbloquear scroll
+      window.addEventListener('resize', () => { if (window.innerWidth > 768 && menu.classList.contains('is-active')) setMenu(false); });
+      // Al volver con el botón "atrás" (bfcache) el menú no debe quedar abierto
+      window.addEventListener('pageshow', () => setMenu(false));
     }
 
     function toggleConfigSubmenu(e) {
@@ -1032,6 +1133,8 @@
       const arrow = document.querySelector('.dropdown-trigger .arrow');
       submenu.classList.toggle('is-active');
       arrow.style.transform = submenu.classList.contains('is-active') ? 'rotate(180deg)' : 'rotate(0)';
+      const trg = document.querySelector('.dropdown-trigger');
+      if (trg) trg.setAttribute('aria-expanded', submenu.classList.contains('is-active') ? 'true' : 'false');
     }
 
     // Cerrar dropdown al hacer clic fuera
@@ -1095,6 +1198,8 @@
 
     function acceptAllCookies() {
       localStorage.setItem('igualo_cookies_accepted', 'all');
+      localStorage.setItem('igualo_analytics_consent', 'true');
+      if (window.igualoLoadGTM) window.igualoLoadGTM();
       localStorage.setItem('igualo_marketing_consent', 'true'); // Guardamos para el futuro
       syncConsentWithBackend(true, true);
       document.getElementById('cookie-banner').classList.remove('is-active');
@@ -1103,6 +1208,9 @@
     function saveCookiePreferences() {
       const mark = document.getElementById('pref-marketing').checked;
       localStorage.setItem('igualo_cookies_accepted', 'custom');
+      var analytics = document.getElementById('pref-analytics').checked;
+      localStorage.setItem('igualo_analytics_consent', analytics ? 'true' : 'false');
+      if (analytics && window.igualoLoadGTM) window.igualoLoadGTM();
       localStorage.setItem('igualo_marketing_consent', mark ? 'true' : 'false');
       syncConsentWithBackend(mark, mark);
       closeCookiePreferences();
@@ -1143,18 +1251,35 @@
   <script>
     function updateFileName(input) {
       const label = document.getElementById('bug-file-label');
+      const drop = input.closest('.bm-drop');
       if (input.files.length > 0) {
         label.textContent = input.files[0].name;
-        label.style.color = 'var(--primary)';
+        if (drop) drop.classList.add('has-file');
       } else {
-        label.textContent = 'Seleccionar imagen...';
-        label.style.color = 'var(--text-muted)';
+        label.textContent = 'Tocá para adjuntar una imagen';
+        if (drop) drop.classList.remove('has-file');
       }
     }
     function openBugModal() {
+      // Si se abre desde el menú móvil, cerrarlo primero
+      const navMenu = document.getElementById('navbar-menu');
+      if (navMenu && navMenu.classList.contains('is-active')) document.getElementById('navbar-toggle').click();
       document.getElementById('bug-modal').classList.add('is-active');
-      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+      setTimeout(() => { const t = document.getElementById('bm-desc'); if (t && window.innerWidth > 768) t.focus(); }, 150);
     }
+    (function () {
+      const t = document.getElementById('bm-desc'), c = document.getElementById('bm-count');
+      if (t && c) t.addEventListener('input', () => { c.textContent = t.value.length; });
+      // La captura de pantalla no existe en celulares: ocultar el botón
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) {
+        const b = document.querySelector('.bm-capture'); if (b) b.style.display = 'none';
+      }
+      document.addEventListener('keydown', (e) => {
+        const m = document.getElementById('bug-modal');
+        if (e.key === 'Escape' && m && m.classList.contains('is-active')) closeBugModal();
+      });
+    })();
     function captureScreen() {
       const btn = document.querySelector('.capture-screen-btn');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
@@ -1162,7 +1287,7 @@
         return;
       }
       btn.disabled = true;
-      btn.textContent = 'Seleccionando pantalla...';
+      btn.textContent = 'Elegí la pantalla…';
       navigator.mediaDevices.getDisplayMedia({ video: true })
         .then(stream => {
           const video = document.createElement('video');
@@ -1183,22 +1308,22 @@
                 input.files = dt.files;
                 updateFileName(input);
                 const preview = document.getElementById('bug-screenshot-preview');
-                preview.innerHTML = '<img src="' + canvas.toDataURL('image/png') + '"><p class="bug-preview-note">✔ Captura lista para enviar</p>';
+                preview.innerHTML = '<img src="' + canvas.toDataURL('image/png') + '"><p class="bug-preview-note">✓ Captura lista para enviar</p>';
                 preview.style.display = 'block';
                 btn.disabled = false;
-                btn.textContent = '🖥️ Volver a capturar pantalla';
+                btn.textContent = 'Volver a capturar';
               }, 'image/png');
             }, 300);
           };
         })
         .catch(() => {
           btn.disabled = false;
-          btn.textContent = '🖥️ Capturar pantalla ahora';
+          btn.textContent = 'Capturar esta pantalla';
         });
     }
     function closeBugModal() {
       document.getElementById('bug-modal').classList.remove('is-active');
-      document.body.style.overflow = 'auto';
+      document.documentElement.style.overflow = '';
     }
     window.onclick = function (event) {
       let modal = document.getElementById('bug-modal');

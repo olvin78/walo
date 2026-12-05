@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static home_tags %}
+{% block title %}Notificaciones | Igualo{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}page-home page-notify{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}"><link rel="stylesheet" href="{% static 'css/pages/notify.css' %}">{% endblock %}
+{% block content %}
+<div class="hx nt nt-wide">
+  <header class="nt-hero"><div class="hx-wrap">
+    <span class="nt-ic">🔔</span>
+    <div>
+      <h1>Notificaciones</h1>
+      <p>{% if unread_total %}Tenés <b>{{ unread_total }}</b> aviso{{ unread_total|pluralize }} nuevo{{ unread_total|pluralize }}.{% else %}Estás al día. Acá te avisamos de ofertas, alertas, bajadas de precio y opiniones.{% endif %}</p>
+    </div>
+    <div class="nt-hero-links">
+      <a class="hx-btn hx-btn-ghost" href="{% url 'favorites' %}#busquedas" title="Te avisamos cuando publiquen lo que buscás"><i data-lucide="search"></i> Alertas de búsqueda{% if alerts_count %} <span class="nt-pill">{{ alerts_count }}</span>{% endif %}</a>
+      <a class="hx-btn hx-btn-ghost" href="{% url 'favorites' %}#avisos" title="Anuncios que vigilás por si bajan de precio"><i data-lucide="trending-down"></i> Avisos de precio{% if watches_count %} <span class="nt-pill">{{ watches_count }}</span>{% endif %}</a>
+    </div>
+  </div></header>
+
+  <div class="hx-wrap nt-body">
+    {% if tabs.0.2 %}
+    <nav class="nt-tabs" aria-label="Filtrar avisos">
+      {% for key, label, n, emoji in tabs %}
+      <a href="?{% if key %}tipo={{ key }}{% endif %}" class="{% if kind == key %}is-on{% endif %}"><span>{{ emoji }}</span> {{ label }} <em>{{ n }}</em></a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+
+    {% if has_items %}
+      {% for label, items in groups %}
+      <section class="nt-group">
+        <h2>{{ label }}</h2>
+        <div class="nt-grid">
+          {% for n in items %}
+          <a class="nt-card nt-c-{{ n.ui_color }}{% if n.is_new %} is-new{% endif %}" href="{{ n.link }}">
+            <div class="nt-media">
+              {% if n.related_listing and n.related_listing.image %}
+                <img src="{{ n.related_listing.get_thumb }}" alt="" loading="lazy">
+              {% else %}
+                <span class="nt-art">{{ n.ui_emoji }}</span>
+              {% endif %}
+              <span class="nt-kind"><span>{{ n.ui_emoji }}</span> {{ n.ui_label }}</span>
+              {% if n.is_new %}<span class="nt-new">Nueva</span>{% endif %}
+            </div>
+            <div class="nt-body-c">
+              <b>{{ n.title }}</b>
+              <p>{{ n.body }}</p>
+              <div class="nt-foot">
+                <time>{{ n.created_at|ago }}</time>
+                <span class="nt-cta">{{ n.ui_cta }} <i data-lucide="arrow-right"></i></span>
+              </div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    {% else %}
+    <div class="nt-empty">
+      <span>📭</span>
+      <h2>{% if kind %}No hay avisos de este tipo{% else %}Todavía no tenés notificaciones{% endif %}</h2>
+      <p>Cuando alguien te haga una oferta, guarde tu anuncio o te califique, lo vas a ver acá. Y si creás una <b>alerta</b>, te avisamos apenas publiquen lo que buscás.</p>
+      <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}"><i data-lucide="bell-plus"></i> Crear una alerta en Explorar</a>
+    </div>
+    {% endif %}
+
+    <aside class="nt-tips">
+      <div><span>🔔</span><b>Alertas de búsqueda</b><p>En Explorar buscá algo y tocá «Avisarme».</p></div>
+      <div><span>❤️</span><b>Guardá favoritos</b><p>Te avisamos si bajan de precio o vuelven a estar disponibles.</p></div>
+      <div><span>💬</span><b>Mensajes</b><p>Los chats tienen su propio contador en «Mensajes».</p></div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

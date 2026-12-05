@@ -1,1862 +1,416 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags %}
 
-{% block title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}
-{% block meta_description %}Publicá anuncios gratis y hacé compras seguras en Nicaragua con IGUALO. El mejor marketplace local para vender celulares, carros, motos, ropa, tecnología y más.{% endblock %}
-{% block og_title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}
-{% block og_description %}Publicá anuncios gratis y descubrí las mejores compras en Nicaragua. Marketplace local con ofertas cerca de vos.{% endblock %}
-{% block twitter_title %}IGUALO | Compras y Anuncios Gratis en Nicaragua{% endblock %}
-{% block twitter_description %}Publicá anuncios gratis y descubrí las mejores compras en Nicaragua con IGUALO.{% endblock %}
+{% block title %}IGUALO | Comprá y vendé en Nicaragua — Marketplace local{% endblock %}
+{% block meta_description %}Miles de anuncios en Nicaragua: celulares, vehículos, hogar, moda, inmuebles y más. Publicá gratis y vendé rápido con IGUALO.{% endblock %}
+{% block og_title %}IGUALO | Marketplace en Nicaragua{% endblock %}
+{% block og_description %}Comprá y vendé cerca de vos. Anuncios reales en todo Nicaragua.{% endblock %}
+{% block twitter_title %}IGUALO | Marketplace en Nicaragua{% endblock %}
+{% block twitter_description %}Comprá y vendé cerca de vos. Anuncios reales en todo Nicaragua.{% endblock %}
 {% block canonical %}{{ site_url }}/{% endblock %}
 {% block og_url %}{{ site_url }}/{% endblock %}
-{% block og_image %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}
-{% block body_class %}page-home-pro{% endblock %}
+{% block body_class %}page-home-v2{% endblock %}
 
 {% block extra_head %}
-<script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "IGUALO",
-    "url": "{{ site_url }}/",
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": "{{ site_url }}/explorar/?q={search_term_string}",
-      "query-input": "required name=search_term_string"
-    }
-  }
-</script>
-<script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "IGUALO",
-    "url": "{{ site_url }}/",
-    "logo": "{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}"
-  }
-</script>
-<style>
-  .city-grid-pro {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 20px;
-    margin-top: 40px;
-  }
-  .city-card-pro {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 24px;
-    padding: 30px 20px;
-    text-decoration: none;
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 15px;
-    position: relative;
-    overflow: hidden;
-    backdrop-filter: blur(10px);
-  }
-  .city-card-pro::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; height: 4px;
-    background: var(--primary);
-    opacity: 0;
-    transition: 0.3s;
-  }
-  .city-card-pro:hover {
-    transform: translateY(-12px);
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(34, 197, 94, 0.4);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  }
-  .city-card-pro:hover::before { opacity: 1; }
-  
-  .city-icon-wrapper {
-    width: 56px;
-    height: 56px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--primary);
-    transition: all 0.4s;
-  }
-  .city-card-pro:hover .city-icon-wrapper {
-    background: var(--primary);
-    color: #000;
-    transform: rotate(12deg) scale(1.1);
-    box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
-  }
-  .city-info-pro h3 {
-    color: #fff;
-    font-size: 1.15rem;
-    font-weight: 800;
-    margin: 0;
-    letter-spacing: -0.5px;
-  }
-  .city-explore-label {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    opacity: 0.6;
-    transition: 0.3s;
-  }
-  .city-card-pro:hover .city-explore-label {
-    opacity: 1;
-    color: var(--primary);
-  }
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js">
 {% endblock %}
 
 {% block content %}
-<!-- DISEÑO FULL-STACK PRO: FOCO EN UX, CONVERSIÓN Y ESTÉTICA -->
-<div class="pro-landing">
+{% with sell_url=user.is_authenticated|yesno:"/publicar/,/registro/" %}
+<div class="hx" id="hx">
 
-    <!-- 1. HERO SEARCH (REMODELADO PRO) -->
-    <section class="section-hero">
-        <div class="hero-bg-wrapper">
-            <img src="{% static 'img/igualo_hero_bg_nicaragua.png' %}" alt="Marketplace Igualo en Nicaragua" class="hero-ken-burns" fetchpriority="high">
-            <div class="hero-overlay"></div>
+  {# ================================ HERO ================================ #}
+  <section class="hx-hero">
+    <div class="hx-hero-bg" aria-hidden="true">
+      <div class="hx-blob hx-blob-1"></div><div class="hx-blob hx-blob-2"></div><div class="hx-blob hx-blob-3"></div>
+      {# Isla de Ometepe: volcanes Concepción y Maderas sobre el lago Cocibolca #}
+      <svg class="hx-volcanoes" viewBox="0 0 1440 160" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="hxV1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c55e" stop-opacity=".22"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></linearGradient>
+          <linearGradient id="hxV2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".18"/><stop offset="1" stop-color="#0b1120" stop-opacity="0"/></linearGradient>
+          <linearGradient id="hxLake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".06"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient>
+        </defs>
+        <!-- cordillera lejana -->
+        <path fill="url(#hxV2)" d="M0 89 L120 66 L230 77 L330 50 L420 71 L560 57 L700 73 L820 60 L960 76 L1080 54 L1200 72 L1320 62 L1440 75 L1440 121 L0 121 Z"/>
+        <!-- Ometepe: Concepción (cónico) y Maderas (redondeado) -->
+        <path fill="url(#hxV1)" d="M640 121 L790 24 Q812 10 834 24 L960 97 Q1000 111 1040 97 Q1100 60 1160 66 Q1215 71 1260 97 L1330 121 Z"/>
+        <path fill="none" stroke="#4ade80" stroke-opacity=".28" stroke-width="1.5" d="M640 121 L790 24 Q812 10 834 24 L960 97 Q1000 111 1040 97 Q1100 60 1160 66 Q1215 71 1260 97 L1330 121"/>
+        <!-- lago Cocibolca y reflejos -->
+        <rect x="0" y="121" width="1440" height="39" fill="url(#hxLake)"/>
+        <g stroke="#7dd3fc" stroke-opacity=".16" stroke-width="2" stroke-linecap="round">
+          <path d="M700 130 H940"/><path d="M760 138 H900"/><path d="M1040 133 H1250"/><path d="M1090 141 H1200"/><path d="M180 135 H380"/><path d="M1380 132 H1440"/>
+        </g>
+      </svg>
+    </div>
+    <div class="hx-wrap hx-hero-grid">
+      <div>
+        <div class="hx-pill" data-hero><b>EN VIVO</b><span class="hx-live"></span>Nuevos anuncios cada día</div>
+        <h1 class="hx-h1">
+          <span class="hx-line"><span data-hero-line>Comprá y vendé</span></span>
+          <span class="hx-line"><span data-hero-line>lo que querés,</span></span>
+          <span class="hx-line"><span data-hero-line class="hx-grad">cerca de vos.</span></span>
+        </h1>
+        <p class="hx-lead" data-hero>El marketplace de Nicaragua para encontrar celulares, carros, muebles, casas y mucho más. Hablá directo con el vendedor y cerrá el trato sin comisiones.</p>
+
+        <form class="hx-search" action="{% url 'explore' %}" method="get" role="search" data-hero>
+          <label class="hx-field">
+            <i data-lucide="search"></i>
+            <input type="search" name="q" placeholder="¿Qué buscás?" aria-label="Buscar" autocomplete="off">
+          </label>
+          <div class="hx-search-row">
+            {# Desplegables propios (los <select> nativos se salían de la pantalla) #}
+            <div class="hx-field hx-field-sel" data-dd>
+              <i data-lucide="layout-grid"></i>
+              <input type="hidden" name="category" value="" disabled data-dd-input>
+              <button type="button" class="hx-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Categoría">
+                <span data-dd-label data-placeholder="Categoría">Categoría</span>
+              </button>
+              <div class="hx-dd-panel" role="listbox" aria-label="Categoría" hidden>
+                <div class="hx-dd-head"><b>Categoría</b><button type="button" class="hx-dd-close" data-dd-close aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+                <ul class="hx-dd-list">
+                  <li role="option" tabindex="-1" data-value="" aria-selected="true"><span class="hx-dd-ic">✨</span>Todas las categorías</li>
+                  {% for c in categories %}<li role="option" tabindex="-1" data-value="{{ c.slug }}" aria-selected="false"><span class="hx-dd-ic">{{ c.icon }}</span>{{ c.name }}</li>{% endfor %}
+                </ul>
+              </div>
+            </div>
+            <div class="hx-field hx-field-sel" data-dd>
+              <i data-lucide="map-pin"></i>
+              <input type="hidden" name="location" value="" disabled data-dd-input>
+              <button type="button" class="hx-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ubicación">
+                <span data-dd-label data-placeholder="Todo el país">Todo el país</span>
+              </button>
+              <div class="hx-dd-panel" role="listbox" aria-label="Ubicación" hidden>
+                <div class="hx-dd-head"><b>¿Dónde buscás?</b><button type="button" class="hx-dd-close" data-dd-close aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+                <label class="hx-dd-search"><i data-lucide="search"></i><input type="text" placeholder="Buscar departamento…" data-dd-filter autocomplete="off"></label>
+                <ul class="hx-dd-list">
+                  <li role="option" tabindex="-1" data-value="" aria-selected="true"><span class="hx-dd-ic">🇳🇮</span>Todo el país</li>
+                  {% for d in all_departments %}<li role="option" tabindex="-1" data-value="{{ d.name }}" aria-selected="false"><span class="hx-dd-ic"><i data-lucide="map-pin"></i></span>{{ d.name }}</li>{% endfor %}
+                </ul>
+                <p class="hx-dd-empty" hidden>No encontramos ese departamento.</p>
+              </div>
+            </div>
+          </div>
+          <button class="hx-btn hx-btn-primary" type="submit"><i data-lucide="search"></i><span>Buscar</span></button>
+        </form>
+
+        <div class="hx-popular" data-hero>
+          <span>Popular:</span>
+          <a href="{% url 'explore' %}?q=iPhone">iPhone</a>
+          <a href="{% url 'explore' %}?q=Toyota">Toyota</a>
+          <a href="{% url 'explore' %}?q=Moto">Motos</a>
+          <a href="{% url 'explore' %}?q=Laptop">Laptops</a>
+          <a href="{% url 'explore' %}?q=PlayStation">PlayStation</a>
+          <a href="{% url 'explore' %}?q=Casa">Casas</a>
         </div>
-        <div class="container hero-container">
-            <div class="hero-content">
-                <h1>El marketplace líder de Nicaragua para <br> <span class="text-primary">compras y anuncios gratis.</span></h1>
-                <p>Miles de productos verificados. Sin trampas, sin comisiones.</p>
-                
-                <div class="search-box-impact">
-                    <form action="/" method="GET" class="search-form-pro">
-                        <div class="input-group-pro">
-                            <span class="search-icon">🔍</span>
-                            <input type="text" name="q" value="{{ query|default:'' }}" placeholder="¿Qué buscas? (Ej: iPhone, Vehículos, Hogar...)" required>
-                            <button type="submit" class="btn-search-impact">BUSCAR AHORA</button>
-                        </div>
-                    </form>
+      </div>
 
-                    <div class="search-suggestions">
-                        Populares: 
-                        <a href="{% url 'explore' %}?q=Celulares">Celulares</a>
-                        <a href="{% url 'explore' %}?q=Vehículos">Vehículos</a>
-                        <a href="{% url 'explore' %}?q=Moda">Moda</a>
-                        <a href="{% url 'explore' %}?q=Deportes">Deportes</a>
-                    </div>
-                </div>
-            </div>
+      {% if hero_cards %}
+      <div class="hx-stage" aria-hidden="true">
+        {% for l in hero_cards %}
+        <a href="{{ l.get_absolute_url }}" class="hx-float hx-float-{{ forloop.counter }}" tabindex="-1" data-float="{{ forloop.counter }}">
+          <img src="{{ l.get_medium }}" alt="" loading="lazy" decoding="async">
+          <div class="hx-float-body"><p>{{ l.title }}</p><strong>{{ l|cprice }}</strong></div>
+        </a>
+        {% endfor %}
+        {% with l=latest.0 %}{% if l %}
+        <div class="hx-toast hx-toast-a" data-toast>
+          <span class="hx-ic hx-ic-green"><i data-lucide="sparkles"></i></span>
+          <div>Nuevo anuncio<small>{{ l.title|truncatechars:24 }} · {% if l.city %}{{ l.city.name }}{% else %}Nicaragua{% endif %}</small></div>
         </div>
-    </section>
-
-<style>
-    :root {
-        --glass-bg: rgba(255, 255, 255, 0.03);
-        --glass-border: rgba(255, 255, 255, 0.08);
-    }
-
-    .pro-landing {
-        background: #0b0f1a; color: #fff; font-family: 'Inter', sans-serif;
-    }
-
-    /* HERO NICARAGUA REDESIGN */
-    .section-hero {
-        position: relative;
-        min-height: 65vh; /* Altura más cómoda */
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        padding: 80px 0;
-    }
-
-    .hero-bg-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
-    .hero-ken-burns {
-        width: 100%; height: 100%; object-fit: cover;
-        animation: kenburns 30s infinite alternate ease-in-out;
-    }
-
-    @keyframes kenburns {
-        from { transform: scale(1.05); }
-        to { transform: scale(1.15) translate(-1%, -1%); }
-    }
-
-    .hero-overlay {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        background: linear-gradient(to bottom, 
-            rgba(0,0,0,0.85) 0%, 
-            rgba(0,0,0,0.5) 50%,
-            #0b0f1a 100%
-        );
-        z-index: 1;
-    }
-
-    .hero-container { 
-        position: relative; z-index: 10; 
-        display: flex; flex-direction: column; 
-        align-items: center; justify-content: center;
-        text-align: center; width: 100%;
-    }
-    .hero-content { width: 100%; max-width: 900px; }
-
-    /* Mejora de margen para categorías en móvil similar a explore */
-    @media (max-width: 768px) {
-        .section-hero {
-            padding: 160px 0 60px 0 !important;
-            align-items: flex-start !important;
-            min-height: auto !important;
-        }
-        .section-stories-discovery {
-            padding: 40px 0 56px !important;
-            margin-top: 10px;
-            margin-bottom: 18px;
-        }
-        .stories-scroll {
-            gap: 20px !important;
-            padding-bottom: 18px !important;
-        }
-    }
-
-    .btn-view-all {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 14px 28px;
-        border-radius: 100px;
-        color: #fff;
-        font-weight: 700;
-        text-decoration: none;
-        transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .btn-view-all:hover {
-        background: var(--primary);
-        color: #000;
-        border-color: var(--primary);
-        transform: scale(1.05) translateY(-2px);
-        box-shadow: 0 10px 20px rgba(34, 197, 94, 0.2);
-    }
-    .btn-view-all i { width: 18px; height: 18px; transition: 0.3s; }
-    .btn-view-all:hover i { transform: translateX(5px); }
-
-    </style>
-
-    <!-- 2. HISTORIAS / CATEGORÍAS (APP-FIRST FEEL) -->
-    <section class="section-stories-discovery">
-        <div class="igualo-container">
-            <div class="stories-scroll{% if nav_is_pro %} is-pro{% endif %}" id="storiesScroll">
-                <a href="{% if user.is_authenticated %}/publicar/{% else %}{% url 'account_signup' %}{% endif %}" class="story-btn yours{% if nav_is_pro %} is-pro{% endif %}">
-                    <div class="story-circle-pro"><span>+</span></div>
-                    <p>Vender</p>
-                </a>
-                {% for cat in categories %}
-                <a href="{% url 'category_detail' cat.slug %}" class="story-btn">
-                    <div class="story-circle-pro"><i data-category-icon="{{ cat.icon }}"></i></div>
-                    <p>{{ cat.name }}</p>
-                </a>
-                {% endfor %}
-            </div>
+        {% endif %}{% endwith %}
+        <div class="hx-toast hx-toast-b" data-toast>
+          <span class="hx-ic hx-ic-amber"><i data-lucide="message-circle"></i></span>
+          <div>“¿Todavía disponible?”<small>Chat directo con el vendedor</small></div>
         </div>
-    </section>
+      </div>
+      {% endif %}
+    </div>
+  </section>
 
-    {% if search_results is not None %}
-    <section id="results" class="section-search-results" style="padding: 40px 0; background: #0b0f1a; border-bottom: 1px solid var(--glass-border);">
-        <div class="igualo-container" style="animation: slideUp 0.6s ease-out;">
-            <h3 style="color: var(--primary); margin-bottom: 30px; font-weight: 800; font-size: 1.8rem;">🔍 {{ search_results|length }} resultados para "{{ query }}"</h3>
-            <div class="feed-grid-pro">
-                {% for list in search_results %}
-                <div class="item-card-pro{% if list.is_promoted %} promoted-card{% endif %}">
-                    <a href="{{ list.get_absolute_url }}" class="card-link">
-                        <div class="product-img-wrapper">
-                            {% if list.is_promoted %}
-                            <div class="featured-badge-pro" title="Anuncio Priorizado">
-                                <span class="star-icon">★</span>
-                            </div>
-                            {% endif %}
-                            <img src="{% if list.image %}{{ list.get_thumb }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}" 
-                                 alt="{{ list.title }}" 
-                                 loading="lazy" 
-                                 decoding="async"
-                                 width="400" height="400">
-                            <div class="card-badge-loc">{{ list.location }}</div>
-                        </div>
-                        <div class="card-body-pro">
-                            <div class="card-price">{{ list.display_price }}</div>
-                            <h3 class="card-title-pro" style="color: #fff; text-align: left;">{{ list.title }}</h3>
-                        </div>
-                    </a>
-                </div>
-                {% empty %}
-                <div style="text-align: center; padding: 60px 20px; background: var(--glass-bg); border-radius: 24px; border: 1px solid var(--glass-border);">
-                    <p style="color: rgba(255,255,255,0.5); font-size: 1.1rem;">No encontramos coincidencias exactas para tu búsqueda.</p>
-                </div>
-                {% endfor %}
-            </div>
-            
-            {% if search_results %}
-                {% if user.is_authenticated %}
-                <!-- Botón "Ver más" solo para usuarios registrados -->
-                <div class="results-footer" style="text-align: center; margin-top: 20px; padding-bottom: 40px;">
-                    <a href="{% url 'explore' %}?q={{ query }}" class="btn-view-all">
-                        <span>Ver más resultados para "{{ query }}"</span>
-                        <i data-lucide="arrow-right"></i>
-                    </a>
-                </div>
-                {% else %}
-                <!-- Bloque de Login para usuarios no registrados -->
-                <div class="registration-cta" style="margin-top: 30px; padding: 30px; border: 1px dashed var(--primary); border-radius: 20px; text-align: center;">
-                    <p style="margin-bottom: 20px; color: rgba(255,255,255,0.9); font-weight: 500;">¿Buscas algo más específico? Únete a la comunidad.</p>
-                    <a href="{% url 'account_login' %}" class="btn-primary-glow" style="padding: 15px 40px;">INICIA SESIÓN PARA VER TODOS LOS RESULTADOS</a>
-                </div>
-                {% endif %}
-            {% endif %}
-            
+  {# ============================= CATEGORÍAS ============================= #}
+  <section class="hx-section" id="categorias">
+    <div class="hx-wrap">
+      <div class="hx-head" data-reveal>
+        <div>
+          <div class="hx-eyebrow">Categorías</div>
+          <h2 class="hx-h2">Explorá por categoría</h2>
         </div>
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                const resultsSection = document.getElementById('results');
-                if (resultsSection) {
-                    // Esperamos un momento a que el navegador se asiente
-                    setTimeout(() => {
-                        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 100);
-                }
-            });
-        </script>
-    </section>
-    {% endif %}
-
-    <script>
-        function scrollStories(direction) {
-            const container = document.getElementById('storiesScroll');
-            const scrollAmount = 300;
-            container.scrollBy({
-                left: direction * scrollAmount,
-                behavior: 'smooth'
-            });
-        }
-    </script>
-
-    <!-- 3. EL MARKETPLACE (FEED) -->
-    <section class="section-feed">
-        <div class="igualo-container">
-            <div class="feed-header">
-                <h2>Recién llegados a Igualo</h2>
-                <a href="{% url 'explore' %}" class="btn-explore-cta btn-sell-cta">
-                    Ver todo el mercado
-                    <i data-lucide="arrow-right"></i>
-                </a>
-            </div>
-            <div class="feed-grid-pro feed-carousel-mobile">
-                {% for list in latest_listings %}
-                <div class="item-card-pro{% if list.is_promoted %} promoted-card{% endif %}">
-                    <a href="{{ list.get_absolute_url }}" class="card-link">
-                        <div class="product-img-wrapper">
-                            {% if list.is_promoted %}
-                            <div class="featured-badge-pro" title="Anuncio Priorizado">
-                                <span class="star-icon">★</span>
-                            </div>
-                            {% endif %}
-                            <img src="{% if list.image %}{{ list.get_thumb }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}" 
-                                 alt="{{ list.title }} en {{ list.location }}" 
-                                 loading="lazy" 
-                                 decoding="async"
-                                 width="400" height="400">
-                            <div class="card-badge-loc">{{ list.location }}</div>
-                        </div>
-                        <div class="card-body-pro">
-                            <div class="card-price">{{ list.display_price }}</div>
-                            <h3 class="card-title-pro">{{ list.title }}</h3>
-                        </div>
-                    </a>
-                </div>
-                {% empty %}
-                <p class="text-center" style="grid-column: 1/-1; padding: 40px; color: var(--text-muted);">Aún no hay anuncios. ¡Sé el primero en publicar!</p>
-                {% endfor %}
-            </div>
-            <div style="text-align: center; margin-top: 50px;">
-                <a href="{% if user.is_authenticated %}/publicar/{% else %}{% url 'account_signup' %}{% endif %}" 
-                   class="btn-sell-cta">
-                    <i data-lucide="plus" style="width: 20px; height: 20px; opacity: 0.8;"></i>
-                    Comienza a vender
-                </a>
-            </div>
+        <div class="hx-cats-nav">
+          <a class="hx-link" href="{% url 'explore' %}">Ver todo <i data-lucide="arrow-right"></i></a>
+          <div class="hx-arrows">
+            <button class="hx-arrow" type="button" data-cats-prev aria-label="Categorías anteriores"><i data-lucide="chevron-left"></i></button>
+            <button class="hx-arrow" type="button" data-cats-next aria-label="Más categorías"><i data-lucide="chevron-right"></i></button>
+          </div>
         </div>
-    </section>
+      </div>
+      <div class="hx-cats" data-cats>
+        {% for c in categories %}
+        <a class="hx-cat{% if c.cover %} has-photo{% endif %}" href="{% url 'category_detail' c.slug %}" style="--c: {{ c|catcolor }}">
+          {% if c.cover %}<img class="hx-cat-photo" src="{{ c.cover }}" alt="" loading="lazy" decoding="async">{% endif %}
+          <span class="hx-cat-ic">{{ c.icon }}</span>
+          <b>{{ c.name }}</b>
+          <small>Ver anuncios <i data-lucide="arrow-right"></i></small>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
 
-    <!-- 4. BENTO GRID (PRODUCTO & BENEFICIOS) -->
-    <section class="section-bento">
-        <div class="igualo-container">
-            <div class="bento-grid-pro">
-                <!-- Bloque Venta Grande -->
-                <div class="bento-item bento-main-cta">
-                    <div class="bento-pattern"></div>
-                    <div class="bento-content">
-                        <h2>Convierte lo que no usas en <span class="text-primary">Efectivo.</span></h2>
-                        <p>Publicar es gratis, vender es rápido. Únete a miles de personas que ya lo hacen.</p>
-                        
-                        <div class="bento-pills">
-                            <span class="p-pill"><i data-lucide="sparkles" style="width:14px; height:14px;"></i> 100% Gratis</span>
-                            <span class="p-pill"><i data-lucide="rocket" style="width:14px; height:14px;"></i> Venta Rápida</span>
-                            <span class="p-pill"><i data-lucide="shield-check" style="width:14px; height:14px;"></i> Seguro</span>
-                        </div>
-
-                        <a href="{% url 'signup' %}" class="btn-pro-white">Empezar a Vender ahora</a>
-                    </div>
-                    <div class="bento-visual-pro">
-                        <img src="{% static 'img/igualo_items_to_sell_premium.png' %}" 
-                             alt="Vender productos online en Nicaragua" 
-                             loading="lazy" 
-                             decoding="async"
-                             width="600" height="400">
-                    </div>
-                </div>
-
-                <!-- Bloque Seguridad -->
-                <div class="bento-item bento-glass-safety">
-                    <div class="bento-content">
-                        <h3>Tratos de confianza</h3>
-                        <p>Seguridad y cercanía en cada intercambio en Nicaragua.</p>
-                        <img src="{% static 'img/igualo_community_deal.png' %}" alt="Tratos seguros en Nicaragua" class="bento-img-mini" loading="lazy">
-                    </div>
-                </div>
-
-                <!-- Bloque Comunidad -->
-                <div class="bento-item bento-community">
-                    <div class="bento-pattern"></div>
-                    <div class="bento-content">
-                        <div class="comm-avatars">
-                            <div class="comm-avatar av-1">M</div>
-                            <div class="comm-avatar av-2">J</div>
-                            <div class="comm-avatar av-3">C</div>
-                            <div class="comm-avatar av-4">+</div>
-                        </div>
-                        <h3 class="comm-title">Una comunidad que crece cada día</h3>
-                        <p class="comm-text">Sumate a la red de compra y venta más cercana de Nicaragua. Publicá gratis y descubrí oportunidades en tu zona.</p>
-                        <a href="{% url 'signup' %}" class="comm-cta">Únete gratis <i data-lucide="arrow-right"></i></a>
-                    </div>
-                </div>
-            </div>
+  {# ============================ RECIÉN PUBLICADOS ============================ #}
+  <section class="hx-section" id="recientes" style="padding-top: 0">
+    <div class="hx-wrap">
+      <div class="hx-head" data-reveal>
+        <div>
+          <div class="hx-eyebrow">Recién publicados</div>
+          <h2 class="hx-h2">Lo último en Nicaragua</h2>
         </div>
-    </section>
+        <a class="hx-link" href="{% url 'explore' %}?sort=-created_at">Ver todos <i data-lucide="arrow-right"></i></a>
+      </div>
 
-    <!-- 4.5 CÓMO FUNCIONA -->
-    <section class="section-how-it-works">
-        <div class="igualo-container">
-            <div class="how-header">
-                <h2>Comprar y vender, <span class="text-primary">simplificado.</span></h2>
-                <p>Diseñado para que encuentres lo que buscas en segundos y publiques en minutos, sin intermediarios.</p>
-            </div>
-            
-            <div class="steps-grid-pro">
-                <div class="step-card-pro">
-                    <div class="step-number">01</div>
-                    <div class="step-icon-pro"><i data-lucide="search" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
-                    <h3>Busca o Publica</h3>
-                    <p>Encuentra tesoros locales o toma una foto de lo que ya no usas y súbelo gratis a la plataforma.</p>
-                </div>
-                
-                <div class="step-card-pro">
-                    <div class="step-number">02</div>
-                    <div class="step-icon-pro"><i data-lucide="message-square" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
-                    <h3>Contacta Directo</h3>
-                    <p>Habla o envía un WhatsApp al vendedor o comprador al instante para resolver dudas.</p>
-                </div>
-                
-                <div class="step-card-pro">
-                    <div class="step-number">03</div>
-                    <div class="step-icon-pro"><i data-lucide="handshake" style="width: 32px; height: 32px; color: var(--primary);"></i></div>
-                    <h3>Trato Hecho</h3>
-                    <p>Acuerda el lugar y la forma de pago en persona. Fácil, rápido y 100% libre de comisiones.</p>
-                </div>
-            </div>
+      {% if latest %}
+      <div class="hx-tabs" role="tablist" aria-label="Filtrar por categoría">
+        <button class="hx-tab is-active" type="button" role="tab" aria-selected="true" data-tab="">Todo</button>
+        {% for c in feed_tabs %}<button class="hx-tab" type="button" role="tab" aria-selected="false" data-tab="{{ c.slug }}">{{ c.icon }} {{ c.name }}</button>{% endfor %}
+      </div>
+      <div class="hx-grid" data-feed>
+        {% for l in latest %}{% include "core/partials/hx_card.html" with l=l %}{% endfor %}
+      </div>
+      <div class="hx-more"><a class="hx-btn hx-btn-ghost" href="{% url 'explore' %}">Explorar todos los anuncios <i data-lucide="arrow-right"></i></a></div>
+      {% else %}
+      <div class="hx-empty">
+        <p>Todavía no hay anuncios publicados. ¡Sé el primero!</p>
+        <a class="hx-btn hx-btn-primary" href="{{ sell_url }}"><i data-lucide="plus"></i> Publicar gratis</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ============================= DESTACADOS ============================= #}
+  {% if featured %}
+  <section class="hx-section hx-featured" id="destacados" style="padding-top: 0">
+    <div class="hx-wrap">
+      <div class="hx-head" data-reveal>
+        <div>
+          <div class="hx-eyebrow" style="color: var(--hx-amber)">Selección</div>
+          <h2 class="hx-h2">Destacados de la semana</h2>
+          <p class="hx-sub">Los anuncios que más están mirando en IGUALO.</p>
         </div>
-    </section>
-
-    {% if system_payments_enabled %}
-    <!-- 5. GESTIÓN PRO: Herramientas para el usuario -->
-    <section class="section-pro-tools" id="soluciones-pro">
-        <div class="igualo-container">
-            <div class="tools-grid-pro">
-                <div class="tools-text">
-                    <span class="pro-tag">SOLUCIONES PRO</span>
-                    <h2>Gestiona tus ventas con control total.</h2>
-                    <p>En Igualo no solo publicas; tienes un panel completo para cerrar tratos con éxito.</p>
-                    <ul class="tools-list">
-                        <li><strong>Chat en Tiempo Real:</strong> Habla con compradores al instante.</li>
-                        <li><strong>Favoritos:</strong> Mira quién está interesado en tus cosas.</li>
-                        <li><strong>Perfil Verificado:</strong> Construye tu reputación y vende más rápido.</li>
-                    </ul>
-                    <a href="{% url 'signup' %}" class="btn-primary-glow">CREAR MI CUENTA GRATIS</a>
-                </div>
-                <div class="tools-visual-card">
-                    <img src="{% static 'img/igualo_dashboard_mockup.png' %}" alt="Panel de ventas de Igualo" loading="lazy" style="width: 100%; height: 100%; object-fit: contain; transform: scale(1.1);">
-                </div>
-            </div>
+        <div class="hx-arrows">
+          <button class="hx-arrow" type="button" data-rail-prev aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+          <button class="hx-arrow" type="button" data-rail-next aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
         </div>
-    </section>
-    {% endif %}
+      </div>
+      <div class="hx-rail" data-rail>
+        {% for l in featured %}{% include "core/partials/hx_card.html" with l=l seller=True big=True nofx=True %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
 
-    <!-- 6. PRUEBA SOCIAL: Historias de Éxito -->
-    <section class="section-testimonials" style="margin-bottom: 10px !important; padding-bottom: 40px !important;">
-        <div class="igualo-container">
-            <div class="section-header-centered">
-                <span class="pro-tag">COMUNIDAD</span>
-                <h2>Historias Reales en Igualo.</h2>
-                <p>Miles de nicaragüenses ya están transformando su forma de comprar y vender.</p>
-            </div>
-            <div class="testimonials-grid">
-                <div class="testimonial-card">
-                    <div class="testi-user">
-                        <div class="testi-avatar">
-                            <img src="{% static 'img/testi_carlos.png' %}" alt="Carlos en Managua - IGUALO" loading="lazy" decoding="async">
-                        </div>
-                        <div class="testi-meta">
-                            <strong>@carlos_mga</strong>
-                            <span>Managua</span>
-                        </div>
-                    </div>
-                    <p class="testi-text">"Ayer publiqué mi laptop vieja y hoy ya cerramos el trato en Metrocentro. ¡Súper rápido y seguro!"</p>
-                </div>
-                <div class="testimonial-card">
-                    <div class="testi-user">
-                        <div class="testi-avatar">
-                            <img src="{% static 'img/testi_elena.png' %}" alt="Elena en León - IGUALO" loading="lazy" decoding="async">
-                        </div>
-                        <div class="testi-meta">
-                            <strong>@elena_leon</strong>
-                            <span>León</span>
-                        </div>
-                    </div>
-                    <p class="testi-text">"Lo que más me gusta es el chat directo. Pude hablar con el vendedor y aclarar todas mis dudas antes de ir."</p>
-                </div>
-                <div class="testimonial-card">
-                    <div class="testi-user">
-                        <div class="testi-avatar">
-                            <img src="{% static 'img/testi_jorge.png' %}" alt="Jorge en Estelí - IGUALO" loading="lazy" decoding="async">
-                        </div>
-                        <div class="testi-meta">
-                            <strong>@jorge_estelí</strong>
-                            <span>Estelí</span>
-                        </div>
-                    </div>
-                    <p class="testi-text">"Encontré unos zapatos que buscaba hace meses a mitad de precio. La comunidad es muy amable."</p>
-                </div>
-            </div>
+  {# ================================ CHAT ================================ #}
+  <section class="hx-section hx-chat-sec" id="chat">
+    <div class="hx-wrap hx-chat-grid">
+      <div class="hx-chat-copy" data-reveal>
+        <div class="hx-eyebrow" style="color: var(--hx-teal)">Chat integrado</div>
+        <h2 class="hx-h2">Hablá <span class="hx-grad">directo</span> con el vendedor.</h2>
+        <p class="hx-sub">Sin intermediarios y sin dar tu número de teléfono. Preguntá, pedí más fotos y negociá el precio desde el mismo anuncio, en segundos.</p>
+        <ul class="hx-chat-feats">
+          <li><span class="hx-ic hx-ic-teal"><i data-lucide="shield-check"></i></span><div><b>Tu número queda privado</b><span>Todo pasa dentro de IGUALO.</span></div></li>
+          <li><span class="hx-ic hx-ic-amber"><i data-lucide="hand-coins"></i></span><div><b>Hacé una oferta</b><span>Proponé tu precio con un toque.</span></div></li>
+          <li><span class="hx-ic hx-ic-violet"><i data-lucide="mic"></i></span><div><b>Fotos y notas de voz</b><span>Mostrá y explicá sin escribir tanto.</span></div></li>
+          <li><span class="hx-ic hx-ic-green"><i data-lucide="check-check"></i></span><div><b>Sabés cuándo te leen</b><span>Visto ✓✓ y avisos al instante.</span></div></li>
+        </ul>
+        <div class="hx-sell-actions">
+          <a class="hx-btn hx-btn-primary" href="{% if user.is_authenticated %}{% url 'inbox' %}{% else %}{% url 'explore' %}{% endif %}"><i data-lucide="message-circle"></i> {% if user.is_authenticated %}Ir a mis mensajes{% else %}Encontrá algo y escribile{% endif %}</a>
+          {% if not user.is_authenticated %}<a class="hx-btn hx-btn-ghost" href="{% url 'signup' %}">Crear cuenta gratis</a>{% endif %}
         </div>
-    </section>
-    
-    <!-- 7. CIUDADES DESTACADAS (SEO LOCAL) -->
-    <section class="section-cities" style="margin: 0 !important; padding: 40px 0 60px !important; border-top: 1px solid rgba(255,255,255,0.08);">
-        <div class="igualo-container">
-            <div style="display: flex; flex-direction: column; gap: 20px; text-align: center;">
-                <h2 style="font-size: 2.2rem; font-weight: 900; letter-spacing: -1px;">Ciudades destacadas</h2>
-                <p style="color: var(--text-muted);">Explora anuncios locales en las principales ciudades de Nicaragua.</p>
-                <div class="city-grid-pro">
-                    <a href="{% url 'city_landing' 'managua' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Managua</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-                    
-                    <a href="{% url 'city_landing' 'leon' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>León</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
+      </div>
 
-                    <a href="{% url 'city_landing' 'granada' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Granada</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'masaya' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Masaya</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'esteli' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Estelí</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'matagalpa' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Matagalpa</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'boaco' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Boaco</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'carazo' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Carazo</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'chinandega' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Chinandega</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'chontales' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Chontales</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'jinotega' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Jinotega</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'madriz' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Madriz</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'nueva-segovia' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Nueva Segovia</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'rivas' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Rivas</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'rio-san-juan' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Río San Juan</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'raccn' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Costa Caribe Norte</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-
-                    <a href="{% url 'city_landing' 'raccs' %}" class="city-card-pro">
-                        <div class="city-icon-wrapper">
-                            <i data-lucide="map-pin"></i>
-                        </div>
-                        <div class="city-info-pro">
-                            <h3>Costa Caribe Sur</h3>
-                        </div>
-                        <span class="city-explore-label">Explorar</span>
-                    </a>
-                </div>
-            </div>
+      {% with l=chat_item %}
+      <div class="hx-chatbox" aria-hidden="true" data-chat>
+        <div class="hx-chat-top">
+          <span class="hx-avatar hx-avatar-lg">MR</span>
+          <div class="hx-chat-who"><b>María R. <i data-lucide="badge-check" class="hx-verified"></i></b><small><span class="hx-online"></span>En línea</small></div>
+          <i data-lucide="phone-off" class="hx-chat-top-ic"></i>
         </div>
-    </section>
-
-    <!-- 7b. COMPROMISO AMBIENTAL – PREMIUM REDESIGN -->
-    <section class="eco-section-premium">
-        <div class="igualo-container">
-            <!-- Badge superior -->
-            <div class="eco-top-badge">
-                <span class="eco-leaf-icon"><i data-lucide="leaf" style="width: 14px; height: 14px; color: var(--primary);"></i></span>
-                <span>Compromiso Ambiental</span>
-            </div>
-
-            <!-- Heading central -->
-            <div class="eco-heading-block">
-                <h2 class="eco-main-title">Cada compra es<br><span class="eco-title-highlight">un acto verde.</span></h2>
-                <p class="eco-subtitle">En Igualo, el comercio de segunda mano no es solo economía —<br class="eco-br-hide"> es la forma más poderosa de proteger el planeta.</p>
-            </div>
-
-            <!-- Pilares del compromiso -->
-            <div class="eco-impact-grid">
-                <div class="eco-impact-card">
-                    <div class="eco-impact-icon"><i data-lucide="recycle" style="width: 40px; height: 40px; color: var(--primary);"></i></div>
-                    <div class="eco-impact-stat eco-impact-stat--text">Segunda<span class="eco-stat-unit"> vida</span></div>
-                    <div class="eco-impact-label">Cada artículo que comprás o vendés usado evita que se fabrique uno nuevo</div>
-                </div>
-                <div class="eco-impact-card eco-impact-card--featured">
-                    <div class="eco-impact-icon"><i data-lucide="leaf" style="width: 40px; height: 40px; color: var(--primary);"></i></div>
-                    <div class="eco-impact-stat eco-impact-stat--text">Menos<span class="eco-stat-unit"> basura</span></div>
-                    <div class="eco-impact-label">Darle una segunda oportunidad a un producto es sacarlo del vertedero</div>
-                </div>
-                <div class="eco-impact-card">
-                    <div class="eco-impact-icon"><i data-lucide="map-pin" style="width: 40px; height: 40px; color: var(--primary);"></i></div>
-                    <div class="eco-impact-stat eco-impact-stat--text">Comercio<span class="eco-stat-unit"> local</span></div>
-                    <div class="eco-impact-label">Comprar cerca de vos reduce el transporte y la huella de carbono</div>
-                </div>
-            </div>
-
-            <!-- Imagen + puntos clave -->
-            <div class="eco-bottom-row">
-                <div class="eco-image-block">
-                    <img src="{% static 'img/igualo_ambiente.png' %}" alt="IGUALO comprometido con el medio ambiente" class="eco-photo">
-                    <div class="eco-image-pill">🌍 Nicaragua más verde</div>
-                </div>
-                <div class="eco-points-block">
-                    <div class="eco-point">
-                        <div class="eco-point-icon"><i data-lucide="refresh-ccw" style="width: 22px; height: 22px; color: var(--primary);"></i></div>
-                        <div>
-                            <strong>Segunda vida, primer beneficio</strong>
-                            <p>Cada artículo reutilizado es un artículo menos que se fabrica, envasa y transporta.</p>
-                        </div>
-                    </div>
-                    <div class="eco-point">
-                        <div class="eco-point-icon"><i data-lucide="trees" style="width: 22px; height: 22px; color: var(--primary);"></i></div>
-                        <div>
-                            <strong>Menos producción, más planeta</strong>
-                            <p>Comprar de segunda mano reduce directamente las emisiones de carbono de nuestra comunidad.</p>
-                        </div>
-                    </div>
-                    <div class="eco-point">
-                        <div class="eco-point-icon"><i data-lucide="map-pin" style="width: 22px; height: 22px; color: var(--primary);"></i></div>
-                        <div>
-                            <strong>Comercio local = comercio verde</strong>
-                            <p>Comprar cerca de ti elimina cadenas de distribución largas y costosas para el medio ambiente.</p>
-                        </div>
-                    </div>
-                    <a href="{% url 'explore' %}" class="eco-cta-premium">
-                        Descubrí artículos para reutilizar
-                        <span class="eco-cta-arrow">→</span>
-                    </a>
-                </div>
-            </div>
+        {% if l %}
+        <div class="hx-chat-item">
+          <img src="{{ l.get_thumb }}" alt="">
+          <div><b>{{ l.title|truncatechars:34 }}</b><small>{{ l|cprice }}</small></div>
         </div>
-    </section>
-
-    <!-- 8. CONFIANZA & CERCANÍA (HUMAN-FIRST) -->
-    <section class="section-trust-human">
-        <div class="igualo-container">
-            <div class="trust-human-flex">
-                <div class="trust-human-text">
-                    <span class="friendly-tag">CONFÍANZA Igualo</span>
-                    <h2>Gente real, <br>tratos seguros.</h2>
-                    <p>Igualo es más que un marketplace; es una comunidad donde nos cuidamos entre todos. Conoce a quién le compras y vende con tranquilidad.</p>
-                    
-                    <ul class="human-checks">
-                        <li><strong>Identidad Verificada:</strong> Perfiles reales con fotos y reputación transparente.</li>
-                        <li><strong>Gente de tu Ciudad:</strong> Compra y vende a personas de tu propio barrio o ciudad.</li>
-                        <li><strong>Ayuda siempre lista:</strong> Un equipo humano detrás para lo que necesites.</li>
-                    </ul>
-                    <a href="{% url 'signup' %}" class="btn-human-primary">ÚNETE A LA COMUNIDAD</a>
-                </div>
-                <div class="trust-human-visual">
-                    <div class="human-photo-wrapper">
-                        <img src="{% static 'img/igualo_safe_deal_community.png' %}" alt="Trato seguro en Nicaragua" class="trust-main-img" loading="lazy">
-                        <div class="floating-badge-human">
-                            <span class="fb-icon">✓</span>
-                            <div class="fb-text">
-                                <strong>Verificación Humana</strong>
-                                <span>Entorno Seguro</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        {% endif %}
+        <div class="hx-chat-body">
+          <div class="hx-msg hx-msg-in" data-msg>Hola 👋 ¿todavía está disponible?<time>10:24</time></div>
+          <div class="hx-msg hx-msg-out" data-msg>¡Sí! Está como nuevo, te mando fotos 📸<time>10:25 <i data-lucide="check-check"></i></time></div>
+          <div class="hx-msg hx-msg-out hx-msg-photos" data-msg>{% if l %}<span style="background-image:url('{{ l.get_thumb }}')"></span><span style="background-image:url('{{ l.get_thumb }}');background-position:30% 70%"></span><span style="background-image:url('{{ l.get_thumb }}');background-position:80% 20%"></span>{% else %}<span></span><span></span><span></span>{% endif %}<time>10:25 <i data-lucide="check-check"></i></time></div>
+          <div class="hx-msg hx-msg-in hx-msg-offer" data-msg><small>📢 OFERTA</small><b>{% if l %}{{ l|offer_price }}{% else %}C$ 13,500{% endif %}</b>¿Te sirve si paso hoy?<time>10:27</time></div>
+          <div class="hx-msg hx-msg-out hx-msg-voice" data-msg><i data-lucide="play"></i><span class="hx-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>0:08<time>10:28 <i data-lucide="check-check"></i></time></div>
+          <div class="hx-msg hx-msg-in" data-msg>¡Trato hecho! 🤝 Nos vemos a las 5<time>10:28</time></div>
+          <div class="hx-typing" data-typing><i></i><i></i><i></i></div>
         </div>
-    </section>
+        <div class="hx-chat-input"><span>Escribí un mensaje…</span><i data-lucide="mic"></i><b><i data-lucide="send"></i></b></div>
+      </div>
+      {% endwith %}
+    </div>
+  </section>
 
-    <!-- 9. PREGUNTAS FRECUENTES (FAQ) -->
-    <section class="section-faq">
-        <div class="igualo-container">
-            <div class="faq-header">
-                <h2>¿Tienes dudas? <span class="text-primary">Te las aclaramos</span></h2>
-                <p>Todo lo que necesitas saber antes de empezar a comprar o vender en Igualo.</p>
-            </div>
-            
-            <div class="faq-accordion">
-                <details class="faq-item">
-                    <summary class="faq-question">¿Cuánto cuesta publicar un anuncio?</summary>
-                    <div class="faq-answer">
-                        <p><strong>Es 100% gratis.</strong> Puedes publicar la cantidad de productos que quieras sin costo alguno. Tampoco cobramos comisiones cuando realizas una venta; el 100% de la ganancia es para ti.</p>
-                    </div>
-                </details>
-                
-                <details class="faq-item">
-                    <summary class="faq-question">¿Cómo recibo el pago por mis ventas?</summary>
-                    <div class="faq-answer">
-                        <p>En Igualo tú tienes el control. El pago lo acuerdas directamente con el comprador. Recomendamos aceptar efectivo al momento de la entrega o transferencia bancaria instantánea para mayor seguridad.</p>
-                    </div>
-                </details>
-                
-                <details class="faq-item">
-                    <summary class="faq-question">¿Es seguro comprar en la plataforma?</summary>
-                    <div class="faq-answer">
-                        <p>Sí, fomentamos el comercio local para que trates con personas de tu comunidad. Siempre recomendamos revisar el perfil del vendedor, chatear dentro de la plataforma y acordar entregas en lugares públicos y concurridos.</p>
-                    </div>
-                </details>
-                
-                <details class="faq-item">
-                    <summary class="faq-question">¿Qué pasa si mi producto no se vende?</summary>
-                    <div class="faq-answer">
-                        <p>Tu anuncio seguirá publicado y será gratis siempre. Si notas que no recibe mensajes, te sugerimos leer nuestras <a href="{% url 'selling_tips' %}" style="color: var(--primary); text-decoration: underline; font-weight: 600;">pautas y consejos para vender más rápido</a>, donde encontrarás trucos sobre cómo tomar mejores fotos y redactar descripciones que atraigan más compradores locales.</p>
-                    </div>
-                </details>
-            </div>
+  {# ============================== VITRINAS ============================== #}
+  {% if spotlights %}
+  <section class="hx-section" style="padding-top: 0">
+    <div class="hx-wrap">
+      {% for s in spotlights %}
+      <div class="hx-spot" style="--c: {{ s.category|catcolor }}" data-reveal>
+        <div class="hx-spot-head">
+          <div class="hx-spot-title">
+            <span class="hx-cat-ic" style="--c: {{ s.category|catcolor }}">{{ s.category.icon }}</span>
+            <div><h3>Lo mejor en {{ s.category.name }}</h3><p>Selección de los mejores anuncios</p></div>
+          </div>
+          <a class="hx-link" href="{% url 'category_detail' s.category.slug %}">Ver <span class="hx-link-long">{{ s.category.name|lower }}</span> <i data-lucide="arrow-right"></i></a>
         </div>
-    </section>
+        <div class="hx-bento">
+          {% for l in s.items %}{% include "core/partials/hx_card.html" with l=l big=forloop.first nofx=True %}{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# =============================== VENDER =============================== #}
+  <section class="hx-section" id="vender" style="padding-top: 0">
+    <div class="hx-wrap">
+      <div class="hx-sell" data-reveal>
+        <div>
+          <div class="hx-eyebrow" style="color:#86efac">Vendé con IGUALO</div>
+          <h2>Lo que ya no usás,<br>convertilo en efectivo.</h2>
+          <p>Publicar es gratis y toma menos de un minuto. Miles de compradores en todo el país ven tu anuncio.</p>
+          <ol class="hx-steps">
+            <li><span class="hx-num">1</span><div><b>Tomá unas fotos</b><span>Con tu celular, en buena luz.</span></div></li>
+            <li><span class="hx-num">2</span><div><b>Poné precio y ubicación</b><span>Fijo o negociable, vos decidís.</span></div></li>
+            <li><span class="hx-num">3</span><div><b>Respondé y vendé</b><span>Chat directo, sin intermediarios.</span></div></li>
+          </ol>
+          <div class="hx-sell-actions">
+            <a class="hx-btn hx-btn-primary" href="{{ sell_url }}"><i data-lucide="plus"></i> Publicar gratis</a>
+            <a class="hx-btn hx-btn-ghost" href="{% url 'selling_tips' %}">Consejos para vender</a>
+          </div>
+        </div>
+        <div style="position:relative" aria-hidden="true">
+          <div class="hx-phone" data-phone>
+            <div class="hx-phone-screen">
+              <div class="hx-mock-photo"><i data-lucide="camera"></i></div>
+              <div class="hx-mock-line">Título <b>iPhone 13 128GB</b></div>
+              <div class="hx-mock-line">Precio <b>C$ 14,500</b></div>
+              <div class="hx-mock-line">Ubicación <b>Managua</b></div>
+              <div class="hx-mock-chips"><span>Usado</span><span>Negociable</span><span>Efectivo</span></div>
+              <div class="hx-mock-btn">Publicar anuncio</div>
+            </div>
+          </div>
+          <div class="hx-sold" data-sold><i data-lucide="circle-check"></i> ¡Vendido en 2 h!</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ============================ SEGUNDA VIDA ============================ #}
+  <section class="hx-section hx-eco-sec" id="segunda-vida" style="padding-top: 0">
+    <div class="hx-wrap">
+      <div class="hx-eco" data-reveal>
+        <div class="hx-eco-txt">
+          <div class="hx-eyebrow hx-eco-eyebrow">🌱 Nuestro compromiso</div>
+          <h2>Dale una segunda vida<br>a las cosas.</h2>
+          <p>Cada objeto que se reutiliza es uno menos en la basura y uno menos que fabricar. En IGUALO queremos que comprar y vender usado sea lo más fácil, seguro y normal del mundo en Nicaragua.</p>
+          <ul class="hx-eco-pills">
+            <li><span>♻️</span><div><b>Reutilizá</b><small>Antes de comprar nuevo, buscá usado.</small></div></li>
+            <li><span>🔧</span><div><b>Repará</b><small>Lo que tiene arreglo merece otra oportunidad.</small></div></li>
+            <li><span>📍</span><div><b>Comprá cerca</b><small>Menos traslados, más comunidad.</small></div></li>
+          </ul>
+          <div class="hx-sell-actions">
+            <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}?condition=used"><i data-lucide="recycle"></i> Ver artículos usados</a>
+            <a class="hx-btn hx-btn-ghost" href="{% url 'sustainability' %}">Conocé nuestro compromiso</a>
+          </div>
+        </div>
+        <div class="hx-eco-stats" aria-label="IGUALO en números">
+          {% if eco.used_active %}<div class="hx-eco-stat"><b>{{ eco.used_active|compact }}</b><span>artículos usados buscando nuevo dueño ahora mismo</span></div>{% endif %}
+          {% if eco.second_life %}<div class="hx-eco-stat"><b>{{ eco.second_life|compact }}</b><span>{% if eco.second_life == 1 %}artículo ya encontró{% else %}ya encontraron{% endif %} una segunda vida</span></div>{% endif %}
+          {% if eco.sellers %}<div class="hx-eco-stat"><b>{{ eco.sellers|compact }}</b><span>{% if eco.sellers == 1 %}persona reutilizando{% else %}personas reutilizando{% endif %} en vez de tirar</span></div>{% endif %}
+          <span class="hx-eco-leaf" aria-hidden="true">🍃</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# =============================== ZONAS =============================== #}
+  {% if departments %}
+  <section class="hx-section" id="zonas" style="padding-top: 0">
+    <div class="hx-wrap">
+      <div class="hx-head" data-reveal>
+        <div>
+          <div class="hx-eyebrow">Cerca de vos</div>
+          <h2 class="hx-h2">Comprá en tu zona</h2>
+          <p class="hx-sub">Encontrá anuncios en tu departamento y ahorrate el viaje.</p>
+        </div>
+      </div>
+      <div class="hx-zones" data-stagger>
+        {% for d in departments %}
+        <a class="hx-zone" href="{% url 'explore' %}?location={{ d.name|urlencode }}">
+          <i data-lucide="{% if forloop.first %}building-2{% else %}map-pin{% endif %}"></i>
+          <div><b>{{ d.name }}</b><small>Ver anuncios en la zona</small></div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ============================= CONFIANZA ============================= #}
+  <section class="hx-section" style="padding-top: 0">
+    <div class="hx-wrap">
+      <div class="hx-head" data-reveal>
+        <div>
+          <div class="hx-eyebrow">Seguridad</div>
+          <h2 class="hx-h2">Comprá con confianza</h2>
+        </div>
+        <a class="hx-link" href="{% url 'safety_rules' %}">Ver reglas <i data-lucide="arrow-right"></i></a>
+      </div>
+      <div class="hx-trust" data-stagger>
+        <div class="hx-trust-item"><span class="hx-ic hx-ic-teal"><i data-lucide="badge-check"></i></span><h3>Perfiles verificados</h3><p>Vendedores con identidad verificada y calificaciones de otros compradores.</p></div>
+        <div class="hx-trust-item"><span class="hx-ic hx-ic-green"><i data-lucide="messages-square"></i></span><h3>Chat dentro de IGUALO</h3><p>Negociá sin compartir tu número. Todo queda en tu bandeja de mensajes.</p></div>
+        <div class="hx-trust-item"><span class="hx-ic hx-ic-violet"><i data-lucide="shield-check"></i></span><h3>Reportes y moderación</h3><p>Revisamos anuncios sospechosos. Si algo no cuadra, reportalo en un clic.</p></div>
+      </div>
+    </div>
+  </section>
 
 </div>
+{% endwith %}
 
-<style>
-    :root {
-        --glass-bg: rgba(255, 255, 255, 0.03);
-        --glass-border: rgba(255, 255, 255, 0.08);
-    }
-
-    .pro-landing {
-        background: #0b0f1a;
-        color: #fff;
-        font-family: 'Inter', sans-serif;
-    }
-
-    /* HERO CINEMATIC REDESIGN */
-    .section-hero {
-        position: relative;
-        min-height: 85vh;
-        display: flex;
-        align-items: center;
-        overflow: hidden;
-        padding: 120px 0;
-    }
-
-    .hero-bg-wrapper {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        z-index: 0;
-    }
-
-    .hero-ken-burns {
-        width: 100%; height: 100%; object-fit: cover;
-        animation: kenburns 20s infinite alternate linear;
-    }
-
-    @keyframes kenburns {
-        from { transform: scale(1); }
-        to { transform: scale(1.15) translate(10px, -10px); }
-    }
-
-    .hero-overlay {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        background: linear-gradient(to bottom, 
-            rgba(11, 15, 26, 0.7) 0%, 
-            rgba(11, 15, 26, 0.4) 50%,
-            rgb(11, 15, 26) 100%
-        );
-        z-index: 1;
-    }
-
-    .hero-container { position: relative; z-index: 10; text-align: center; }
-    
-    .badge-safe {
-        display: inline-block;
-        padding: 8px 16px; border-radius: 100px;
-        background: rgba(34, 197, 94, 0.1);
-        border: 1px solid rgba(34, 197, 94, 0.2);
-        color: var(--primary); font-weight: 800; font-size: 0.8rem;
-        letter-spacing: 2px; margin-bottom: 30px;
-    }
-
-    .section-hero h1 {
-        font-size: clamp(3rem, 10vw, 6rem);
-        font-weight: 950; line-height: 0.95; letter-spacing: -4px;
-        margin-bottom: 25px; color: #fff;
-    }
-
-    .section-hero p {
-        font-size: 1.3rem; color: rgba(255,255,255,0.7);
-        margin-bottom: 50px; font-weight: 500;
-    }
-
-    /* SEARCH IMPACT */
-    .search-box-impact { max-width: 850px; margin: 0 auto; position: relative; }
-    .search-form-pro {
-        background: #fff; padding: 8px; border-radius: 32px;
-        box-shadow: 0 40px 100px rgba(0,0,0,0.8);
-        transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    .search-form-pro:focus-within { transform: scale(1.03); }
-
-    .input-group-pro { display: flex; align-items: center; gap: 15px; padding-left: 20px; }
-    .search-icon { font-size: 1.4rem; filter: grayscale(1); }
-    .input-group-pro input {
-        flex: 1; border: none; background: transparent; padding: 20px 0;
-        font-size: 1.2rem; font-weight: 600; color: #111; outline: none;
-    }
-    .btn-search-impact {
-        background: var(--primary); color: #000; border: none;
-        padding: 0 40px; border-radius: 25px; font-weight: 900;
-        height: 65px; cursor: pointer; transition: 0.3s;
-    }
-    .btn-search-impact:hover { transform: scale(0.98); background: #10b981; }
-    
-    .search-suggestions { margin-top: 25px; color: rgba(255,255,255,0.4); font-weight: 600; }
-    .search-suggestions a { color: #fff; text-decoration: none; margin: 0 10px; opacity: 0.8; transition: 0.2s; }
-    .search-suggestions a:hover { color: var(--primary); opacity: 1; }
-
-    .search-suggestions { margin-top: 25px; font-size: 1rem; color: rgba(255,255,255,0.4); }
-    .search-suggestions a { color: #fff; text-decoration: none; margin: 0 10px; font-weight: 600; transition: 0.2s; }
-    .search-suggestions a:hover { color: var(--primary); }
-
-    /* STORIES */
-    .section-stories-discovery { padding: 40px 0 64px; border-bottom: 1px solid var(--glass-border); }
-    .stories-scroll {
-        display: flex; gap: 30px; overflow-x: auto; padding: 20px 0 12px; justify-content: center;
-        scrollbar-width: thin; scrollbar-color: var(--primary) transparent;
-    }
-    @media (max-width: 992px) { .stories-scroll { justify-content: flex-start; padding-left: 20px; } }
-    .stories-scroll::-webkit-scrollbar { height: 4px; }
-    .stories-scroll::-webkit-scrollbar-thumb { background: rgba(34, 197, 94, 0.3); border-radius: 10px; }
-    
-    .story-btn { display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; min-width: 80px; padding-bottom: 6px; }
-    .story-circle-pro {
-        width: 85px; height: 85px; background: var(--glass-bg); border: 2px solid var(--glass-border);
-        border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; transition: 0.3s;
-    }
-    .story-btn:hover .story-circle-pro { transform: scale(1.05); border-color: var(--primary); }
-    .story-btn.yours .story-circle-pro { background: var(--primary); color: #000; border: none; font-weight: 900; }
-    .story-btn.yours.is-pro .story-circle-pro { background: #D4AF37; }
-    .stories-scroll.is-pro .story-btn:hover .story-circle-pro {
-        border-color: #D4AF37;
-        background: rgba(212, 175, 55, 0.1);
-    }
-    .story-btn p { font-size: 0.85rem; font-weight: 700; color: rgba(255,255,255,0.8); }
-
-    /* BENTO GRID */
-    .section-bento { padding: 80px 0; }
-    .bento-grid-pro { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; }
-    .bento-item { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 32px; padding: 40px; position: relative; overflow: hidden; }
-    .bento-main-cta { 
-        grid-row: span 2; 
-        display: flex; 
-        flex-direction: column; 
-        justify-content: center; 
-        background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(0,0,0,1)); 
-        overflow: hidden; 
-        position: relative; 
-    }
-    .bento-main-cta h2 { font-size: 2.5rem; font-weight: 950; margin-bottom: 20px; }
-    .btn-pro-white { background: #fff; color: #000; padding: 18px 40px; border-radius: 16px; font-weight: 800; text-decoration: none; transition: 0.3s; display: inline-block; }
-    
-    .bento-pattern {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-        background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
-        background-size: 30px 30px; opacity: 0.5; pointer-events: none;
-    }
-    .bento-content { position: relative; z-index: 2; }
-    .bento-pills { display: flex; gap: 12px; margin: 25px 0 35px; flex-wrap: wrap; }
-    .p-pill {
-        background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-        padding: 6px 16px; border-radius: 100px; font-size: 0.85rem;
-        font-weight: 700; color: rgba(255,255,255,0.8);
-    }
-
-    .bento-visual-pro {
-        position: absolute; right: 0; bottom: 0;
-        width: 60%; height: 100%;
-        display: flex; align-items: flex-end; justify-content: flex-end;
-        pointer-events: none; opacity: 0.7; z-index: 1;
-    }
-    .bento-visual-pro img {
-        width: 100%; height: 100%; object-fit: contain;
-        transform: rotate(-3deg) translate(20px, 20px);
-        mask-image: linear-gradient(to right, transparent, black 40%);
-        -webkit-mask-image: linear-gradient(to right, transparent, black 40%);
-        transition: 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .bento-item:hover .bento-visual-pro img { transform: rotate(0) translate(0, 0) scale(1.05); opacity: 0.95; }
-    .bento-img-mini { width: 100%; height: 250px; object-fit: cover; border-radius: 12px; margin-top: 30px; }
-    .bento-community { text-align: center; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(160deg, rgba(34,197,94,0.06), rgba(255,255,255,0.02)); position: relative; }
-    .comm-avatars { display: flex; justify-content: center; margin-bottom: 22px; }
-    .comm-avatar { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; margin-left: -10px; border: 2px solid #0b1120; }
-    .comm-avatar:first-child { margin-left: 0; }
-    .av-1 { background: linear-gradient(135deg, #22c55e, #16a34a); color: #000; }
-    .av-2 { background: linear-gradient(135deg, #60a5fa, #3b82f6); color: #fff; }
-    .av-3 { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; }
-    .av-4 { background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: #fff; }
-    .comm-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1.25; margin: 0 0 12px; color: #fff; }
-    .comm-text { font-size: 0.98rem; color: rgba(255,255,255,0.65); margin-bottom: 26px; line-height: 1.65; }
-    .comm-cta { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #000; font-weight: 800; padding: 13px 26px; border-radius: 14px; text-decoration: none; transition: 0.3s; }
-    .comm-cta:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(255,255,255,0.12); }
-    .comm-cta i { width: 16px; }
-
-    /* FEED */
-    .section-feed { padding: 80px 0; }
-    .feed-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
-    .feed-grid-pro { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px; }
-    .btn-explore-cta {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: #fff;
-        color: #000;
-        font-weight: 800;
-        font-size: 0.95rem;
-        padding: 14px 28px;
-        border-radius: 999px;
-        text-decoration: none;
-        white-space: nowrap;
-        transition: transform 0.3s, box-shadow 0.3s;
-        box-shadow: 0 4px 24px rgba(255,255,255,0.10);
-    }
-    .btn-explore-cta:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(255,255,255,0.22); }
-    .btn-explore-cta i { width: 17px; height: 17px; transition: transform 0.3s; }
-    .btn-explore-cta:hover i { transform: translateX(4px); }
-
-    /* Botón "Comienza a vender" con efecto insinuante */
-    .btn-sell-cta {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        background: linear-gradient(100deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
-        border: 1.5px solid rgba(255, 255, 255, 0.28);
-        padding: 15px 38px;
-        border-radius: 100px;
-        font-weight: 700;
-        color: #fff;
-        font-size: 1.05rem;
-        text-decoration: none;
-        transition: background 0.3s ease;
-        overflow: hidden;
-        animation: sell-glow-cycle 2.6s ease-in-out infinite;
-    }
-    .btn-sell-cta::before {
-        content: "";
-        position: absolute;
-        top: -20%;
-        left: -80%;
-        width: 55%;
-        height: 140%;
-        background: linear-gradient(115deg, transparent, rgba(255,255,255,0.85) 50%, transparent);
-        transform: skewX(-22deg);
-        animation: sell-shine-sweep 2.4s ease-in-out infinite;
-        pointer-events: none;
-    }
-    .btn-sell-cta i {
-        animation: sell-icon-dance 1.2s ease-in-out infinite;
-    }
-    @keyframes sell-glow-cycle {
-        0%   { box-shadow: 0 0 22px rgba(255,255,255,0.30), 0 0 50px rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.45); }
-        50%  { box-shadow: 0 0 28px rgba(129,140,248,0.45), 0 0 60px rgba(129,140,248,0.18); border-color: rgba(165,180,252,0.75); }
-        100% { box-shadow: 0 0 22px rgba(255,255,255,0.30), 0 0 50px rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.45); }
-    }
-    @keyframes sell-shine-sweep {
-        0% { left: -80%; }
-        60%, 100% { left: 150%; }
-    }
-    @keyframes sell-icon-dance {
-        0%, 100% { transform: translateY(0) rotate(0deg); }
-        30%      { transform: translateY(-4px) rotate(-8deg); }
-        60%      { transform: translateY(1px) rotate(6deg); }
-    }
-    .btn-sell-cta:hover {
-        background: linear-gradient(100deg, rgba(255,255,255,0.22), rgba(255,255,255,0.10));
-        transform: scale(1.05);
-    }
-    
-    @media (max-width: 768px) {
-        .feed-header {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 12px;
-            margin-bottom: 25px;
-        }
-        .feed-header h2 {
-            font-size: 1.8rem;
-            line-height: 1.2;
-        }
-        .feed-grid-pro {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            align-items: start;
-        }
-        .card-body-pro {
-            padding: 12px;
-        }
-        .card-price {
-            font-size: 1.1rem;
-        }
-        .card-title-pro {
-            font-size: 0.9rem;
-            line-clamp: 2;
-            -webkit-line-clamp: 2;
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            height: 2.4em;
-        }
-        .card-badge-loc {
-            top: 10px;
-            left: 10px;
-            font-size: 0.65rem;
-            padding: 2px 10px;
-        }
-    }
-    .item-card-pro { 
-        background: var(--glass-bg); 
-        border: 1px solid var(--glass-border); 
-        border-radius: 20px; 
-        overflow: hidden; 
-        transition: 0.3s; 
-        display: flex;
-        flex-direction: column;
-        height: 100%; /* Permitir que todas las cards de una fila tengan igual altura si se desea, o quitar para altura variable */
-    }
-    .item-card-pro:hover { transform: translateY(-10px); border-color: var(--primary); }
-    .product-img-wrapper { 
-        position: relative; 
-        width: 100%;
-        padding-top: 100%;
-        height: 0;
-        overflow: hidden;
-    }
-    .product-img-wrapper img { 
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%; 
-        height: 100%; 
-        object-fit: cover; 
-    }
-    .card-badge-loc { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.6); padding: 4px 12px; border-radius: 100px; font-size: 0.75rem; z-index: 2; }
-    .card-body-pro { padding: 20px; flex: 1; display: flex; flex-direction: column; }
-    .card-price { font-size: 1.4rem; font-weight: 900; color: var(--primary); }
-
-    /* PRO TOOLS */
-    .section-pro-tools { padding: 120px 0; background: linear-gradient(to top, rgba(34, 197, 94, 0.05), transparent); }
-    .tools-grid-pro { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
-    .pro-tag { color: var(--primary); font-weight: 800; font-size: 0.8rem; letter-spacing: 2px; }
-    .tools-text h2 { font-size: 3rem; font-weight: 900; margin: 20px 0; }
-    .tools-list { list-style: none; padding: 0; margin-bottom: 50px; }
-    .tools-list li { margin-bottom: 15px; padding-left: 25px; position: relative; }
-    .tools-list li::before { content: '✔'; position: absolute; left: 0; color: var(--primary); }
-    .tools-visual-card { border-radius: 40px; overflow: hidden; border: 1px solid var(--glass-border); background: #111; height: 400px; }
-
-    /* TESTIMONIALS */
-    .section-header-centered { text-align: center; margin-bottom: 60px; }
-    .section-header-centered h2 { font-size: 3.5rem; font-weight: 950; letter-spacing: -2px; }
-    .section-testimonials { padding: 40px 0 5px !important; background: radial-gradient(circle at bottom right, rgba(34,197,94,0.08) 0%, transparent 40%); margin-bottom: 0 !important; }
-    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; }
-    .testimonial-card { 
-        background: rgba(255, 255, 255, 0.03); 
-        border: 1px solid rgba(255, 255, 255, 0.07); 
-        padding: 45px; 
-        border-radius: 40px; 
-        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        backdrop-filter: blur(12px);
-    }
-    .testimonial-card:hover {
-        transform: translateY(-10px) scale(1.02);
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(34, 197, 94, 0.3);
-        box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.5);
-    }
-    .testi-user { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
-    .testi-avatar { 
-        width: 80px; height: 80px; 
-        background: #000; border-radius: 24px; 
-        overflow: hidden; 
-        border: 3px solid rgba(34, 197, 94, 0.2);
-        box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-    }
-    .testi-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .testi-meta strong { display: block; font-size: 1rem; }
-    .testi-meta span { font-size: 0.85rem; color: var(--primary); font-weight: 700; }
-    .testi-text { font-size: 1.1rem; line-height: 1.6; color: rgba(255,255,255,0.7); font-style: italic; }
-
-
-    /* TRUST BALANCED SECTION */
-    .section-trust-human { 
-        padding: 180px 0 120px; /* Más margen arriba para separar de los testimonios */
-        background: #0b1120; 
-        border-top: 1px solid var(--glass-border); 
-        margin-top: 50px;
-    }
-    .trust-human-flex { display: flex; align-items: center; gap: 80px; }
-    
-    .trust-human-text { flex: 1.2; }
-    .friendly-tag { color: var(--primary); font-weight: 800; font-size: 0.85rem; letter-spacing: 2px; }
-    .trust-human-text h2 { font-size: 3.5rem; font-weight: 950; margin: 20px 0; line-height: 1; color: #fff; }
-    .trust-human-text p { font-size: 1.2rem; color: rgba(255,255,255,0.6); margin-bottom: 40px; }
-    
-    .human-checks { list-style: none; padding: 0; margin-bottom: 50px; }
-    .human-checks li { margin-bottom: 20px; font-size: 1.1rem; position: relative; padding-left: 35px; color: rgba(255,255,255,0.8); }
-    .human-checks li::before { content: '✔️'; position: absolute; left: 0; color: var(--primary); }
-
-    .btn-human-primary, .btn-primary-glow {
-        background: var(--primary); color: #000; padding: 20px 45px;
-        border-radius: 20px; font-weight: 900; text-decoration: none;
-        display: inline-block; transition: 0.3s; 
-        box-shadow: 0 10px 40px rgba(34, 197, 94, 0.2);
-        border: none; cursor: pointer;
-        text-transform: uppercase; letter-spacing: 1px;
-    }
-    .btn-human-primary:hover, .btn-primary-glow:hover { 
-        transform: translateY(-5px); 
-        background: #10b981; 
-        box-shadow: 0 15px 50px rgba(34, 197, 94, 0.4);
-    }
-
-    .trust-human-visual { flex: 0.8; display: flex; justify-content: center; position: relative; }
-    .human-photo-wrapper { position: relative; width: 100%; max-width: 500px; }
-    .trust-main-img { 
-        width: 100%; border-radius: 40px; 
-        box-shadow: 0 40px 100px rgba(0,0,0,0.3);
-        transform: rotate(2deg); transition: 0.5s;
-    }
-    .human-photo-wrapper:hover .trust-main-img { transform: rotate(0) scale(1.02); }
-    
-    .floating-badge-human {
-        position: absolute; bottom: 30px; left: -20px;
-        background: rgba(34,197,94,0.9); backdrop-filter: blur(10px);
-        padding: 15px 25px; border-radius: 20px; color: #000;
-        display: flex; align-items: center; gap: 15px;
-        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-    }
-    .fb-icon { width: 35px; height: 35px; background: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; }
-    .fb-text strong { display: block; font-size: 0.9rem; }
-    .fb-text span { font-size: 0.75rem; font-weight: 700; opacity: 0.8; }
-
-    /* ============================================================
-       THE ULTIMATE MOBILE POLISH (PIXEL PERFECT)
-       ============================================================ */
-    @media (max-width: 768px) {
-        .container, div.igualo-container:not(.cmp-navbar-inner) { padding: 0 16px; }
-
-        /* 1. Hero Refinement */
-        .section-hero { min-height: 70vh; padding: 40px 0 80px; }
-        .section-hero h1 { 
-            font-size: 2.6rem; 
-            letter-spacing: -2px; 
-            line-height: 1.1; 
-            text-wrap: balance;
-        }
-        .badge-safe { font-size: 0.7rem; padding: 6px 12px; margin-bottom: 20px; }
-        
-        /* Search IMPACT Mobile */
-        .search-box-impact { width: 100%; }
-        .search-form-pro { border-radius: 24px; padding: 12px; border: 1px solid rgba(255,255,255,0.1); }
-        .input-group-pro { flex-direction: column; padding-left: 0; gap: 15px; }
-        .search-icon { display: none; } /* Limpiamos ruido visual */
-        .input-group-pro input { 
-            width: 100%; 
-            font-size: 1.1rem; 
-            text-align: center; 
-            height: 40px;
-            color: #000;
-        }
-        .btn-search-impact { 
-            width: 100%; 
-            height: 58px; 
-            border-radius: 16px; 
-            font-size: 1rem;
-            box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3);
-        }
-
-        /* 2. Stories Smooth */
-        .story-btn p { font-size: 0.7rem; opacity: 0.8; }
-        .section-stories-discovery { padding: 30px 0 56px; }
-
-        /* 3. Bento Pro Mobile - EL ARREGLO */
-        .bento-grid-pro { grid-template-columns: 1fr !important; gap: 20px; }
-        .bento-item { padding: 35px 24px; border-radius: 24px; }
-        .bento-main-cta h2 { font-size: 1.8rem; line-height: 1.2; }
-        .bento-visual-pro { position: relative; width: 100%; height: 180px; margin-top: 20px; opacity: 1; }
-        .bento-visual-pro img { transform: none; mask-image: none; -webkit-mask-image: none; object-fit: contain; }
-        .btn-pro-white { width: 100%; text-align: center; padding: 18px; font-size: 0.9rem; }
-
-        /* 4. Products Feed */
-        .feed-grid-pro { gap: 15px; }
-        .item-card-pro { border-radius: 20px; }
-        .card-body-pro { padding: 15px; }
-        .card-price { font-size: 1.2rem; }
-
-        /* Botón "Ver todo el mercado" en móvil */
-        .feed-header {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 18px;
-        }
-        .btn-explore-cta { width: 100%; justify-content: center; }
-
-        /* Carrusel horizontal "Recién llegados" en móvil */        .feed-carousel-mobile {
-            display: flex;
-            grid-template-columns: none;
-            overflow-x: auto;
-            scroll-snap-type: x mandatory;
-            -webkit-overflow-scrolling: touch;
-            gap: 15px;
-            padding-bottom: 12px;
-            margin-right: -2vw;
-            padding-left: 2vw;
-            padding-right: 2vw;
-            scrollbar-width: none;
-        }
-        .feed-carousel-mobile::-webkit-scrollbar { display: none; }
-        .feed-carousel-mobile > .item-card-pro {
-            flex: 0 0 72%;
-            scroll-snap-align: center;
-            height: auto;
-        }
-        .feed-carousel-mobile > p[style] { flex: 0 0 100%; }
-
-        /* 5. Tools & Trust Focus - EL ARREGLO */
-        .tools-grid-pro { grid-template-columns: 1fr !important; gap: 40px !important; text-align: center; }
-        .tools-text h2, .trust-human-text h2, .section-header-centered h2 { 
-            font-size: 2.2rem; 
-            line-height: 1.1; 
-        }
-        .tools-list { text-align: left; }
-        .tools-list li, .human-checks li { font-size: 1rem; line-height: 1.4; }
-        .btn-primary-glow, .btn-human-primary { width: 100%; text-align: center; padding: 18px; margin: 0 auto; }
-        .tools-visual-card { height: 300px; border-radius: 24px; width: 100%; }
-        
-        .trust-human-flex { flex-direction: column !important; gap: 50px !important; text-align: center; }
-        .human-photo-wrapper { margin: 0 auto; }
-    }
-
-    @media (max-width: 480px) {
-        .feed-grid-pro { grid-template-columns: 1fr; }
-        .section-hero h1 { font-size: 2.2rem; }
-    }
-
-    /* ECO / COMPROMISO AMBIENTAL */
-    /* =============================================
-       ECO SECTION PREMIUM
-    ============================================= */
-    .eco-section-premium {
-        padding: 100px 0;
-        border-top: 1px solid rgba(255,255,255,0.06);
-        background:
-            radial-gradient(ellipse 80% 60% at 50% 0%, rgba(34,197,94,0.07) 0%, transparent 70%),
-            linear-gradient(to bottom, transparent, rgba(16,185,129,0.03) 50%, transparent);
-        position: relative;
-        overflow: hidden;
-    }
-    .eco-section-premium::before {
-        content: '';
-        position: absolute;
-        top: -120px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 600px;
-        height: 600px;
-        background: radial-gradient(circle, rgba(34,197,94,0.06) 0%, transparent 70%);
-        pointer-events: none;
-    }
-    .eco-top-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: rgba(34,197,94,0.08);
-        border: 1px solid rgba(34,197,94,0.2);
-        color: #22c55e;
-        font-size: 0.75rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        padding: 8px 18px;
-        border-radius: 999px;
-        margin-bottom: 30px;
-    }
-    .eco-leaf-icon { font-size: 1rem; }
-    .eco-heading-block {
-        text-align: center;
-        margin-bottom: 60px;
-    }
-    .eco-main-title {
-        font-size: clamp(2.8rem, 6vw, 4.5rem);
-        font-weight: 900;
-        line-height: 1.05;
-        letter-spacing: -2px;
-        margin-bottom: 20px;
-    }
-    .eco-title-highlight {
-        background: linear-gradient(135deg, #22c55e, #10b981);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
-    .eco-subtitle {
-        font-size: 1.1rem;
-        color: rgba(255,255,255,0.5);
-        line-height: 1.7;
-        max-width: 600px;
-        margin: 0 auto;
-    }
-    .eco-br-hide { display: block; }
-    /* IMPACT CARDS */
-    .eco-impact-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 20px;
-        margin-bottom: 70px;
-    }
-    .eco-impact-card {
-        background: rgba(255,255,255,0.02);
-        border: 1px solid rgba(255,255,255,0.07);
-        border-radius: 24px;
-        padding: 32px 24px;
-        text-align: center;
-        transition: all 0.3s ease;
-        position: relative;
-        overflow: hidden;
-    }
-    .eco-impact-card::before {
-        content: '';
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(34,197,94,0.2), transparent);
-    }
-    .eco-impact-card:hover {
-        border-color: rgba(34,197,94,0.2);
-        transform: translateY(-6px);
-        background: rgba(34,197,94,0.04);
-    }
-    .eco-impact-card--featured {
-        background: rgba(34,197,94,0.06);
-        border-color: rgba(34,197,94,0.2);
-    }
-    .eco-impact-card--featured::before {
-        background: linear-gradient(90deg, transparent, rgba(34,197,94,0.4), transparent);
-    }
-    .eco-impact-icon {
-        font-size: 2.2rem;
-        margin-bottom: 16px;
-    }
-    .eco-impact-stat {
-        font-size: 3rem;
-        font-weight: 900;
-        color: #22c55e;
-        line-height: 1;
-        margin-bottom: 10px;
-        letter-spacing: -2px;
-    }
-    .eco-impact-stat--text {
-        font-size: 1.6rem;
-        letter-spacing: -0.5px;
-    }
-    .eco-stat-unit {
-        font-size: 1rem;
-        font-weight: 700;
-        letter-spacing: 0;
-        margin-left: 2px;
-        color: rgba(34,197,94,0.7);
-    }
-    .eco-impact-stat--text .eco-stat-unit {
-        font-size: 1.6rem;
-        color: #22c55e;
-    }
-    .eco-impact-label {
-        font-size: 0.85rem;
-        color: rgba(255,255,255,0.45);
-        line-height: 1.5;
-    }
-    /* BOTTOM ROW */
-    .eco-bottom-row {
-        display: grid;
-        grid-template-columns: 1fr 1.1fr;
-        gap: 60px;
-        align-items: center;
-    }
-    .eco-image-block {
-        position: relative;
-    }
-    .eco-photo {
-        width: 100%;
-        height: 420px;
-        object-fit: cover;
-        border-radius: 28px;
-        display: block;
-        transition: transform 0.5s ease;
-    }
-    .eco-image-block:hover .eco-photo { transform: scale(1.02); }
-    .eco-image-pill {
-        position: absolute;
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0,0,0,0.7);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(34,197,94,0.3);
-        color: #22c55e;
-        font-size: 0.85rem;
-        font-weight: 700;
-        padding: 10px 22px;
-        border-radius: 999px;
-        white-space: nowrap;
-    }
-    .eco-points-block {
-        display: flex;
-        flex-direction: column;
-        gap: 28px;
-    }
-    .eco-point {
-        display: flex;
-        gap: 18px;
-        align-items: flex-start;
-    }
-    .eco-point-icon {
-        font-size: 1.6rem;
-        flex-shrink: 0;
-        width: 48px;
-        height: 48px;
-        background: rgba(255,255,255,0.03);
-        border: 1px solid rgba(255,255,255,0.07);
-        border-radius: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .eco-point strong {
-        display: block;
-        font-size: 1rem;
-        font-weight: 800;
-        color: #fff;
-        margin-bottom: 4px;
-    }
-    .eco-point p {
-        font-size: 0.9rem;
-        color: rgba(255,255,255,0.45);
-        line-height: 1.55;
-        margin: 0;
-    }
-    .eco-cta-premium {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        background: #22c55e;
-        color: #000;
-        font-weight: 800;
-        font-size: 0.95rem;
-        padding: 16px 30px;
-        border-radius: 16px;
-        text-decoration: none;
-        transition: all 0.3s ease;
-        margin-top: 8px;
-        box-shadow: 0 12px 30px rgba(34,197,94,0.3);
-    }
-    .eco-cta-premium:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 18px 40px rgba(34,197,94,0.4);
-        background: #16a34a;
-        color: #000;
-    }
-    .eco-cta-arrow {
-        font-size: 1.2rem;
-        transition: transform 0.3s ease;
-    }
-    .eco-cta-premium:hover .eco-cta-arrow { transform: translateX(4px); }
-
-    @media (max-width: 900px) {
-        .eco-section-premium { padding: 70px 0; }
-        .eco-impact-grid { grid-template-columns: 1fr; gap: 16px; }
-        .eco-impact-card { padding: 24px 20px; }
-        .eco-main-title { font-size: 2.5rem; letter-spacing: -1px; }
-        .eco-bottom-row { grid-template-columns: 1fr; gap: 40px; }
-        .eco-photo { height: 260px; }
-        .eco-br-hide { display: none; }
-    }
-
-    @media (max-width: 600px) {
-        .eco-main-title { font-size: 2rem; }
-        .eco-subtitle { font-size: 0.95rem; }
-        .eco-impact-stat { font-size: 2.5rem; }
-        .eco-cta-premium { width: 100%; justify-content: center; }
-        .eco-photo { height: 200px; }
-    }
-    /* =============================================
-       HOW IT WORKS SECTION
-    ============================================= */
-    .section-how-it-works {
-        padding: 80px 0;
-        background: #0b0f1a;
-        border-top: 1px solid rgba(255,255,255,0.05);
-    }
-    .how-header {
-        text-align: center;
-        margin-bottom: 60px;
-    }
-    .how-header h2 {
-        font-size: clamp(2.2rem, 5vw, 3.2rem);
-        font-weight: 900;
-        letter-spacing: -1px;
-        margin-bottom: 15px;
-    }
-    .how-header p {
-        font-size: 1.1rem;
-        color: var(--text-muted);
-        max-width: 600px;
-        margin: 0 auto;
-        line-height: 1.6;
-    }
-    .steps-grid-pro {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 24px;
-        position: relative;
-    }
-    .steps-grid-pro::before {
-        content: '';
-        position: absolute;
-        top: 40px;
-        left: 10%;
-        right: 10%;
-        height: 1px;
-        background: dashed 1px rgba(255,255,255,0.15);
-        z-index: 0;
-    }
-    .step-card-pro {
-        background: rgba(255,255,255,0.02);
-        border: 1px solid rgba(255,255,255,0.05);
-        border-radius: 24px;
-        padding: 40px 30px;
-        text-align: center;
-        position: relative;
-        z-index: 1;
-        transition: transform 0.3s ease, background 0.3s ease;
-    }
-    .step-card-pro:hover {
-        transform: translateY(-5px);
-        background: rgba(255,255,255,0.04);
-        border-color: rgba(34,197,94,0.3);
-    }
-    .step-icon-pro {
-        width: 80px;
-        height: 80px;
-        background: #0b0f1a;
-        border: 2px solid rgba(34,197,94,0.3);
-        border-radius: 50%;
-        margin: 0 auto 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 2rem;
-        position: relative;
-        box-shadow: 0 0 20px rgba(34,197,94,0.1);
-    }
-    .step-number {
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        font-size: 3rem;
-        font-weight: 900;
-        color: rgba(255,255,255,0.03);
-        line-height: 1;
-        user-select: none;
-    }
-    .step-card-pro h3 {
-        font-size: 1.3rem;
-        font-weight: 800;
-        margin-bottom: 12px;
-        color: #fff;
-    }
-    .step-card-pro p {
-        font-size: 0.95rem;
-        color: var(--text-muted);
-        line-height: 1.6;
-        margin: 0;
-    }
-
-    @media (max-width: 900px) {
-        .steps-grid-pro {
-            grid-template-columns: 1fr;
-            gap: 20px;
-        }
-        .steps-grid-pro::before { display: none; }
-        .how-header h2 { font-size: 2.2rem; }
-        .section-how-it-works { padding: 60px 0; }
-    }
-
-    /* =============================================
-       FAQ SECTION
-    ============================================= */
-    .section-faq {
-        padding: 80px 0;
-        background: #0b0f1a;
-        border-top: 1px solid rgba(255,255,255,0.05);
-    }
-    .faq-header {
-        text-align: center;
-        margin-bottom: 50px;
-    }
-    .faq-header h2 {
-        font-size: clamp(2rem, 5vw, 3rem);
-        font-weight: 900;
-        letter-spacing: -1px;
-        margin-bottom: 12px;
-    }
-    .faq-header p {
-        font-size: 1.1rem;
-        color: var(--text-muted);
-        max-width: 600px;
-        margin: 0 auto;
-    }
-    .faq-accordion {
-        max-width: 800px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-    }
-    .faq-item {
-        background: rgba(255,255,255,0.02);
-        border: 1px solid rgba(255,255,255,0.06);
-        border-radius: 16px;
-        overflow: hidden;
-        transition: border-color 0.3s;
-    }
-    .faq-item:hover {
-        border-color: rgba(34,197,94,0.3);
-    }
-    .faq-question {
-        padding: 24px 30px;
-        font-size: 1.15rem;
-        font-weight: 700;
-        color: #fff;
-        cursor: pointer;
-        position: relative;
-        list-style: none;
-    }
-    .faq-question::-webkit-details-marker {
-        display: none;
-    }
-    .faq-question::after {
-        content: '+';
-        position: absolute;
-        right: 30px;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 1.8rem;
-        font-weight: 300;
-        color: var(--primary);
-        transition: transform 0.3s;
-    }
-    .faq-item[open] .faq-question::after {
-        content: '−';
-    }
-    .faq-answer {
-        padding: 0 30px 30px;
-        font-size: 1rem;
-        color: rgba(255,255,255,0.6);
-        line-height: 1.6;
-        animation: faqFade 0.4s ease-in-out;
-    }
-    @keyframes faqFade {
-        from { opacity: 0; transform: translateY(-10px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    @media (max-width: 768px) {
-        .section-faq { padding: 60px 0; }
-        .faq-question { padding: 20px; font-size: 1.05rem; }
-        .faq-question::after { right: 20px; }
-        .faq-answer { padding: 0 20px 20px; font-size: 0.95rem; }
-    }
-</style>
-
-<script src="{% static 'js/category-icons.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const iconMap = window.CATEGORY_ICON_MAP || {};
-
-        document.querySelectorAll('[data-category-icon]').forEach(el => {
-            const emoji = el.getAttribute('data-category-icon');
-            const iconName = iconMap[emoji] || 'tag';
-            el.setAttribute('data-lucide', iconName);
-            el.style.width = '24px';
-            el.style.height = '24px';
-        });
-
-        if (window.lucide) {
-            window.lucide.createIcons();
-        }
-    });
+/* Carrusel horizontal de categorías: flechas, rueda del ratón y arrastrar */
+(function () {
+  var row = document.querySelector("[data-cats]"); if (!row) return;
+  var prev = document.querySelector("[data-cats-prev]"), next = document.querySelector("[data-cats-next]");
+  function sync() { var max = row.scrollWidth - row.clientWidth; prev.disabled = row.scrollLeft < 4; next.disabled = row.scrollLeft > max - 4; }
+  prev.addEventListener("click", function () { row.scrollBy({ left: -row.clientWidth * .8, behavior: "smooth" }); });
+  next.addEventListener("click", function () { row.scrollBy({ left: row.clientWidth * .8, behavior: "smooth" }); });
+  row.addEventListener("scroll", sync, { passive: true }); window.addEventListener("resize", sync);
+  row.addEventListener("wheel", function (e) {
+    if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    var max = row.scrollWidth - row.clientWidth;
+    if ((e.deltaY < 0 && row.scrollLeft <= 0) || (e.deltaY > 0 && row.scrollLeft >= max)) return;
+    e.preventDefault(); row.scrollLeft += e.deltaY;
+  }, { passive: false });
+  var down = false, sx = 0, sl = 0, moved = false;
+  row.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse" || e.button !== 0) return; down = true; moved = false; sx = e.clientX; sl = row.scrollLeft; });
+  window.addEventListener("pointermove", function (e) { if (!down) return; var dx = e.clientX - sx; if (Math.abs(dx) > 5) { moved = true; row.classList.add("is-dragging"); } if (moved) row.scrollLeft = sl - dx; });
+  window.addEventListener("pointerup", function () { down = false; setTimeout(function () { row.classList.remove("is-dragging"); }, 0); });
+  row.addEventListener("click", function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  row.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  sync(); setTimeout(sync, 400);
+})();
 </script>
-
-{% load system_alert_tags %}
-{% get_popup_alert "Verificacion" as verify_alert %}
-{% get_xmas_alert as xmas_alert %}
-{% if verify_alert and user.is_authenticated %}
-{% include "alerts/popup_verificacion.html" %}
-{% elif xmas_alert %}
-{% include "alerts/popup_navidad.html" %}
-{% endif %}
-
+<script src="{% static 'js/home-v2.js' %}" defer></script>
+{% load system_alert_tags %}{% get_popup_alert "NovedadesIgualo" as news_alert %}
+{% if news_alert %}{% with news_pk=news_alert.pk|stringformat:"s" %}{% with news_version="n"|add:news_pk %}{% if not user.is_authenticated or user.profile.news_seen != news_version or request.GET.novedades == "1" %}{% include "alerts/popup_novedades.html" %}{% endif %}{% endwith %}{% endwith %}{% endif %}
 {% endblock %}

@@ -1,19 +1,24 @@
 from django.urls import path
+from . import views_credits as vc
+from . import views_notify as vn
+from . import views_account as va
 from django.views.decorators.csrf import csrf_exempt
 
-from .views import (add_review, category_detail, chat_view, create_listing,
+from .views import (sustainability_view, explore_suggest, add_review, category_detail, chat_view, create_listing,
                     delete_conversation, delete_message, forward_message, delete_story, edit_profile, explore,
                     favorites_view, home, inbox_view, listing_detail, listing_detail_slug,
                     make_offer, signup, start_conversation, start_direct_user_chat, toggle_favorite,
                     toggle_follow, upload_story, user_profile, rate_profile, verify_profile, report_bug,
-                    terms_view, privacy_view, cookies_view, legal_notice_view, save_marketing_consent,
-                     city_landing, city_category_landing, mark_image_viewed, my_listings, edit_listing,
-                     delete_listing, support_view, help_center_view, safety_rules_view, selling_tips_view, chat_poll)
+                    terms_view, privacy_view, cookies_view, legal_notice_view, data_deletion_view, save_marketing_consent,
+                     city_landing, city_category_landing, mark_image_viewed, my_listings, edit_listing, listing_set_status, record_listing_view,
+                     delete_listing, support_view, help_center_view, safety_rules_view, selling_tips_view, chat_poll,
+                     edit_message, react_message, report_content)
 
 urlpatterns = [
     path("", home, name="home"),
     path("registro/", signup, name="signup"),
     path("explorar/", explore, name="explore"),
+    path("explorar/sugerencias/", explore_suggest, name="explore_suggest"),
     path("publicar/", create_listing, name="create_listing"),
     path("ciudad/<slug:city_slug>/", city_landing, name="city_landing"),
     path("ciudad/<slug:city_slug>/categoria/<slug:category_slug>/", city_category_landing, name="city_category_landing"),
@@ -29,6 +34,8 @@ urlpatterns = [
     path("mensajes/visto/<int:message_id>/", mark_image_viewed, name="mark_image_viewed"),
     path("mensajes/mensaje/eliminar/", delete_message, name="delete_message"),
     path("mensajes/mensaje/reenviar/", forward_message, name="forward_message"),
+    path("mensajes/mensaje/editar/", edit_message, name="edit_message"),
+    path("mensajes/mensaje/reaccionar/", react_message, name="react_message"),
     path("mensajes/<int:conversation_id>/", chat_view, name="chat_detail"),
     path("mensajes/<int:conversation_id>/poll/", chat_poll, name="chat_poll"),
     path("mensajes/nuevo/<int:listing_id>/", start_conversation, name="start_chat"),
@@ -41,16 +48,45 @@ urlpatterns = [
     path('privacidad/', privacy_view, name='privacy'),
     path('cookies/', cookies_view, name='cookies'),
     path('aviso-legal/', legal_notice_view, name='legal_notice'),
+    path('eliminar-datos/', data_deletion_view, name='data_deletion'),
     path('soporte/', support_view, name='support'),
     path('centro-de-ayuda/', help_center_view, name='help_center'),
     path('reglas-de-seguridad/', safety_rules_view, name='safety_rules'),
     path('consejos-para-vender/', selling_tips_view, name='selling_tips'),
+    path('compromiso-sostenible/', sustainability_view, name='sustainability'),
     path('save-preferences/', save_marketing_consent, name='save_preferences'),
     path("configuracion/verificar/", verify_profile, name="verify_profile"),
     path("perfil/<str:username>/calificar/", rate_profile, name="rate_profile"),
     path("historias/subir/", upload_story, name="upload_story"),
     path("reportar-fallo/", report_bug, name="report_bug"),
+    path("reportar/", report_content, name="report_content"),
+    # Alertas y notificaciones
+    path("alertas/", vn.alerts_view, name="alerts"),
+    path("alertas/crear/", vn.alert_create, name="alert_create"),
+    path("alertas/<int:pk>/borrar/", vn.alert_delete, name="alert_delete"),
+    path("alertas/<int:pk>/pausar/", vn.alert_toggle, name="alert_toggle"),
+    path("notificaciones/", vn.notifications_view, name="notifications"),
+    path("novedades/visto/", vn.news_seen, name="news_seen"),
+    path("cuenta/usuario-disponible/", va.username_check, name="username_check"),
+    path("cuenta/eliminar/", va.account_delete, name="account_delete"),
+    path("cuenta/eliminar/codigo/", va.account_delete_code, name="account_delete_code"),
+    path("anuncio/<int:listing_id>/avisame/", vn.price_watch_set, name="price_watch_set"),
+    path("anuncio/<int:listing_id>/avisame/quitar/", vn.price_watch_delete, name="price_watch_delete"),
+    path("notificaciones/feed/", vn.notifications_feed, name="notifications_feed"),
+    path("notificaciones/leer-todas/", vn.notifications_read_all, name="notifications_read_all"),
+    # Fichas ✦
+    path("fichas/", vc.credits_view, name="credits"),
+    path("fichas/comprar/", vc.credits_buy, name="credits_buy"),
+    path("fichas/stripe/", vc.credits_stripe_return, name="credits_stripe_return"),
+    path("fichas/paypal/", vc.credits_paypal_return, name="credits_paypal_return"),
+    path("fichas/pedido/<int:purchase_id>/", vc.credits_order, name="credits_order"),
+    path("fichas/pedido/<int:purchase_id>/comprobante/", vc.payment_proof, name="payment_proof"),
+    path("anuncio/<int:listing_id>/impulsar/", vc.boost_listing, name="boost_listing"),
+    path("pagos/stripe/webhook/", vc.stripe_webhook, name="stripe_webhook"),
+    path("pagos/paypal/webhook/", vc.paypal_webhook, name="paypal_webhook"),
     path("mis-anuncios/", my_listings, name="my_listings"),
     path("anuncio/<int:listing_id>/editar/", edit_listing, name="edit_listing"),
     path("anuncio/<int:listing_id>/eliminar/", delete_listing, name="delete_listing"),
+    path("anuncio/<int:listing_id>/estado/", listing_set_status, name="listing_set_status"),
+    path("anuncio/<int:listing_id>/vista/", record_listing_view, name="record_listing_view"),
 ]

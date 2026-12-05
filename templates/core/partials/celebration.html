@@ -1,0 +1,270 @@
+{% load static home_tags %}
+{# Celebración «¡Ya está publicado!». Variables: cl (anuncio), cl_owner, cl_detail (estamos en su página), cl_autoplay #}
+<link rel="stylesheet" href="{% static 'css/components/celebrate.css' %}">
+<!-- Celebración: anuncio publicado -->
+<div id="celebration-overlay" class="cb" hidden role="dialog" aria-modal="true" aria-labelledby="cbTitle">
+  <canvas id="celebration-canvas" class="cb-canvas" aria-hidden="true"></canvas>
+  <div class="cb-card" id="celebration-card">
+    <button type="button" class="cb-x" onclick="closeCelebration()" aria-label="Cerrar"><i data-lucide="x"></i></button>
+
+    <div class="cb-hero" aria-hidden="true">
+      <span class="cb-rays"></span>
+      <span class="cb-ring"></span>
+      <img src="{% static 'img/yuhuu_mascot_transparent.png' %}" class="cb-mascot" alt="">
+      <span class="cb-spark" style="--x:-92px;--y:-30px;--d:.2s">✦</span>
+      <span class="cb-spark" style="--x:96px;--y:-48px;--d:.6s">✧</span>
+      <span class="cb-spark" style="--x:-70px;--y:58px;--d:1s">★</span>
+      <span class="cb-spark" style="--x:84px;--y:46px;--d:1.4s">✦</span>
+    </div>
+
+    <p class="cb-pill"><i data-lucide="check"></i> Publicado</p>
+    <h2 class="cb-title" id="cbTitle">¡YUHUUU!</h2>
+    <p class="cb-sub">Tu anuncio ya está en vivo y la gente de tu zona lo puede ver.</p>
+
+    <a class="cb-preview" href="{{ cl.get_absolute_url }}"{% if cl_detail %} onclick="closeCelebration(); return false;"{% endif %}>
+      {% if cl.image %}<img src="{{ cl.get_thumb }}" alt="">{% else %}<span class="cb-preview-ic">{{ cl.category.icon }}</span>{% endif %}
+      <span class="cb-preview-txt">
+        <b id="celebration-listing-name">{{ cl.title }}</b>
+        <em>{% if cl.price %}C$ {{ cl.price|intcomma_safe }}{% else %}A convenir{% endif %}</em>
+        <small><i data-lucide="map-pin"></i> {{ cl.location|default:"Nicaragua" }}</small>
+      </span>
+      <span class="cb-live"><i></i> En vivo</span>
+    </a>
+
+    <div class="cb-steps">
+      <p class="cb-steps-h">Para venderlo más rápido</p>
+      <div class="cb-step cb-step-share">
+        <span class="cb-step-ic">📲</span>
+        <div class="cb-step-txt"><b>Compartilo</b><small>Los anuncios compartidos reciben muchas más visitas.</small></div>
+      </div>
+      <a id="share-whatsapp" href="#" target="_blank" rel="noopener" class="cb-wa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.457L0 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+        Compartir por WhatsApp
+      </a>
+      <div class="cb-share-row">
+        <a id="share-facebook" href="#" onclick="return openSharePopup(this.href, 'Compartir en Facebook', 600, 500)" title="Facebook"><svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Facebook</span></a>
+        <a id="share-telegram" href="#" onclick="return openSharePopup(this.href, 'Compartir en Telegram', 600, 550)" title="Telegram"><svg viewBox="0 0 24 24"><path d="M23.91 2.4a1.11 1.11 0 0 0-1-.25L1.3 9.47a1.14 1.14 0 0 0-.17 2.06l5.7 2.56L18.45 6c.55-.42.92.1.37.52L9.2 14.86l-.37 6.08a1.13 1.13 0 0 0 2 .7l3.58-3.41L19 21.05a1.15 1.15 0 0 0 2-.63L24 3.26a1.15 1.15 0 0 0-.09-.86z"/></svg><span>Telegram</span></a>
+        <a id="share-twitter" href="#" onclick="return openSharePopup(this.href, 'Compartir en X', 600, 450)" title="X"><svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>X</span></a>
+        <button type="button" onclick="copyListingLink(this)" title="Copiar enlace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copiar</span></button>
+      </div>
+      {% if cl_owner and system_payments_enabled %}
+      {% if cl_detail %}<button type="button" class="cb-step cb-step-go cb-step-boost" data-boost-open data-url="{% url 'boost_listing' cl.id %}" data-title="{{ cl.title }}" onclick="closeCelebration()">{% else %}<a class="cb-step cb-step-go cb-step-boost" href="{{ cl.get_absolute_url }}#impulsar">{% endif %}
+        <span class="cb-step-ic">✦</span>
+        <div class="cb-step-txt"><b>Impulsalo</b><small>Que salga arriba en Explorar y con borde dorado.{% if first_boost_free %} ¡El primero es gratis!{% endif %}</small></div>
+        <i data-lucide="chevron-right"></i>
+      {% if cl_detail %}</button>{% else %}</a>{% endif %}
+      {% endif %}
+      {% if cl_owner and not user.profile.is_verified %}
+      <a class="cb-step cb-step-go" href="{% url 'edit_profile' %}#verificacion">
+        <span class="cb-step-ic">🛡️</span>
+        <div class="cb-step-txt"><b>Verificá tu perfil</b><small>Generás más confianza y te regalamos fichas.</small></div>
+        <i data-lucide="chevron-right"></i>
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="cb-actions">
+      {% if cl_detail %}<button type="button" class="cb-btn cb-btn-main" onclick="closeCelebration()"><i data-lucide="eye"></i> Ver mi anuncio</button>
+      {% else %}<a class="cb-btn cb-btn-main" href="{{ cl.get_absolute_url }}"><i data-lucide="eye"></i> Ver mi anuncio</a>{% endif %}
+      <a href="{% url 'create_listing' %}" class="cb-btn cb-btn-ghost"><i data-lucide="plus"></i> Publicar otro</a>
+    </div>
+  </div>
+</div>
+
+{% if cl_autoplay %}<div id="success-celebration-trigger" data-title="{{ cl.title }}" data-price="{% if cl.price %}{{ cl.price }}{% else %}N/A{% endif %}" data-location="{{ cl.location }}" hidden></div>{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+
+<script>
+    const CB_URL = new URL("{{ cl.get_absolute_url|escapejs }}", window.location.origin).href;
+    /* Celebración «anuncio publicado» */
+    const appleCelebration = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const calmCelebration = appleCelebration;  // en iPhone/iPad queda quieta (fallos de Safari)
+    let cbConfetti = null;
+
+    function triggerCelebration(listingTitle, listingPrice = 'N/A', listingLocation = '') {
+        const overlay = document.getElementById('celebration-overlay');
+        if (!overlay) return;
+        overlay.hidden = false;
+        overlay.classList.toggle('is-calm', calmCelebration);
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => overlay.classList.add('is-open'));
+
+        const shareUrl = encodeURIComponent(CB_URL);
+        let details = `🛍️ ¡Mirá lo que acabo de publicar en IGUALO!\n\n✨ *${listingTitle}*`;
+        if (listingPrice && listingPrice !== 'N/A') details += `\n💵 C$ ${Number(listingPrice).toLocaleString('en-US')}`;
+        if (listingLocation) details += `\n📍 ${listingLocation}`;
+        details += `\n\n👉 Mirá las fotos y escribime por acá:\n`;
+        const shareText = encodeURIComponent(details);
+        const set = (id, url) => { const el = document.getElementById(id); if (el) el.href = url; };
+        set('share-whatsapp', `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`);
+        set('share-facebook', `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`);
+        set('share-twitter', `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`);
+        set('share-telegram', `https://t.me/share/url?url=${shareUrl}&text=${shareText}`);
+
+        document.addEventListener('keydown', celebrationEsc);
+        overlay.onclick = (e) => { if (e.target === overlay) closeCelebration(); };
+        if (!calmCelebration) setTimeout(celebrationConfetti, 380);
+    }
+
+    function celebrationEsc(e) { if (e.key === 'Escape') closeCelebration(); }
+
+    /* ---------- Efectos: cohetes, serpentinas, cañones y estela de brillos ---------- */
+    const CB_COLORS = ['#22c55e', '#4ade80', '#a3e635', '#facc15', '#38bdf8', '#f472b6', '#fb923c'];
+    let cbRibbon = null, cbTimers = [], cbDust = null;
+    const cbLater = (fn, ms) => cbTimers.push(setTimeout(fn, ms));
+
+    function cbFx() {
+        const canvas = document.getElementById('celebration-canvas');
+        if (!window.confetti || !canvas) return null;
+        if (!cbConfetti) {
+            cbConfetti = confetti.create(canvas, { resize: true, useWorker: true });
+            try { cbRibbon = confetti.shapeFromPath({ path: 'M0 0C8 4 8 12 0 16C-8 20-8 28 0 32L3 32C-5 28-5 20 3 16C11 12 11 4 3 0Z' }); } catch (e) { cbRibbon = null; }
+        }
+        return cbConfetti;
+    }
+
+    /* Un cohete sube desde abajo dejando estela y explota en el aire */
+    function cbRocket(xPct, yPct, delay, small) {
+        cbLater(() => {
+            const overlay = document.getElementById('celebration-overlay');
+            if (!overlay || overlay.hidden) return;
+            const r = document.createElement('span');
+            r.className = 'cb-rocket';
+            const color = CB_COLORS[Math.floor(Math.random() * CB_COLORS.length)];
+            r.style.setProperty('--c', color);
+            r.style.left = xPct + '%';
+            r.style.setProperty('--rise', `${(1 - yPct / 100) * window.innerHeight}px`);
+            overlay.appendChild(r);
+            setTimeout(() => {
+                r.remove();
+                const fx = cbFx(); if (!fx) return;
+                const shapes = cbRibbon ? ['circle', 'star', cbRibbon] : ['circle', 'star'];
+                fx({ particleCount: small ? 45 : 80, spread: 360, startVelocity: small ? 22 : 32, gravity: .7, decay: .92, ticks: 160, scalar: small ? .8 : 1,
+                     shapes, colors: [color, '#fef08a', '#ffffff'], origin: { x: xPct / 100, y: yPct / 100 } });
+            }, 720);
+        }, delay);
+    }
+
+    /* Estela de brillitos que caen bajo la mascota */
+    function cbSparkle() {
+        const hero = document.querySelector('#celebration-overlay .cb-hero');
+        if (!hero) return;
+        const s = document.createElement('span');
+        s.className = 'cb-dust';
+        s.textContent = ['✦', '★', '✧', '•'][Math.floor(Math.random() * 4)];
+        s.style.left = `${30 + Math.random() * 40}%`;
+        s.style.top = `${55 + Math.random() * 15}%`;
+        s.style.color = Math.random() > .45 ? '#4ade80' : '#fde047';
+        s.style.fontSize = `${9 + Math.random() * 11}px`;
+        s.style.setProperty('--dx', `${(Math.random() - .5) * 50}px`);
+        s.style.setProperty('--dr', `${(Math.random() - .5) * 220}deg`);
+        hero.appendChild(s);
+        setTimeout(() => s.remove(), 1500);
+    }
+
+    function celebrationConfetti() {
+        const fx = cbFx();
+        const mobile = window.matchMedia('(max-width: 767px)').matches;
+        if (cbDust) clearInterval(cbDust);
+        cbDust = setInterval(cbSparkle, mobile ? 180 : 110);
+        if (!fx) return;
+        const shapes = cbRibbon ? ['square', 'circle', cbRibbon] : ['square', 'circle'];
+        // 1) Explosión central con serpentinas
+        fx({ particleCount: mobile ? 70 : 120, spread: 100, startVelocity: mobile ? 42 : 55, gravity: 1.2, decay: .92, scalar: 1.15, shapes, colors: CB_COLORS, origin: { x: .5, y: .38 } });
+        // 2) Cañones desde los dos lados
+        cbLater(() => {
+            fx({ particleCount: mobile ? 30 : 55, angle: 60, spread: 58, startVelocity: mobile ? 50 : 65, shapes, colors: CB_COLORS, origin: { x: 0, y: .8 } });
+            fx({ particleCount: mobile ? 30 : 55, angle: 120, spread: 58, startVelocity: mobile ? 50 : 65, shapes, colors: CB_COLORS, origin: { x: 1, y: .8 } });
+        }, 260);
+        // 3) Fuegos artificiales: tres rondas de cohetes
+        const xs = mobile ? [[22, 30], [78, 26], [50, 18]] : [[14, 30], [86, 26], [26, 16], [74, 14], [50, 10]];
+        [900, 3200, 5600].forEach((t, round) => {
+            xs.forEach(([x, y], k) => cbRocket(x + (Math.random() - .5) * 8, y + (Math.random() - .5) * 6, t + k * 260, mobile || round > 0));
+        });
+        // 4) Lluvia suave de confeti al final
+        cbLater(() => {
+            const end = Date.now() + 1800;
+            (function rain() {
+                fx({ particleCount: 3, angle: 270, spread: 50, startVelocity: 8, gravity: .6, ticks: 260, shapes, colors: CB_COLORS, origin: { x: Math.random(), y: -0.05 } });
+                if (Date.now() < end && !document.getElementById('celebration-overlay').hidden) requestAnimationFrame(rain);
+            })();
+        }, 7600);
+    }
+
+    function closeCelebration() {
+        const overlay = document.getElementById('celebration-overlay');
+        if (!overlay || overlay.hidden) return;
+        overlay.classList.remove('is-open');
+        document.body.style.overflow = '';
+        document.removeEventListener('keydown', celebrationEsc);
+        cbTimers.forEach(clearTimeout); cbTimers = [];
+        if (cbDust) { clearInterval(cbDust); cbDust = null; }
+        if (cbConfetti) cbConfetti.reset();
+        setTimeout(() => { overlay.hidden = true; overlay.querySelectorAll('.cb-bit, .cb-rocket, .cb-dust').forEach(el => el.remove()); }, 260);
+    }
+
+    function showShareToast(message) {
+        let toast = document.getElementById('share-success-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'share-success-toast';
+            toast.className = 'share-toast';
+            document.body.appendChild(toast);
+        }
+        toast.innerHTML = `<span>${message}</span>`;
+        
+        // Force reflow
+        toast.offsetHeight;
+        
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 2200);
+    }
+
+    function copyListingLink(btn) {
+        if (!btn) return;
+        navigator.clipboard.writeText(CB_URL).then(() => {
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+            btn.style.borderColor = '#22c55e';
+            btn.style.background = 'rgba(34, 197, 94, 0.15)';
+            
+            showShareToast('¡Enlace copiado al portapapeles! 📋');
+            
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.style.borderColor = '';
+                btn.style.background = '';
+            }, 2000);
+        }).catch(err => {
+            console.error(err);
+        });
+    }
+
+    function openSharePopup(url, title, w = 600, h = 500) {
+        const dualScreenLeft = window.screenLeft !== undefined ? window.screenLeft : window.screenX;
+        const dualScreenTop = window.screenTop !== undefined ? window.screenTop : window.screenY;
+
+        const width = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ? document.documentElement.clientWidth : screen.width;
+        const height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ? document.documentElement.clientHeight : screen.height;
+
+        const systemZoom = width / window.screen.availWidth;
+        const left = (width - w) / 2 / systemZoom + dualScreenLeft;
+        const top = (height - h) / 2 / systemZoom + dualScreenTop;
+        
+        const newWindow = window.open(url, title, 
+          `scrollbars=yes,width=${w / systemZoom},height=${h / systemZoom},top=${top},left=${left}`
+        );
+
+        if (window.focus && newWindow) newWindow.focus();
+        return false;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const t = document.getElementById('success-celebration-trigger');
+        if (t) setTimeout(() => triggerCelebration(t.getAttribute('data-title'), t.getAttribute('data-price'), t.getAttribute('data-location')), 250);
+    });
+</script>

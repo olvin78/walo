@@ -1,0 +1,10 @@
+{# Campo con icono. Variables: f (campo), label, icon (lucide), pw (contraseña con ojo), hint, extra (enlace a la derecha del label) #}
+<div class="au-field{% if f.errors %} has-error{% endif %}">
+  <div class="au-label"><label for="{{ f.id_for_label }}">{{ label }}</label>{% if extra %}{{ extra|safe }}{% endif %}</div>
+  <div class="au-input">
+    <i data-lucide="{{ icon }}" class="au-input-ic"></i>
+    {{ f }}
+    {% if pw %}<button type="button" class="au-eye" data-au-eye aria-label="Mostrar contraseña"><i data-lucide="eye"></i></button>{% endif %}
+  </div>
+  {% if f.errors %}<p class="au-err"><i data-lucide="alert-circle"></i> {{ f.errors.0 }}</p>{% elif hint %}<p class="au-hint">{{ hint }}</p>{% endif %}
+</div>

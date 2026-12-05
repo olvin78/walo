@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% load static home_tags %}
+{% block title %}Compromiso sostenible: dale una segunda vida a las cosas | IGUALO{% endblock %}
+{% block meta_description %}En IGUALO impulsamos la reutilización en Nicaragua: comprar y vender usado para que las cosas tengan una segunda vida y haya menos basura.{% endblock %}
+{% block canonical %}{{ site_url }}{% url 'sustainability' %}{% endblock %}
+{% block body_class %}page-home page-eco{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/sustainability.css' %}">
+{% endblock %}
+
+{% block content %}
+{% with sell_url=user.is_authenticated|yesno:"/publicar/,/registro/" %}
+<div class="hx eco" id="eco">
+
+  {# ============================== HERO + CICLO ============================== #}
+  <header class="eco-hero">
+    <div class="hx-wrap eco-hero-grid">
+      <div>
+        <p class="eco-kicker">🌱 Compromiso sostenible de IGUALO</p>
+        <h1>Cada cosa que se reutiliza<br><span>es una que no termina en la basura.</span></h1>
+        <p class="eco-lead">Un celular que sigue funcionando, un mueble que vuelve a tener casa, ropa que se vuelve a usar. En IGUALO le damos una <b>segunda vida</b> a las cosas.</p>
+        <div class="hx-sell-actions">
+          <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}?condition=used"><i data-lucide="recycle"></i> Buscar usado primero</a>
+          <a class="hx-btn hx-btn-ghost" href="{{ sell_url }}"><i data-lucide="plus"></i> Publicar lo que ya no usás</a>
+        </div>
+      </div>
+
+      {# Ciclo: objetos girando alrededor de las flechas de reciclaje #}
+      <div class="eco-loop" aria-hidden="true">
+        <svg class="eco-loop-ring" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="ecoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#a3e635"/></linearGradient>
+            <marker id="ecoArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a3e635"/></marker>
+          </defs>
+          <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(74,222,128,.12)" stroke-width="18"/>
+          <path d="M100 22 A78 78 0 0 1 167.5 139" fill="none" stroke="url(#ecoG)" stroke-width="6" stroke-linecap="round" marker-end="url(#ecoArrow)"/>
+          <path d="M155 152 A78 78 0 0 1 33 139" fill="none" stroke="url(#ecoG)" stroke-width="6" stroke-linecap="round" marker-end="url(#ecoArrow)"/>
+          <path d="M26 126 A78 78 0 0 1 88 23" fill="none" stroke="url(#ecoG)" stroke-width="6" stroke-linecap="round" marker-end="url(#ecoArrow)"/>
+        </svg>
+        <div class="eco-loop-center"><b>♻️</b><span>Segunda<br>vida</span></div>
+        <div class="eco-orbit">
+          <span style="--i:0">📱</span><span style="--i:1">🛋️</span><span style="--i:2">👗</span>
+          <span style="--i:3">🚲</span><span style="--i:4">📚</span><span style="--i:5">🎮</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="hx-wrap eco-body">
+
+    {# ============================== GRAN ANILLO ============================== #}
+    {% if eco.total_active %}
+    <section class="eco-big" data-eco-in>
+      <div class="eco-donut" style="--p: {{ eco.used_pct }}">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" class="eco-donut-bg"/>
+          <circle cx="60" cy="60" r="50" class="eco-donut-fg" pathLength="100"/>
+        </svg>
+        <div class="eco-donut-txt"><b data-count="{{ eco.used_pct }}">0</b><small>%</small></div>
+      </div>
+      <div class="eco-big-txt">
+        <p class="eco-kicker">IGUALO hoy</p>
+        <h2>{% if eco.used_pct >= 50 %}Más de la mitad de lo que se publica en IGUALO ya tuvo una vida antes.{% else %}El {{ eco.used_pct }} % de lo que se publica en IGUALO ya tuvo una vida antes.{% endif %}</h2>
+        <p>De los <b>{{ eco.total_active }}</b> anuncios activos, <b>{{ eco.used_active }}</b> son artículos usados: cosas que en vez de terminar guardadas o en la basura, están esperando a su próximo dueño.</p>
+        <ul class="eco-chips">
+          {% if eco.second_life %}<li><span>🤝</span><b data-count="{{ eco.second_life }}">0</b> {% if eco.second_life == 1 %}artículo ya encontró{% else %}ya encontraron{% endif %} nuevo dueño</li>{% endif %}
+          {% if eco.sellers %}<li><span>🙋</span><b data-count="{{ eco.sellers }}">0</b> {% if eco.sellers == 1 %}persona reutiliza{% else %}personas reutilizan{% endif %} en vez de tirar</li>{% endif %}
+        </ul>
+        <p class="eco-fine">Datos reales de IGUALO, se actualizan solos.</p>
+      </div>
+    </section>
+    {% endif %}
+
+    {# ============================== FIGURAS POR CATEGORÍA ============================== #}
+    {% if eco.categories %}
+    <section class="eco-sec" data-eco-in>
+      <h2>¿Qué se reutiliza más en IGUALO?</h2>
+      <p class="eco-sub">Porcentaje de artículos usados en cada categoría.</p>
+      <div class="eco-gauges">
+        {% for c in eco.categories %}
+        <a class="eco-gauge" href="{% url 'explore' %}?category={{ c.slug }}&condition=used" style="--p: {{ c.pct }}; --d: {{ forloop.counter0 }}">
+          <span class="eco-gauge-ring">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" class="eco-g-bg"/>
+              <circle cx="50" cy="50" r="42" class="eco-g-fg" pathLength="100"/>
+            </svg>
+            <span class="eco-gauge-ic">{{ c.icon }}</span>
+          </span>
+          <b><span data-count="{{ c.pct }}">0</span>%</b>
+          <small>{{ c.name }}</small>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ============================== VIDA DE UN OBJETO ============================== #}
+    <section class="eco-sec" data-eco-in>
+      <h2>La vida de un objeto en IGUALO</h2>
+      <p class="eco-sub">El mismo objeto, dos vidas. Y si se cuida, muchas más.</p>
+      <div class="eco-journey">
+        <svg class="eco-path" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+          <path id="ecoPath" d="M40 60 C 200 -10, 300 130, 500 60 S 800 -10, 960 60" fill="none" stroke="rgba(74,222,128,.35)" stroke-width="3" stroke-dasharray="8 10"/>
+          <circle r="9" fill="#a3e635"><animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#ecoPath"/></animateMotion></circle>
+        </svg>
+        <ol class="eco-steps">
+          <li><span>🛍️</span><b>Primera vida</b><small>Alguien lo compra nuevo y lo usa.</small></li>
+          <li><span>📦</span><b>Ya no lo usa</b><small>Queda guardado en una gaveta o un rincón.</small></li>
+          <li><span>📸</span><b>Lo publica</b><small>Unas fotos en IGUALO, gratis y en un minuto.</small></li>
+          <li><span>🤝</span><b>Alguien lo compra</b><small>Cerca, por el chat, sin intermediarios.</small></li>
+          <li class="is-final"><span>🌱</span><b>Segunda vida</b><small>Sigue sirviendo y no termina en la basura.</small></li>
+        </ol>
+      </div>
+    </section>
+
+    {# ============================== COMPROMISOS ============================== #}
+    <section class="eco-sec" data-eco-in>
+      <h2>Nuestro compromiso</h2>
+      <div class="eco-promises">
+        <div><span class="eco-badge">🆓</span><b>Publicar siempre gratis</b><p>Que nada útil se tire por no tener dónde ofrecerlo.</p></div>
+        <div><span class="eco-badge">📍</span><b>Impulsar lo local</b><p>Anuncios por departamento y municipio: comprá cerca, menos traslados.</p></div>
+        <div><span class="eco-badge">🛡️</span><b>Que lo usado dé confianza</b><p>Estado claro, fotos reales, perfiles verificados y opiniones.</p></div>
+        <div><span class="eco-badge">📲</span><b>Todo digital, sin papel</b><p>Chat, ofertas y pagos dentro de IGUALO.</p></div>
+        <div><span class="eco-badge">🔧</span><b>Alargar la vida de las cosas</b><p>Consejos para cuidar, reparar y vender mejor lo que ya tenés.</p></div>
+      </div>
+    </section>
+
+    {# ============================== QUÉ PODÉS HACER ============================== #}
+    <section class="eco-sec" data-eco-in>
+      <h2>Lo que podés hacer vos</h2>
+      <div class="eco-tips">
+        <a href="{% url 'explore' %}?condition=used"><span>🔎</span><b>Buscá usado primero</b><small>Antes de comprar nuevo, mirá si alguien cerca ya lo tiene.</small><i data-lucide="arrow-right"></i></a>
+        <a href="{{ sell_url }}"><span>📦</span><b>Vendé lo que no usás</b><small>Ese celular en la gaveta puede servirle a otra persona.</small><i data-lucide="arrow-right"></i></a>
+        <div><span>🔧</span><b>Repará antes de tirar</b><small>Un buen técnico puede devolverle años de uso.</small></div>
+        <div><span>🚶</span><b>Entregá cerca</b><small>Un punto cercano para los dos; si se puede, a pie o en bus.</small></div>
+        <div><span>🎁</span><b>Regalá lo que no se vende</b><small>Donalo a quien lo necesite antes que botarlo.</small></div>
+        <div><span>♻️</span><b>Reciclá lo que ya no sirve</b><small>Separá plástico, vidrio y metal; baterías a puntos de recolección.</small></div>
+      </div>
+    </section>
+
+    <section class="eco-cta" data-eco-in>
+      <div class="eco-cta-globe" aria-hidden="true"><span>🌎</span></div>
+      <h2>Lo que ya no usás, alguien lo está buscando.</h2>
+      <p>Publicalo gratis en menos de un minuto y dale una segunda vida.</p>
+      <a class="hx-btn hx-btn-primary" href="{{ sell_url }}"><i data-lucide="plus"></i> Publicar gratis</a>
+    </section>
+  </div>
+</div>
+{% endwith %}
+<script>
+/* Anima anillos y números cuando entran en pantalla */
+(function () {
+  var els = document.querySelectorAll("[data-eco-in]");
+  function count(el) {
+    var to = +el.getAttribute("data-count"), t0 = null, dur = 1200;
+    function step(t) { t0 = t0 || t; var k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
+  function show(sec) { if (sec.classList.contains("is-in")) return; sec.classList.add("is-in"); sec.querySelectorAll("[data-count]").forEach(count); }
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) { els.forEach(show); return; }
+  var io = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }); }, { threshold: .25 });
+  els.forEach(function (e) { io.observe(e); });
+})();
+</script>
+{% endblock %}

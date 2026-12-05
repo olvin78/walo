@@ -1,0 +1,10 @@
+{% extends "account/_auth_layout.html" %}
+{% block title %}No pudimos iniciar sesión | IGUALO · Nicaragua{% endblock %}
+{% block card_icon %}😕{% endblock %}
+{% block card_title %}No pudimos iniciar sesión{% endblock %}
+{% block card_sub %}Hubo un problema al conectar con el servicio que elegiste. No es tu culpa: probá de nuevo o entrá con tu correo.{% endblock %}
+{% block form %}
+<a class="au-submit" href="{% url 'account_login' %}"><span>Volver a intentarlo</span><i data-lucide="refresh-cw"></i></a>
+{% endblock %}
+{% block foot %}¿Sigue fallando? <a href="{% url 'support' %}">Avisanos</a>{% endblock %}
+{% block legal %}{% endblock %}

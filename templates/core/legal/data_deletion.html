@@ -1,0 +1,40 @@
+{% extends "core/legal/_layout.html" %}
+{% block title %}Eliminar tus datos | IGUALO · Nicaragua{% endblock %}
+{% block meta_description %}Cómo pedir que IGUALO elimine tu cuenta y tus datos personales, incluidos los obtenidos al entrar con Facebook, Google o Apple.{% endblock %}
+{% block canonical %}{{ site_url }}{% url 'data_deletion' %}{% endblock %}
+{% block legal_kicker %}Tus datos{% endblock %}
+{% block legal_title %}Eliminar tu cuenta y tus datos{% endblock %}
+
+{% block legal_summary %}{% endblock %}
+
+{% block legal_body %}
+<h2 id="pedir">1. Cómo eliminar tu cuenta</h2>
+<p>Podés eliminar tu cuenta y tus datos personales <b>vos mismo, en cualquier momento</b>, también si entraste con <b>Facebook</b>, <b>Google</b> o <b>Apple</b>:</p>
+<ol>
+  <li>Iniciá sesión y entrá a <a href="{% url 'edit_profile' %}#cuenta"><b>Configuración → Cuenta y seguridad</b></a>.</li>
+  <li>Al final, tocá <b>«Eliminar cuenta»</b>.</li>
+  <li>Confirmá escribiendo <b>ELIMINAR</b> (y tu contraseña, si tenés una). La cuenta se elimina en el momento.</li>
+</ol>
+<p>En la app de IGUALO: <b>Perfil → Configuración → Eliminar cuenta</b>.</p>
+<p>¿No podés iniciar sesión? Escribinos desde el botón <b>«Sugerencias»</b> o desde <a href="{% url 'support' %}">Soporte</a> con el asunto <b>«Eliminar mi cuenta»</b>, indicando tu correo o usuario y con qué servicio entrabas. Lo hacemos en un plazo máximo de <b>30 días</b>.</p>
+
+<h2 id="que-se-borra">2. Qué se borra</h2>
+<ul>
+  <li>Tu cuenta, tu perfil, tu foto y tu portada.</li>
+  <li>Tus anuncios, favoritos, alertas y avisos de precio.</li>
+  <li>La vinculación con Facebook, Google o Apple y los datos que recibimos de ellos (nombre, correo y foto de perfil).</li>
+</ul>
+<p>Conservamos solo lo que la ley nos obliga a guardar durante el plazo indicado en la <a href="{% url 'privacy' %}#conservacion">Política de privacidad</a> (por ejemplo, registros de pagos o copias de conversaciones para requerimientos judiciales). Pasado ese plazo, también se borra.</p>
+
+<h2 id="facebook">3. Quitar IGUALO de tu cuenta de Facebook</h2>
+<p>Además, podés desconectar IGUALO de Facebook cuando quieras:</p>
+<ol>
+  <li>En Facebook, abrí <b>Configuración y privacidad → Configuración</b>.</li>
+  <li>Entrá a <b>Apps y sitios web</b>.</li>
+  <li>Buscá <b>IGUALO</b> y tocá <b>Eliminar</b>.</li>
+</ol>
+<p>Esto impide que IGUALO vuelva a recibir datos de tu Facebook. Para borrar también los datos que ya tenemos, seguí los pasos de la sección 1.</p>
+
+<h2 id="google-apple">4. Google y Apple</h2>
+<p>Para desconectar IGUALO de <b>Google</b>, entrá a <i>myaccount.google.com → Seguridad → Conexiones con terceros</i>. Para <b>Apple</b>, en tu iPhone: <i>Ajustes → tu nombre → Iniciar sesión con Apple</i>.</p>
+{% endblock %}

@@ -196,9 +196,19 @@ class Listing(models.Model):
     is_active = models.BooleanField(default=True, verbose_name="activo", help_text="¿Está el anuncio visible al público? (sincronizado desde status)")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="creado el")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="actualizado el")
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name="creador")
     favorites = models.ManyToManyField(User, related_name='favorite_listings', blank=True)
-    is_featured_paid = models.BooleanField(default=False, verbose_name="destacado", help_text="¿Anuncio destacado/priorizado?")
+    is_featured_paid = models.BooleanField(default=False, verbose_name="destacado", help_text="Se activa al usar fichas (impulso Destacado) y se apaga solo al vencer.")
+    # Impulsos comprados con fichas (ver applications/core/credits.py)
+    featured_until = models.DateTimeField(null=True, blank=True, verbose_name="destacado hasta")
+    home_until = models.DateTimeField(null=True, blank=True, verbose_name="en portada hasta")
+    urgent_until = models.DateTimeField(null=True, blank=True, verbose_name="etiqueta «Urge» hasta")
+    is_reserved = models.BooleanField(default=False, verbose_name="reservado",
+                                      help_text="Sigue visible para todos, con la etiqueta «Reservado».")
+    reserved_at = models.DateTimeField(null=True, blank=True, verbose_name="reservado el")
+    views_count = models.PositiveIntegerField(default=0, verbose_name="vistas", help_text="Personas distintas por día que vieron el anuncio.")
+    bumped_at = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name="subido el",
+                                     help_text="Orden de «Recientes»: fecha de publicación o del último «Subir».")
 
     @property
     def location(self):
@@ -232,6 +242,12 @@ class Listing(models.Model):
 
         # is_active queda derivado/sincronizado desde status (compatibilidad)
         self.is_active = self.status == self.STATUS_ACTIVE
+        # Solo un anuncio activo puede estar reservado (vendido/pausado quita la reserva)
+        if not self.is_active and self.is_reserved:
+            self.is_reserved = False
+            self.reserved_at = None
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = list(set(kwargs["update_fields"]) | {"is_reserved", "reserved_at"})
 
         is_new_image = False
         if self.pk:
@@ -241,6 +257,9 @@ class Listing(models.Model):
         else:
             if self.image:
                 is_new_image = True
+
+        if not self.bumped_at:
+            self.bumped_at = self.created_at or timezone.now()
 
         if not self.slug:
             base = slugify(self.title or "anuncio")
@@ -330,6 +349,7 @@ class ListingImage(models.Model):
     listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='images')
     image = models.ImageField(upload_to='listings/extra/')
     created_at = models.DateTimeField(auto_now_add=True)
+    position = models.PositiveIntegerField(default=0, verbose_name="posición", help_text="Orden en la galería (la portada es la imagen principal del anuncio).")
 
     def save(self, *args, **kwargs):
         is_new_image = False
@@ -375,6 +395,7 @@ class ListingImage(models.Model):
     class Meta:
         verbose_name = "Imagen de anuncio"
         verbose_name_plural = "Imágenes de anuncio"
+        ordering = ["position", "id"]
 
 class Conversation(models.Model):
     participants = models.ManyToManyField(User, related_name='conversations')
@@ -402,12 +423,55 @@ class Message(models.Model):
     is_deleted = models.BooleanField(default=False)
     deleted_for = models.ManyToManyField(User, blank=True, related_name='messages_deleted_for_me')
     created_at = models.DateTimeField(auto_now_add=True)
+    edited_at = models.DateTimeField(null=True, blank=True, verbose_name="editado el")
+    reply_to = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='replies', verbose_name="en respuesta a")
+
+    # Ventanas de tiempo estilo WhatsApp
+    EDIT_WINDOW_MINUTES = 15
+    DELETE_FOR_ALL_HOURS = 48
 
     class Meta:
         ordering = ['created_at']
 
     def __str__(self):
         return f"Mensaje de {self.sender.username}"
+
+    @property
+    def is_offer(self):
+        return bool(self.text and "HE HECHO UNA OFERTA" in self.text)
+
+    def can_edit(self, user):
+        from django.utils import timezone
+        import datetime
+        return (
+            self.sender_id == user.id and not self.is_deleted and bool(self.text) and not self.is_offer
+            and not self.image and not self.audio
+            and timezone.now() - self.created_at <= datetime.timedelta(minutes=self.EDIT_WINDOW_MINUTES)
+        )
+
+    def can_delete_for_all(self, user):
+        from django.utils import timezone
+        import datetime
+        return (
+            self.sender_id == user.id and not self.is_deleted
+            and timezone.now() - self.created_at <= datetime.timedelta(hours=self.DELETE_FOR_ALL_HOURS)
+        )
+
+
+class MessageReaction(models.Model):
+    """Reacción con emoji a un mensaje (una por usuario y mensaje)."""
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name='reactions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='message_reactions')
+    emoji = models.CharField(max_length=16)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Reacción"
+        verbose_name_plural = "Reacciones"
+        constraints = [models.UniqueConstraint(fields=["message", "user"], name="one_reaction_per_user")]
+
+    def __str__(self):
+        return f"{self.emoji} de {self.user.username}"
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
@@ -418,8 +482,9 @@ class Profile(models.Model):
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     bio = models.TextField(max_length=500, blank=True)
-    rating = models.DecimalField(max_digits=3, decimal_places=2, default=5.00)
-    reviews_count = models.PositiveIntegerField(default=1) # Empezar con 1 para usuarios nuevos premium
+    # Se recalculan solos a partir de las opiniones reales (ver _sync_profile_rating)
+    rating = models.DecimalField(max_digits=3, decimal_places=2, default=0)
+    reviews_count = models.PositiveIntegerField(default=0)
     is_pro = models.BooleanField(default=False, verbose_name="pro", help_text="¿Es usuario Pro?")
     expo_push_token = models.CharField(max_length=255, blank=True, null=True, verbose_name="Expo Push Token")
 
@@ -483,6 +548,10 @@ class Profile(models.Model):
     # Sistema de Verificación Biométrico
     verification_photo = models.ImageField(upload_to='verification_docs/', blank=True, null=True)
     is_verified = models.BooleanField(default=False, verbose_name="verificado")
+    news_seen = models.CharField(max_length=40, blank=True, default="", verbose_name="novedades vistas",
+                                 help_text="Qué aviso de «Novedades de IGUALO» ya vio (se muestra una sola vez por persona).")
+    deleted_at = models.DateTimeField(null=True, blank=True, verbose_name="cuenta eliminada el",
+                                      help_text="Si tiene fecha, el usuario eliminó su cuenta: sus datos personales se borraron.")
 
     def __str__(self):
         return f"Perfil de {self.user.username}"
@@ -564,7 +633,14 @@ class ProfileReview(models.Model):
     reviewer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='given_reviews')
     rating = models.IntegerField(default=5)
     comment = models.TextField(blank=True)
+    conversation = models.ForeignKey("Conversation", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="reviews", verbose_name="conversación",
+                                     help_text="Chat real entre ambos que habilitó la opinión.")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="creado el")
+
+    @property
+    def is_verified(self):
+        return bool(self.conversation_id)
 
     class Meta:
         verbose_name = "Valoración de perfil"
@@ -744,6 +820,10 @@ class Notification(models.Model):
         ('message', 'Nuevo mensaje'),
         ('offer', 'Nueva oferta'),
         ('favorite', 'Anuncio guardado'),
+        ('alert', 'Alerta de búsqueda'),
+        ('price_drop', 'Bajó de precio'),
+        ('available', 'Volvió a estar disponible'),
+        ('review', 'Nueva opinión'),
         ('system', 'Sistema'),
     ]
     
@@ -753,6 +833,7 @@ class Notification(models.Model):
     body = models.TextField()
     related_listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True, blank=True)
     related_conversation = models.ForeignKey(Conversation, on_delete=models.SET_NULL, null=True, blank=True)
+    url = models.CharField(max_length=500, blank=True, verbose_name="enlace", help_text="A dónde lleva al tocarla.")
     
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -791,7 +872,10 @@ def notify_expo_push(sender, instance, created, **kwargs):
             if instance.related_conversation:
                 extra_data["conversation_id"] = instance.related_conversation.id
                 
-            send_expo_push_notification(token, instance.body, extra=extra_data)
+            # En segundo plano: el aviso push no debe frenar el chat si Expo tarda
+            import threading
+            threading.Thread(target=send_expo_push_notification, args=(token, instance.body),
+                             kwargs={"extra": extra_data}, daemon=True).start()
 
 
 @receiver(post_save, sender=Message)
@@ -801,22 +885,27 @@ def create_message_notification(sender, instance, created, **kwargs):
         receiver_user = conversation.participants.exclude(id=instance.sender.id).first()
         if receiver_user:
             # Check if it's an offer
-            if instance.text and ("📢 HE HECHO UNA OFERTA" in instance.text or "OFERTA" in instance.text.upper()):
+            sender_name = instance.sender.get_full_name() or instance.sender.username
+            listing = conversation.listing
+            if instance.text and instance.text.startswith("📢 HE HECHO UNA OFERTA"):
+                amount = instance.text.split("C$", 1)[-1].split("\n", 1)[0].strip() if "C$" in instance.text else ""
                 Notification.objects.create(
                     user=receiver_user,
                     notification_type='offer',
-                    title='Nueva oferta recibida',
-                    body=f'{instance.sender.username} ha hecho una oferta por "{conversation.listing.title[:30]}..."',
-                    related_listing=conversation.listing,
+                    title='🤝 Nueva oferta' + (f': C$ {amount}' if amount else ''),
+                    body=f'{sender_name} ofrece' + (f' C$ {amount}' if amount else ' un precio') + (f' por «{listing.title[:40]}»' if listing else ''),
+                    related_listing=listing,
                     related_conversation=conversation
                 )
             else:
+                preview = (instance.text or '').strip()
+                preview = (preview[:80] + '…') if len(preview) > 80 else preview
                 Notification.objects.create(
                     user=receiver_user,
                     notification_type='message',
-                    title='Nuevo mensaje',
-                    body=f'{instance.sender.username} te ha enviado un mensaje',
-                    related_listing=conversation.listing,
+                    title=f'💬 {sender_name}',
+                    body=preview or ('📷 Te envió una foto' if instance.image else '🎤 Te envió una nota de voz' if instance.audio else 'Te envió un mensaje'),
+                    related_listing=listing,
                     related_conversation=conversation
                 )
 
@@ -828,19 +917,35 @@ def create_favorite_notification(sender, instance, action, pk_set, **kwargs):
             try:
                 favorited_by = User.objects.get(id=user_id)
                 if favorited_by != instance.user:
-                    Notification.objects.create(
-                        user=instance.user,
-                        notification_type='favorite',
-                        title='¡Nuevo favorito!',
-                        body=f'{favorited_by.username} guardó "{instance.title[:30]}..."',
-                        related_listing=instance
-                    )
+                    who = favorited_by.get_full_name() or favorited_by.username
+                    title = f'A {who} le gustó tu anuncio'
+                    # Sin duplicados: si quita y vuelve a poner el favorito, no avisamos otra vez
+                    if not Notification.objects.filter(user=instance.user, notification_type='favorite',
+                                                       related_listing=instance, title=title).exists():
+                        Notification.objects.create(
+                            user=instance.user,
+                            notification_type='favorite',
+                            title=title,
+                            body=f'Lo guardó en favoritos: {instance.title[:60]}',
+                            related_listing=instance
+                        )
             except User.DoesNotExist:
                 continue
+
+REPORT_STATUS = [
+    ('pending', 'Pendiente'),
+    ('reviewed', 'Revisado'),
+    ('actioned', 'Se tomó acción'),
+    ('dismissed', 'Descartado'),
+]
+
 
 class ListingReport(models.Model):
     REPORT_REASONS = [
         ('fraud', 'Fraude o estafa'),
+        ('prohibited', 'Producto prohibido o ilegal'),
+        ('animals', 'Venta de animales (no permitida)'),
+        ('misleading', 'Precio, fotos o datos engañosos'),
         ('spam', 'Spam / Anuncio repetido'),
         ('inappropriate', 'Contenido inapropiado / Ofensivo'),
         ('wrong_category', 'Categoría incorrecta'),
@@ -852,11 +957,354 @@ class ListingReport(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     reason = models.CharField(max_length=20, choices=REPORT_REASONS)
     description = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=REPORT_STATUS, default='pending', verbose_name="estado")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "Reporte de anuncio"
         verbose_name_plural = "Reportes de anuncio"
+        ordering = ['-created_at']
 
     def __str__(self):
         return f"Reporte de {self.get_reason_display()} para {self.listing.title}"
+
+
+class ProfileReport(models.Model):
+    """Reporte de un perfil (vendedor/comprador) hecho por otro usuario."""
+    REPORT_REASONS = [
+        ('fraud', 'Fraude o estafa'),
+        ('fake', 'Perfil falso o suplantación'),
+        ('harassment', 'Acoso o lenguaje ofensivo'),
+        ('no_show', 'Incumplió el trato o no se presentó'),
+        ('spam', 'Spam o publicidad engañosa'),
+        ('inappropriate', 'Contenido inapropiado'),
+        ('other', 'Otro motivo'),
+    ]
+
+    reported_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reports_received', verbose_name="perfil reportado")
+    reporter = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='reports_made', verbose_name="reportado por")
+    reason = models.CharField(max_length=20, choices=REPORT_REASONS, verbose_name="motivo")
+    description = models.TextField(blank=True, verbose_name="detalles")
+    status = models.CharField(max_length=12, choices=REPORT_STATUS, default='pending', verbose_name="estado")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="creado el")
+
+    class Meta:
+        verbose_name = "Reporte de perfil"
+        verbose_name_plural = "Reportes de perfil"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Reporte de {self.get_reason_display()} a {self.reported_user.username}"
+
+
+
+# ============================================================================
+# Fichas ✦ (créditos) e impulsos de anuncios
+# ============================================================================
+
+class CreditTransaction(models.Model):
+    """Libro de movimientos de fichas: nunca se edita ni se borra; el saldo es la suma."""
+    KIND_CHOICES = [
+        ("purchase", "Compra"),
+        ("spend", "Uso en un impulso"),
+        ("bonus", "Regalo"),
+        ("pro", "Fichas del plan PRO"),
+        ("refund", "Devolución de una compra"),
+        ("admin", "Ajuste del administrador"),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="credit_transactions", verbose_name="usuario")
+    amount = models.IntegerField(verbose_name="fichas", help_text="Positivo suma, negativo resta.")
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES, default="admin", verbose_name="tipo")
+    description = models.CharField(max_length=200, blank=True, verbose_name="detalle")
+    reference = models.CharField(max_length=120, null=True, blank=True, unique=True, verbose_name="referencia",
+                                 help_text="Evita duplicados (p. ej. id del pago). Vacío para ajustes manuales.")
+    listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True, blank=True, related_name="credit_transactions")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="fecha")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "movimiento de fichas"
+        verbose_name_plural = "✦ Fichas: dar o quitar (movimientos)"
+
+    def __str__(self):
+        return f"{self.user} {self.amount:+d} ({self.get_kind_display()})"
+
+
+def _proof_path(instance, filename):
+    """Nombre imposible de adivinar para los comprobantes (son datos bancarios)."""
+    import os
+    import uuid
+    ext = os.path.splitext(filename)[1].lower()[:5] or ".jpg"
+    return f"payment_proofs/{uuid.uuid4().hex}{ext}"
+
+
+class PaymentAccount(models.Model):
+    """Cuenta donde los usuarios transfieren para comprar fichas (se edita en el admin)."""
+    KIND_CHOICES = [("bank", "Cuenta bancaria"), ("wallet", "Billetera / app de pagos"), ("other", "Otro")]
+    CURRENCY_CHOICES = [("NIO", "Córdobas (C$)"), ("USD", "Dólares (US$)")]
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default="bank", verbose_name="tipo")
+    name = models.CharField(max_length=80, verbose_name="banco o servicio", help_text="Ej.: BAC Credomatic, Banpro, Lafise…")
+    holder = models.CharField(max_length=120, verbose_name="titular")
+    number = models.CharField(max_length=60, verbose_name="número de cuenta / teléfono / usuario")
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="NIO", verbose_name="moneda")
+    account_type = models.CharField(max_length=40, blank=True, verbose_name="tipo de cuenta", help_text="Ej.: Ahorro, Corriente.")
+    notes = models.CharField(max_length=200, blank=True, verbose_name="indicaciones", help_text="Se muestra debajo de la cuenta.")
+    active = models.BooleanField(default=True, verbose_name="visible")
+    order = models.PositiveSmallIntegerField(default=0, verbose_name="orden")
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "cuenta para transferencias"
+        verbose_name_plural = "✦ Fichas: cuentas para transferencias"
+
+    def __str__(self):
+        return f"{self.name} · {self.get_currency_display()} · {self.number}"
+
+
+class CreditPurchase(models.Model):
+    """Compra de un paquete de fichas. Solo pasa a «pagada» con la confirmación del proveedor."""
+    STATUS_CHOICES = [
+        ("pending", "Pendiente"),
+        ("paid", "Pagada"),
+        ("refunded", "Devuelta"),
+        ("failed", "Fallida"),
+    ]
+    PROVIDER_CHOICES = [
+        ("stripe", "Tarjeta (Stripe)"), ("paypal", "PayPal"),
+        ("manual", "Transferencia bancaria (confirma el admin)"), ("dev", "Simulado (desarrollo)"),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="credit_purchases", verbose_name="usuario")
+    pack = models.CharField(max_length=10, verbose_name="paquete")
+    credits = models.PositiveIntegerField(verbose_name="fichas (con regalo)")
+    amount = models.DecimalField(max_digits=8, decimal_places=2, verbose_name="importe")
+    currency = models.CharField(max_length=3, default="USD", verbose_name="moneda")
+    provider = models.CharField(max_length=10, choices=PROVIDER_CHOICES, verbose_name="medio de pago")
+    provider_ref = models.CharField(max_length=120, blank=True, db_index=True, verbose_name="id en el proveedor",
+                                    help_text="Sesión de Stripe u orden de PayPal.")
+    payment_ref = models.CharField(max_length=120, blank=True, db_index=True, verbose_name="id del cobro",
+                                   help_text="PaymentIntent de Stripe o captura de PayPal (para devoluciones).")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending", verbose_name="estado")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="creada el")
+    paid_at = models.DateTimeField(null=True, blank=True, verbose_name="pagada el")
+    # Transferencia: comprobante que sube el usuario (lo revisa el admin)
+    proof = models.FileField(upload_to=_proof_path, null=True, blank=True, verbose_name="comprobante")
+    proof_note = models.CharField(max_length=200, blank=True, verbose_name="nota del usuario",
+                                  help_text="Banco, número de referencia, nombre de quien transfirió…")
+    proof_at = models.DateTimeField(null=True, blank=True, verbose_name="comprobante enviado el")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "compra de fichas"
+        verbose_name_plural = "✦ Fichas: compras y transferencias"
+
+    def __str__(self):
+        return f"#{self.pk} {self.user} · {self.credits} fichas · {self.amount} {self.currency} ({self.get_status_display()})"
+
+
+class ListingBoost(models.Model):
+    """Impulso aplicado a un anuncio (Subir, Destacado, Portada, Urge)."""
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="boosts", verbose_name="anuncio")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="listing_boosts", verbose_name="usuario")
+    option = models.CharField(max_length=12, verbose_name="impulso")
+    credits = models.PositiveSmallIntegerField(verbose_name="fichas usadas")
+    starts_at = models.DateTimeField(verbose_name="desde")
+    ends_at = models.DateTimeField(null=True, blank=True, verbose_name="hasta")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "impulso de anuncio"
+        verbose_name_plural = "✦ Fichas: impulsos de anuncios"
+
+    def __str__(self):
+        return f"{self.listing} · {self.option}"
+
+
+
+# Regalo de bienvenida: fichas al verificar la identidad (una sola vez por usuario)
+from django.db.models.signals import pre_save as _pre_save  # noqa: E402
+
+
+@receiver(_pre_save, sender=Profile)
+def _welcome_credits_on_verify(sender, instance, **kwargs):
+    if not instance.pk or not instance.is_verified:
+        return
+    was = Profile.objects.filter(pk=instance.pk).values_list("is_verified", flat=True).first()
+    if was:
+        return
+    from django.db import transaction as _tx
+
+    def _grant():
+        from .credits import WELCOME_BONUS, grant
+        grant(instance.user, WELCOME_BONUS, "bonus", "Regalo por verificar tu identidad ✦",
+              reference=f"welcome-{instance.user_id}")
+    _tx.on_commit(_grant)
+
+
+
+# Regalo de bienvenida al crear la cuenta (una sola vez)
+from django.db.models.signals import post_save as _post_save  # noqa: E402
+
+
+@receiver(_post_save, sender=User)
+def _signup_credits(sender, instance, created, **kwargs):
+    if not created:
+        return
+    from django.db import transaction as _tx
+
+    def _grant():
+        from .credits import SIGNUP_BONUS, grant
+        grant(instance, SIGNUP_BONUS, "bonus", "Regalo de bienvenida a IGUALO ✦", reference=f"signup-{instance.pk}")
+    _tx.on_commit(_grant)
+
+
+
+# ============================================================================
+# Conservación legal de mensajes (para responder a requerimientos judiciales)
+# ============================================================================
+MESSAGE_RETENTION_DAYS = 365
+
+
+class RetainedMessage(models.Model):
+    """Copia interna de mensajes eliminados o editados. Los usuarios ya no los ven;
+    se conservan MESSAGE_RETENTION_DAYS días solo para atender requerimientos de
+    autoridades competentes y prevenir fraudes, y luego se borran
+    (python manage.py purge_retained_messages)."""
+    REASON_CHOICES = [("deleted", "Eliminado para todos"), ("edited", "Versión anterior (editado)")]
+    original_id = models.PositiveIntegerField(db_index=True, verbose_name="id del mensaje")
+    conversation = models.ForeignKey(Conversation, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    sender = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+", verbose_name="remitente")
+    participants = models.CharField(max_length=300, blank=True, verbose_name="participantes")
+    reason = models.CharField(max_length=10, choices=REASON_CHOICES, verbose_name="motivo")
+    text = models.TextField(blank=True, verbose_name="texto")
+    files = models.TextField(blank=True, verbose_name="archivos", help_text="Rutas de fotos, audios o archivos conservados.")
+    sent_at = models.DateTimeField(null=True, verbose_name="enviado el")
+    retained_at = models.DateTimeField(auto_now_add=True, verbose_name="conservado el")
+    purge_after = models.DateTimeField(db_index=True, verbose_name="se borra el")
+
+    class Meta:
+        ordering = ["-retained_at"]
+        verbose_name = "mensaje conservado (uso legal)"
+        verbose_name_plural = "🔒 Mensajes conservados (uso legal)"
+
+    def __str__(self):
+        return f"Mensaje {self.original_id} · {self.get_reason_display()}"
+
+    @classmethod
+    def keep(cls, message, reason):
+        """Guarda una copia de `message` antes de borrarlo o editarlo."""
+        from datetime import timedelta as _td
+        files = [f.name for f in (message.image, message.audio, message.file) if f]
+        names = ", ".join(message.conversation.participants.values_list("username", flat=True)) if message.conversation_id else ""
+        return cls.objects.create(
+            original_id=message.pk, conversation_id=message.conversation_id, sender_id=message.sender_id,
+            participants=names[:300], reason=reason, text=message.text or "", files="\n".join(files),
+            sent_at=message.created_at if hasattr(message, "created_at") else None,
+            purge_after=timezone.now() + _td(days=MESSAGE_RETENTION_DAYS),
+        )
+
+
+
+# ============================================================================
+# Vistas de anuncios y alertas de búsqueda
+# ============================================================================
+
+class ListingView(models.Model):
+    """Una fila por persona distinta y día que vio un anuncio (para no inflar el contador)."""
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="view_rows")
+    day = models.DateField(db_index=True)
+    visitor = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["listing", "day", "visitor"], name="listingview_unique_daily")]
+        verbose_name = "vista de anuncio"
+        verbose_name_plural = "vistas de anuncios"
+
+
+class SavedSearch(models.Model):
+    """Alerta: «avisame cuando publiquen algo así». Guarda los filtros de Explorar."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_searches", verbose_name="usuario")
+    params = models.CharField(max_length=500, verbose_name="filtros", help_text="Querystring de Explorar.")
+    label = models.CharField(max_length=160, verbose_name="nombre")
+    active = models.BooleanField(default=True, verbose_name="activa")
+    matches = models.PositiveIntegerField(default=0, verbose_name="avisos enviados")
+    last_match_at = models.DateTimeField(null=True, blank=True, verbose_name="último aviso")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="creada el")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "params"], name="savedsearch_unique_per_user")]
+        verbose_name = "alerta de búsqueda"
+        verbose_name_plural = "alertas de búsqueda"
+
+    def __str__(self):
+        return f"{self.user} · {self.label}"
+
+
+
+@receiver(post_save, sender=ProfileReview)
+@receiver(models.signals.post_delete, sender=ProfileReview)
+def _sync_profile_rating(sender, instance, **kwargs):
+    """Mantiene Profile.rating / reviews_count iguales a las opiniones reales."""
+    from django.db.models import Avg, Count
+    agg = ProfileReview.objects.filter(profile_user_id=instance.profile_user_id).aggregate(a=Avg("rating"), n=Count("id"))
+    Profile.objects.filter(user_id=instance.profile_user_id).update(rating=round(agg["a"] or 0, 2), reviews_count=agg["n"] or 0)
+
+
+
+def review_conversation(reviewer, target):
+    """Chat real entre ambos (mensajes de los DOS lados) que habilita opinar. None si no hay."""
+    if not reviewer or not target or reviewer.pk == target.pk:
+        return None
+    return (Conversation.objects.filter(participants=reviewer).filter(participants=target)
+            .filter(messages__sender=reviewer, messages__is_deleted=False)
+            .filter(messages__sender=target)
+            .order_by("-updated_at").distinct().first())
+
+
+
+# ---- Disparadores: anuncio nuevo (alertas) y bajada de precio (favoritos) ----
+from django.db.models.signals import pre_save as _pre_save_listing  # noqa: E402
+
+
+@receiver(_pre_save_listing, sender=Listing)
+def _remember_old_price(sender, instance, **kwargs):
+    instance._old_price = None
+    instance._was_active = False
+    if instance.pk:
+        old = Listing.objects.filter(pk=instance.pk).values("price", "status").first()
+        if old:
+            instance._old_price = old["price"]
+            instance._was_active = old["status"] == Listing.STATUS_ACTIVE
+
+
+@receiver(post_save, sender=Listing)
+def _listing_alerts(sender, instance, created, **kwargs):
+    from django.db import transaction as _tx
+    from . import alerts
+    if instance.status == Listing.STATUS_ACTIVE and (created or not getattr(instance, "_was_active", True)):
+        _tx.on_commit(lambda: alerts.notify_new_listing(instance.pk))
+    old = getattr(instance, "_old_price", None)
+    if not created and old and instance.price and instance.price < old:
+        _tx.on_commit(lambda: alerts.notify_price_drop(instance, old))
+
+
+
+class PriceWatch(models.Model):
+    """«Avisame si baja de precio» en un anuncio concreto (opcional: precio objetivo)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="price_watches", verbose_name="usuario")
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="price_watches", verbose_name="anuncio")
+    target_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="precio objetivo",
+                                       help_text="Vacío: avisar con cualquier bajada.")
+    notified_at = models.DateTimeField(null=True, blank=True, verbose_name="último aviso")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="creado el")
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "listing"], name="pricewatch_unique")]
+        verbose_name = "aviso de precio"
+        verbose_name_plural = "avisos de precio"
+
+    def __str__(self):
+        return f"{self.user} · {self.listing}"

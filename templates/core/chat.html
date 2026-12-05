@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags %}
 
 {% block title %}Chat con {{ other_user.username }} | Igualo{% endblock %}
 
@@ -9,665 +9,97 @@
 <!-- Lucide Icons -->
 <script src="https://unpkg.com/lucide@latest"></script>
 
-<style>
-    /* 1. RESET & ESTILO GLOBAL DEL SHELL */
-    html.page-chat-shell, 
-    body.page-chat-shell { 
-        overflow: hidden !important; 
-        height: 100vh !important; 
-        height: 100dvh !important; 
-    }
-    
-    .page-chat-shell footer.footer, 
-    .page-chat-shell footer.cmp-footer, 
-    .page-chat-shell .pro-strip, 
-    .page-chat-shell .cookie-banner { 
-        display: none !important; 
-    }
-
-    .page-chat-shell .cmp-navbar {
-        display: none !important;
-    }
-    
-    :root {
-        --chat-navy: #0f172a;
-        --chat-bg: #f3f4f6; /* Gris muy suave tipo iOS */
-        --chat-bubble-me: {% if nav_is_pro %}#D4AF37{% else %}#22c55e{% endif %};
-        --chat-bubble-me-text: {% if nav_is_pro %}#1f2937{% else %}#ffffff{% endif %};
-        --chat-bubble-their: #ffffff;
-        --chat-bubble-their-text: #1e293b;
-        --chat-online: #10b981;
-    }
-
-    .chat-shell {
-        position: fixed;
-        inset: 0;
-        top: 0 !important;
-        display: flex;
-        flex-direction: column;
-        background: var(--chat-bg);
-        z-index: 10000;
-        height: 100vh !important;
-        height: 100dvh !important;
-        font-family: 'Sora', 'Inter', sans-serif;
-    }
-
-    @media (max-width: 768px) {
-        .chat-shell { top: 0 !important; height: 100vh !important; height: 100dvh !important; }
-    }
-
-    /* 2. TOPBAR (HEADER DEL CHAT) */
-    .chat-topbar {
-        background: var(--chat-navy);
-        color: white;
-        padding: 12px 18px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        z-index: 20;
-    }
-
-    .btn-chat-back {
-        width: 36px; height: 36px;
-        display: flex; align-items: center; justify-content: center;
-        background: rgba(255,255,255,0.1);
-        border-radius: 50%; color: white;
-        transition: 0.3s;
-    }
-    .btn-chat-back:hover { background: rgba(255,255,255,0.2); }
-
-    .chat-conversation-info {
-        flex: 1; display: flex; flex-direction: column; gap: 2px;
-    }
-    .chat-user-name {
-        font-size: 1rem; font-weight: 700;
-        display: flex; align-items: center; gap: 8px;
-    }
-    .chat-online-dot {
-        width: 8px; height: 8px;
-        background: var(--chat-online);
-        border-radius: 50%;
-        box-shadow: 0 0 10px var(--chat-online);
-    }
-    .chat-product-context {
-        font-size: 0.75rem; 
-        opacity: 0.6; 
-        font-weight: 500;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 200px;
-    }
-
-    .chat-header-avatar {
-        width: 42px; height: 42px;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 2px solid rgba(255,255,255,0.1);
-        background: #1e293b;
-    }
-    .chat-header-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-    /* 3. THREAD (ÁREA DE MENSAJES) */
-    .chat-thread {
-        flex: 1;
-        overflow-y: auto;
-        padding: 20px 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px; /* Proximidad mayor */
-        scroll-behavior: smooth;
-        background-color: var(--chat-bg);
-    }
-
-    /* 4. CHAT BUBBLES & WRAPPERS */
-    .chat-bubble-wrapper {
-        display: flex;
-        align-items: flex-end;
-        gap: 8px; /* Tighter gap */
-        max-width: 85%;
-        margin-bottom: 2px;
-    }
-    .chat-bubble-wrapper.mine { align-self: flex-end; flex-direction: row-reverse; }
-    .chat-bubble-wrapper.their { align-self: flex-start; }
-
-    /* AVATAR SISTEMA */
-    .chat-message-avatar {
-        width: 28px; height: 28px; /* Slightly smaller for elegance */
-        border-radius: 50%;
-        background: #f1f5f9;
-        overflow: hidden;
-        flex-shrink: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-weight: 700; font-size: 0.7rem; color: #64748b;
-        border: 1px solid rgba(0,0,0,0.05);
-    }
-    .chat-message-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .chat-bubble-wrapper.mine .chat-message-avatar { display: none; }
-
-    .chat-bubble {
-        padding: 8px 12px; /* Tighter padding for elegance */
-        border-radius: 16px;
-        font-size: 0.9rem;
-        line-height: 1.4;
-        position: relative;
-        transition: 0.3s;
-        word-wrap: break-word;
-        user-select: none;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        -webkit-touch-callout: none;
-    }
-
-    /* BURBUJA PROPIA (VERDE PREMIUM) */
-    .chat-bubble.mine {
-        background: var(--chat-bubble-me);
-        color: var(--chat-bubble-me-text);
-        border-radius: 18px 18px 4px 18px;
-        box-shadow: 0 2px 8px {% if nav_is_pro %}rgba(212, 175, 55, 0.25){% else %}rgba(34, 197, 94, 0.15){% endif %};
-    }
-    .chat-bubble.their { 
-        background: var(--chat-bubble-their);
-        color: var(--chat-bubble-their-text);
-        border-radius: 18px 18px 18px 4px; 
-        border: 1px solid rgba(0,0,0,0.06);
-        box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-    }
-
-    /* BURBUJA MULTIMEDIA (PREMIUM CARD LOOK) */
-    .chat-bubble--has-image {
-        padding: 0 !important;
-        overflow: hidden;
-        max-width: 280px;
-        background: white !important; /* Media cards usually white/clean */
-        border: 1px solid rgba(0,0,0,0.08) !important;
-        color: #1e293b !important;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-    
-    .chat-bubble-wrapper.mine .chat-bubble--has-image .bubble-meta {
-        color: #64748b; /* Meta oscura sobre fondo blanco */
-    }
-
-    .chat-bubble-media-container {
-        width: 100%;
-        background: #f8fafc;
-    }
-    .chat-bubble-media-container img {
-        width: 100%;
-        max-height: 400px;
-        object-fit: cover;
-        display: block;
-        cursor: pointer;
-    }
-
-    .chat-bubble-caption {
-        padding: 12px 14px 10px;
-    }
-    .chat-bubble-caption .chat-text {
-        font-weight: 500;
-        margin-bottom: 4px;
-        color: #0f172a;
-    }
-
-    /* PRIVACIDAD: VIEW ONCE */
-    .view-once-pro {
-        height: 200px;
-        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        color: white;
-        cursor: pointer;
-        transition: 0.3s;
-    }
-    .view-once-pro:hover {
-        opacity: 0.9;
-    }
-    .view-once-title {
-        font-size: 0.8rem;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        opacity: 0.9;
-    }
-
-    /* Agrupación inteligente */
-    .chat-bubble-wrapper + .chat-bubble-wrapper { margin-top: 2px; }
-    .chat-bubble-wrapper.mine + .chat-bubble-wrapper.mine .chat-bubble { border-radius: 18px 4px 4px 18px; }
-    .chat-bubble-wrapper.their + .chat-bubble-wrapper.their .chat-bubble { border-radius: 4px 18px 18px 4px; }
-    .chat-bubble-wrapper.their + .chat-bubble-wrapper.their .chat-message-avatar { visibility: hidden; }
-
-    /* MENSAJE DE SISTEMA / OFERTA */
-    .chat-bubble--offer {
-        background: #fdf2f8; 
-        border: 1px solid #f9a8d4;
-        color: #9d174d;
-        text-align: center;
-        padding: 14px 24px;
-        border-radius: 20px;
-        width: fit-content;
-        max-width: 90% !important;
-        font-weight: 700;
-        align-self: center !important;
-        margin: 12px auto;
-        box-shadow: 0 4px 12px rgba(157, 23, 77, 0.08);
-        font-size: 0.88rem;
-    }
-    .offer-sender-link {
-        display: inline-block;
-        margin: 2px 0 7px;
-        color: #831843;
-        font-size: 0.8rem;
-        font-weight: 900;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-    }
-
-    .bubble-meta {
-        font-size: 0.65rem;
-        margin-top: 4px;
-        opacity: 0.6;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        justify-content: flex-end;
-    }
-    .mine .bubble-meta { color: rgba(255,255,255,0.85); }
-
-    .chat-bubble, .chat-bubble * {
-        cursor: pointer;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-touch-callout: none;
-        -webkit-user-drag: none;
-        -webkit-tap-highlight-color: transparent;
-    }
-    .chat-bubble.is-pressing { filter: brightness(0.92); }
-
-    .chat-text--deleted {
-        font-style: italic;
-        opacity: 0.65;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-    }
-
-    /* LIGHTBOX DE FOTOS AL ESTILO WHATSAPP */
-    .chat-lightbox {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.95);
-        backdrop-filter: blur(12px);
-        z-index: 999999 !important;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-    .chat-lightbox.is-active { display: flex; }
-    .chat-lightbox img {
-        max-width: 92vw;
-        max-height: 88vh;
-        border-radius: 12px;
-        object-fit: contain;
-        box-shadow: 0 10px 40px rgba(0,0,0,0.8);
-        transition: transform 0.2s ease;
-    }
-    .chat-lightbox-close {
-        position: absolute;
-        top: 24px;
-        right: 24px;
-        background: rgba(255, 255, 255, 0.15);
-        border: none;
-        color: #fff;
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-size: 1.8rem;
-        backdrop-filter: blur(5px);
-        transition: 0.2s;
-        z-index: 1000000;
-    }
-    .chat-lightbox-close:hover {
-        background: rgba(255, 255, 255, 0.3);
-        transform: scale(1.05);
-    }
-
-    /* MENÚ DE ACCIONES DE MENSAJE (mantener presionado / clic derecho) */
-    .msg-actions-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.6);
-        backdrop-filter: blur(6px);
-        z-index: 999999 !important;
-        align-items: flex-end;
-        justify-content: center;
-    }
-    .msg-actions-overlay.is-active { display: flex; }
-    .msg-actions-sheet {
-        background: #1e293b;
-        color: #ffffff;
-        width: 100%;
-        max-width: 420px;
-        border-radius: 22px 22px 0 0;
-        padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        animation: msgSheetUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .msg-actions-handle {
-        width: 40px;
-        height: 4px;
-        background: rgba(255,255,255,0.2);
-        border-radius: 999px;
-        margin: 6px auto 12px;
-    }
-    @media (min-width: 640px) {
-        .msg-actions-overlay { align-items: center; }
-        .msg-actions-sheet { border-radius: 18px; }
-    }
-    @keyframes msgSheetUp {
-        from { transform: translateY(24px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
-    }
-    .msg-action-btn {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 16px;
-        border: none;
-        background: rgba(255, 255, 255, 0.05);
-        color: #f1f5f9;
-        border-radius: 12px;
-        font-size: 0.95rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: 0.2s;
-    }
-    .msg-action-btn:hover {
-        background: rgba(255, 255, 255, 0.12);
-    }
-    .msg-action-btn i { width: 18px; height: 18px; color: inherit; }
-    .msg-action-btn--danger {
-        color: #ef4444;
-        background: rgba(239, 68, 68, 0.12);
-    }
-    .msg-action-btn--danger:hover {
-        background: rgba(239, 68, 68, 0.22);
-    }
-    .msg-action-btn--danger i { color: #ef4444; }
-    .msg-action-cancel {
-        margin-top: 6px;
-        padding: 14px;
-        border: none;
-        background: rgba(255, 255, 255, 0.03);
-        color: var(--text-muted);
-        border-radius: 12px;
-        font-size: 0.95rem;
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    /* BOTÓN CHEVRON EN BURBUJA (ESTILO WHATSAPP WEB) */
-    .chat-bubble-chevron {
-        position: absolute;
-        top: 4px;
-        right: 6px;
-        background: rgba(0, 0, 0, 0.3);
-        border: none;
-        color: rgba(255, 255, 255, 0.9);
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        opacity: 0;
-        transition: opacity 0.2s ease, background 0.2s;
-        z-index: 10;
-    }
-    .chat-bubble:hover .chat-bubble-chevron,
-    .chat-bubble.is-pressing .chat-bubble-chevron {
-        opacity: 1;
-    }
-    .chat-bubble-chevron:hover {
-        background: rgba(0, 0, 0, 0.6);
-    }
-    .chat-bubble-chevron i {
-        width: 14px;
-        height: 14px;
-    }
-    @media (max-width: 768px) {
-        .chat-bubble-chevron {
-            opacity: 0.65;
-        }
-    }
-
-    /* 5. MEDIA GRID (PREMIUM ADAPTIVE LOOK) */
-    .chat-media-grid--multi {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 2px;
-        padding: 0;
-        background: #f1f5f9;
-        width: 280px;
-    }
-    .chat-media-grid--multi img {
-        aspect-ratio: 1;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        border-radius: 0; /* Let the container handle outer radius */
-    }
-    .grid-span-full {
-        grid-column: span 2;
-        aspect-ratio: 16 / 9 !important;
-    }
-
-    /* 6. INPUT (COMPOSER) */
-    .chat-composer {
-        background: white;
-        padding: 12px 18px 32px;
-        border-top: 1px solid rgba(0,0,0,0.05);
-        z-index: 20;
-    }
-    .chat-composer__inner {
-        background: #f1f5f9;
-        border-radius: 28px;
-        padding: 6px 6px 6px 16px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        border: 1px solid rgba(0,0,0,0.04);
-    }
-    .chat-composer__input {
-        flex: 1;
-        background: none;
-        border: none;
-        outline: none;
-        font-size: 0.95rem;
-        color: var(--chat-bubble-their-text);
-        padding: 8px 0;
-    }
-
-    .composer-action {
-        width: 38px; height: 38px;
-        display: flex; align-items: center; justify-content: center;
-        color: #64748b;
-        cursor: pointer; transition: 0.3s;
-        border-radius: 50%;
-    }
-    .composer-action:hover { background: rgba(0,0,0,0.05); color: var(--chat-navy); }
-
-    .btn-composer-send {
-        width: 40px; height: 40px;
-        background: var(--chat-bubble-me);
-        color: white;
-        border: none;
-        border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        cursor: pointer;
-        box-shadow: 0 4px 10px {% if nav_is_pro %}rgba(212, 175, 55, 0.4){% else %}rgba(34, 197, 94, 0.3){% endif %};
-        transition: 0.3s;
-    }
-    .btn-composer-send:hover {
-        transform: scale(1.05);
-        background: {% if nav_is_pro %}#c5a028{% else %}#16a34a{% endif %};
-    }
-    
-    /* ESPECIAL RECORDING */
-    .btn-composer-rec.active {
-        color: #ef4444;
-        background: rgba(239, 68, 68, 0.1);
-        animation: pulse-rec 1.5s infinite;
-    }
-    @keyframes pulse-rec {
-        0% { opacity: 1; }
-        50% { opacity: 0.5; }
-        100% { opacity: 1; }
-    }
-
-    /* VIEW ONCE PREMIUM */
-    .view-once-pro {
-        padding: 20px;
-        background: rgba(0,0,0,0.05);
-        border-radius: 16px;
-        border: 1px dashed rgba(0,0,0,0.1);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        transition: 0.3s;
-    }
-    .view-once-pro:hover { background: rgba(0,0,0,0.08); border-color: var(--chat-bubble-me); }
-    .view-once-title { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
-
-    .view-once-pro.is-pro {
-        border: 2px solid #D4AF37 !important;
-    }
-
-    /* AUDIO PREMIUM */
-    .chat-audio-player {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 220px;
-        padding: 5px 0;
-    }
-    .audio-play-btn {
-        width: 32px; height: 32px;
-        border-radius: 50%;
-        border: none;
-        background: rgba(255,255,255,0.2);
-        color: inherit;
-        display: flex; align-items: center; justify-content: center;
-    }
-    /* 7. AUDIO PLAYER (PREMIUM & MINIMAL) */
-    .chat-audio-player {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-width: 180px;
-        padding: 4px 0;
-    }
-    .audio-play-btn {
-        width: 32px; height: 32px;
-        border-radius: 50%;
-        border: none;
-        background: rgba(255,255,255,0.25);
-        color: inherit;
-        display: flex; align-items: center; justify-content: center;
-        cursor: pointer;
-        transition: 0.2s;
-    }
-    .chat-bubble.their .audio-play-btn { background: rgba(0,0,0,0.06); }
-    .audio-play-btn:hover { transform: scale(1.1); background: rgba(255,255,255,0.4); }
-    
-    .audio-play-btn i { width: 14px; height: 14px; }
-
-    .audio-scrubber {
-        flex: 1;
-        height: 3px;
-        background: rgba(0,0,0,0.1);
-        border-radius: 2px;
-        position: relative;
-        cursor: pointer;
-    }
-    .audio-progress {
-        position: absolute;
-        left: 0; top: 0; height: 100%;
-        background: currentColor;
-        border-radius: 2px;
-        transition: width 0.1s linear;
-    }
-
-</style>
+<link rel="stylesheet" href="{% static 'css/pages/messages.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/stories.css' %}">
+{% if nav_is_pro %}<style>.page-chat-shell { --mx-me: #d4af37; --mx-me-2: #b8932b; --mx-me-text: #1f1600; }</style>{% endif %}
 {% endblock %}
 
 {% block content %}
 {% with viewer_id=viewer_id|default:request.user.pk %}
+<div class="mx-app mx-app--chat">
+  {% if sidebar_conversations or not admin_preview %}
+  <aside class="mx-side">
+    <header class="mx-side-head">
+      <h1><a href="{% url 'inbox' %}">Mensajes</a></h1>
+      <a class="mx-icon-btn" href="{% url 'explore' %}" title="Buscar anuncios" aria-label="Buscar anuncios"><i data-lucide="square-pen"></i></a>
+    </header>
+    {% include "core/partials/stories_tray.html" %}
+    {% include "core/partials/chat_list.html" with conversations=sidebar_conversations active_id=conversation.id %}
+  </aside>
+  {% endif %}
 <div class="chat-shell">
     <!-- TOPBAR -->
     <header class="chat-topbar">
-        <a href="{% url 'inbox' %}" class="btn-chat-back">
-            <i data-lucide="chevron-left"></i>
+        <a href="{% url 'inbox' %}" class="btn-chat-back" aria-label="Volver a mensajes">
+            <i data-lucide="arrow-left"></i>
         </a>
-        
-        <div class="chat-conversation-info {% if other_user.username %}chat-trigger-profile{% endif %}" 
-             {% if other_user.username %}data-url="{% url 'user_profile' other_user.username %}"{% endif %} 
-             style="cursor: pointer;">
-            <div class="chat-user-name">
-                {{ other_user.username }}
-                {% if other_user.profile.is_verified %}
-                    <i data-lucide="check-circle" style="width: 14px; color: #3b82f6;"></i>
-                {% endif %}
-                <span class="chat-online-dot"></span>
-            </div>
-            <div class="chat-product-context">
-                {% if conversation.listing %}{{ conversation.listing.title }}{% else %}Consulta General{% endif %}
-            </div>
-        </div>
-
-        <a href="{% if conversation.listing %}{{ conversation.listing.get_absolute_url }}{% else %}#{% endif %}" class="chat-header-avatar">
-            {% if conversation.listing.image %}
-                <img src="{{ conversation.listing.image.url }}" alt="P">
-            {% elif other_user.profile.avatar %}
-                <img src="{{ other_user.profile.avatar.url }}" alt="U">
-            {% else %}
-                <div style="height: 100%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #64748b;">📦</div>
-            {% endif %}
+        <a class="chat-peer chat-trigger-profile" {% if other_user.username %}href="{% url 'user_profile' other_user.username %}" data-url="{% url 'user_profile' other_user.username %}"{% endif %}>
+            <span class="mx-avatar mx-avatar--sm">
+                {% if other_user.profile.has_avatar_file %}<img src="{{ other_user.profile.avatar.url }}" alt="">{% else %}{{ other_user|display_name|first|upper }}{% endif %}
+            </span>
+            <span class="chat-peer-txt">
+                <span class="chat-user-name">{{ other_user|display_name }}{% if other_user.profile.is_verified %}<i data-lucide="badge-check" class="mx-verified"></i>{% endif %}</span>
+                <span class="chat-peer-sub"><span class="chat-online-dot"></span>Ver perfil{% if other_user.profile.reviews_count %} · ★ {{ other_user.profile.rating|floatformat:1 }}{% endif %}</span>
+            </span>
         </a>
+        {% if conversation.listing %}
+        <a href="{{ conversation.listing.get_absolute_url }}" class="chat-item-chip" title="Ver anuncio">
+            {% if conversation.listing.image %}<img src="{{ conversation.listing.get_thumb }}" alt="">{% else %}<span class="chat-item-ph">📦</span>{% endif %}
+            <span class="chat-item-txt"><b>{{ conversation.listing.title }}</b><small>{{ conversation.listing|cprice }}</small></span>
+            <i data-lucide="chevron-right"></i>
+        </a>
+        {% endif %}
+        {% if not admin_preview %}<button type="button" class="chat-more" id="chatMoreBtn" aria-label="Opciones del chat" aria-haspopup="true"><i data-lucide="more-vertical"></i></button>{% endif %}
     </header>
 
     <!-- THREAD -->
     <div id="chat-thread" class="chat-thread">
+        <div class="chat-privacy"><i data-lucide="lock"></i> Los mensajes quedan dentro de IGUALO y tu número de teléfono no se comparte.</div>
+        {% if not grouped_messages %}
+        <div class="chat-empty">
+            <span class="mx-avatar chat-empty-avatar">{% if other_user.profile.has_avatar_file %}<img src="{{ other_user.profile.avatar.url }}" alt="">{% else %}{{ other_user|display_name|first|upper }}{% endif %}</span>
+            <b>Escribile a {{ other_user|display_name }}</b>
+            <p>{% if conversation.listing %}Preguntá por «{{ conversation.listing.title }}».{% else %}Empezá la conversación. Si no enviás nada, este chat no quedará guardado.{% endif %}</p>
+            <div class="chat-quick">
+                {% if from_story %}<button type="button" data-quick="¡Hola! Vi tu historia y me interesa 👀">Vi tu historia y me interesa 👀</button>{% endif %}
+                {% if conversation.listing %}<button type="button" data-quick="Hola 👋 ¿todavía está disponible?">¿Todavía está disponible?</button>
+                <button type="button" data-quick="¿Cuál es el precio final?">¿Cuál es el precio final?</button>{% endif %}
+                <button type="button" data-quick="¡Hola! 👋">¡Hola! 👋</button>
+                <button type="button" data-quick="¿Hacés envíos?">¿Hacés envíos?</button>
+            </div>
+        </div>
+        {% endif %}
         {% for group in grouped_messages %}
             {% with first_msg=group.messages|first last_msg=group.messages|last %}
+                {% ifchanged first_msg.created_at|local_date %}<div class="chat-day"><span>{{ first_msg.created_at|chat_day }}</span></div>{% endifchanged %}
                 {% if "HE HECHO UNA OFERTA" in first_msg.text %}
-                    <div class="chat-bubble--offer">
-                        <div style="font-size: 0.7rem; text-transform: uppercase; margin-bottom: 4px; opacity: 0.7;">Propuesta recibida</div>
-                        <a class="offer-sender-link" href="{% url 'user_profile' first_msg.sender.username %}">
-                            Ver perfil de {{ first_msg.sender.username }}
-                        </a>
-                        <div style="font-size: 0.78rem; margin-bottom: 4px; opacity: 0.78;">Puedes responderle directamente en este chat.</div>
-                        📣 {{ first_msg.text }}
+                    {% with op=first_msg.text|offer_parts %}
+                    <div class="chat-bubble-wrapper {% if first_msg.sender_id == viewer_id %}mine{% else %}their{% endif %}" id="msg-{{ first_msg.id }}">
+                        <div class="chat-col">
+                        <div class="chat-bubble chat-offer {% if first_msg.sender_id == viewer_id %}mine{% else %}their{% endif %}"
+                             data-msg-id="{{ first_msg.id }}"
+                             data-mine="{% if first_msg.sender_id == viewer_id %}1{% else %}0{% endif %}"
+                             data-deleted="0" data-editable="0"
+                             data-created="{{ first_msg.created_at|date:'U' }}"
+                             data-del-all="{% if first_msg.deletable_for_all %}1{% else %}0{% endif %}"
+                             data-reply-name="{% if first_msg.sender_id == viewer_id %}Vos{% else %}{{ other_user|display_name }}{% endif %}"
+                             data-reply-text="💰 Oferta: C$ {{ op.amount }}"
+                             oncontextmenu="return handleContextMenu(event, this);"
+                             style="-webkit-touch-callout: none;"
+                             onmousedown="handlePressStart(event, this)" onmouseup="handlePressEnd(event, this)" onmouseleave="handlePressCancel(this)"
+                             ontouchstart="handlePressStart(event, this)" ontouchend="handlePressEnd(event, this)" ontouchmove="handlePressCancel(this)">
+                            <button type="button" class="chat-bubble-chevron" onclick="event.stopPropagation(); showMessageActions(this.closest('.chat-bubble'))" title="Opciones del mensaje"><i data-lucide="chevron-down"></i></button>
+                            <div class="chat-offer-head"><i data-lucide="hand-coins"></i>{% if first_msg.sender_id == viewer_id %}Hiciste una oferta{% else %}Te hicieron una oferta{% endif %}</div>
+                            <div class="chat-offer-amount">C$ {{ op.amount }}</div>
+                            {% if conversation.listing and conversation.listing.price %}<div class="chat-offer-ref">Precio publicado: {{ conversation.listing|cprice }}</div>{% endif %}
+                            {% if op.note %}<p class="chat-offer-note">{{ op.note }}</p>{% endif %}
+                            {% if first_msg.sender_id != viewer_id %}<div class="chat-offer-hint">Respondé aquí para aceptar o hacer una contraoferta.</div>{% endif %}
+                            <div class="bubble-meta">{{ first_msg.created_at|date:"H:i" }}{% if first_msg.sender_id == viewer_id %}<i data-lucide="{% if first_msg.is_read %}check-check{% else %}check{% endif %}" class="mx-tick{% if first_msg.is_read %} is-read{% endif %}"></i>{% endif %}</div>
+                        </div>
+                        <div class="chat-reactions" data-react-for="{{ first_msg.id }}">{% for r in first_msg.reaction_list %}<button type="button" class="chat-react{% if r.2 %} is-mine{% endif %}" data-emoji="{{ r.0 }}">{{ r.0 }}{% if r.1 > 1 %}<span>{{ r.1 }}</span>{% endif %}</button>{% endfor %}</div>
+                        </div>{# /.chat-col #}
                     </div>
+                    {% endwith %}
                 {% else %}
                     <div class="chat-bubble-wrapper {% if first_msg.sender_id == viewer_id %}mine{% else %}their{% endif %}" id="msg-{{ first_msg.id }}">
                         
@@ -677,15 +109,21 @@
                                 {% if other_user.profile.avatar %}
                                     <img src="{{ other_user.profile.avatar.url }}" alt="U">
                                 {% else %}
-                                    {{ other_user.username|slice:":1"|upper }}
+                                    {{ other_user|display_name|first|upper }}
                                 {% endif %}
                             </div>
                         {% endif %}
 
+                        <div class="chat-col">
                         <div class="chat-bubble {% if first_msg.sender_id == viewer_id %}mine{% else %}their{% endif %} {% if group.is_media_group %}chat-bubble--has-image{% endif %}"
                              data-msg-id="{% for gm in group.messages %}{{ gm.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
                              data-mine="{% if first_msg.sender_id == viewer_id %}1{% else %}0{% endif %}"
                              data-deleted="{% if last_msg.is_deleted %}1{% else %}0{% endif %}"
+                             data-created="{{ first_msg.created_at|date:'U' }}"
+                             data-editable="{% if group.messages|length == 1 and first_msg.editable %}1{% else %}0{% endif %}"
+                             data-del-all="{% if first_msg.deletable_for_all %}1{% else %}0{% endif %}"
+                             data-reply-name="{% if first_msg.sender_id == viewer_id %}Vos{% else %}{{ other_user|display_name }}{% endif %}"
+                             data-reply-text="{% if first_msg.is_deleted %}Mensaje eliminado{% elif first_msg.text %}{{ first_msg.text|truncatechars:90 }}{% elif first_msg.image %}📷 Foto{% elif first_msg.audio %}🎤 Nota de voz{% endif %}"
                              oncontextmenu="return handleContextMenu(event, this);"
                              style="-webkit-touch-callout: none;"
                              onmousedown="handlePressStart(event, this)" onmouseup="handlePressEnd(event, this)" onmouseleave="handlePressCancel(this)"
@@ -694,6 +132,12 @@
                             <button type="button" class="chat-bubble-chevron" onclick="event.stopPropagation(); showMessageActions(this.closest('.chat-bubble'))" title="Opciones del mensaje">
                                 <i data-lucide="chevron-down"></i>
                             </button>
+                            {% if first_msg.reply_to and not first_msg.is_deleted %}{% with rq=first_msg.reply_to %}
+                            <button type="button" class="chat-quote" data-goto="{{ rq.id }}">
+                                <b>{% if rq.sender_id == viewer_id %}Vos{% else %}{{ rq.sender|display_name }}{% endif %}</b>
+                                <span>{% if rq.is_deleted %}Mensaje eliminado{% elif "HE HECHO UNA OFERTA" in rq.text %}💰 Oferta{% elif rq.text %}{{ rq.text|truncatechars:90 }}{% elif rq.image %}📷 Foto{% elif rq.audio %}🎤 Nota de voz{% endif %}</span>
+                            </button>
+                            {% endwith %}{% endif %}
                             {# IMAGEN (GRID ADAPTATIVO: Ocultación total de vistos) #}
                             {% if group.is_media_group %}
                                 <div class="chat-bubble-media-container {% if group.messages|length > 1 %}chat-media-grid--multi{% endif %}">
@@ -747,16 +191,17 @@
 
                                         {# TEXTO #}
                                         {% if m.text and "HE HECHO UNA OFERTA" not in m.text %}
-                                            <div class="chat-text">{{ m.text }}</div>
+                                            <div class="chat-text" data-text-for="{{ m.id }}">{{ m.text }}</div>
                                         {% endif %}
 
                                         <div class="bubble-meta">
+                                            {% if m.edited_at %}<span class="chat-edited">Editado</span>{% endif %}
                                             {{ m.created_at|date:"H:i" }}
                                             {% if m.sender_id == viewer_id %}
                                                 {% if m.is_read %}
-                                                    <i data-lucide="check-check" style="width: 12px; margin-left: 2px; color: {% if nav_is_pro %}#D4AF37{% else %}#22c55e{% endif %};"></i>
+                                                    <i data-lucide="check-check" class="mx-tick is-read" aria-label="Visto"></i>
                                                 {% else %}
-                                                    <i data-lucide="check" style="width: 12px; margin-left: 2px; color: rgba(255,255,255,0.5);"></i>
+                                                    <i data-lucide="check" class="mx-tick" aria-label="Enviado"></i>
                                                 {% endif %}
                                             {% endif %}
                                         </div>
@@ -770,9 +215,9 @@
                                                     {{ m.created_at|date:"H:i" }}
                                                     {% if m.sender_id == viewer_id %}
                                                         {% if m.is_read %}
-                                                            <i data-lucide="check-check" style="width: 12px; margin-left: 2px; color: {% if nav_is_pro %}#D4AF37{% else %}#22c55e{% endif %};"></i>
+                                                            <i data-lucide="check-check" class="mx-tick is-read" aria-label="Visto"></i>
                                                         {% else %}
-                                                            <i data-lucide="check" style="width: 12px; margin-left: 2px; color: rgba(255,255,255,0.5);"></i>
+                                                            <i data-lucide="check" class="mx-tick" aria-label="Enviado"></i>
                                                         {% endif %}
                                                     {% endif %}
                                                 </div>
@@ -783,6 +228,8 @@
                             {% endfor %}
 
                         </div>
+                        <div class="chat-reactions" data-react-for="{{ first_msg.id }}">{% for r in first_msg.reaction_list %}<button type="button" class="chat-react{% if r.2 %} is-mine{% endif %}" data-emoji="{{ r.0 }}">{{ r.0 }}{% if r.1 > 1 %}<span>{{ r.1 }}</span>{% endif %}</button>{% endfor %}</div>
+                        </div>{# /.chat-col #}
                     </div>
                 {% endif %}
             {% endwith %}
@@ -790,45 +237,51 @@
     </div>
 
     <!-- PREVIEW AREA (IF SELECTED IMAGES) -->
-    <div id="image-preview-v4" style="display: none; padding: 12px; background: white; border-top: 1px solid #eee; flex-direction: column; gap: 10px;">
-        <div id="preview-gallery-v4" style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px;">
-            <!-- Thumbnails will be injected here -->
-        </div>
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div id="btn-view-once-v4" onclick="toggleViewOnceV4()" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: #64748b; font-weight: 700; font-size: 0.8rem;">
-                <i data-lucide="eye-off" style="width: 20px;"></i> VER UNA VEZ
-            </div>
-            <button onclick="clearImageV4()" style="background: #f1f5f9; color: #ef4444; border: none; border-radius: 8px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">ELIMINAR TODO</button>
+    <div id="image-preview-v4" class="chat-preview" style="display: none;">
+        <div id="preview-gallery-v4" class="chat-preview-gallery"></div>
+        <div class="chat-preview-actions">
+            <button type="button" id="btn-view-once-v4" class="chat-preview-once" onclick="toggleViewOnceV4()">
+                <i data-lucide="eye-off"></i> Ver una vez
+            </button>
+            <button type="button" class="chat-preview-clear" onclick="clearImageV4()"><i data-lucide="trash-2"></i> Quitar</button>
         </div>
     </div>
 
     <!-- COMPOSER -->
     <footer class="chat-composer">
+        <div class="composer-context" id="composerContext" hidden>
+            <span class="composer-context-ic" id="composerContextIc"><i data-lucide="reply"></i></span>
+            <div class="composer-context-txt"><b id="composerContextTitle"></b><span id="composerContextText"></span></div>
+            <button type="button" class="composer-context-x" onclick="cancelComposerContext()" aria-label="Cancelar"><i data-lucide="x"></i></button>
+        </div>
         <form id="chat-form-v4" method="POST" enctype="multipart/form-data">
             {% csrf_token %}
             <input type="hidden" name="is_view_once" id="is_view_once_v4" value="false">
+            <input type="hidden" name="reply_to" id="reply_to_v4" value="">
             
             <div class="chat-composer__inner">
-                <label for="img-input-v4" class="composer-action">
+                <label for="img-input-v4" class="composer-action" title="Enviar fotos" aria-label="Enviar fotos">
                     <i data-lucide="image"></i>
                 </label>
                 <input type="file" id="img-input-v4" name="image" accept="image/*" multiple style="display: none;" onchange="previewImageV4(this)">
                 
-                <div id="rec-btn-v4" class="composer-action btn-composer-rec" onclick="toggleRecordingV4()">
+                <div id="rec-btn-v4" class="composer-action btn-composer-rec" onclick="toggleRecordingV4()" title="Grabar nota de voz" role="button" aria-label="Grabar nota de voz">
                     <i data-lucide="mic"></i>
                 </div>
                 
-                <input type="text" id="chat-input-v4" name="text" class="chat-composer__input" placeholder="Escribe un mensaje..." autocomplete="off">
+                <input type="text" id="chat-input-v4" name="text" class="chat-composer__input" placeholder="Escribí un mensaje…" autocomplete="off"{% if prefill %} value="{{ prefill }}" autofocus{% endif %}>
                 
                 <input type="file" id="audio-input-v4" name="audio" style="display: none;">
                 
-                <button type="submit" class="btn-composer-send">
+                <button type="submit" class="btn-composer-send" aria-label="Enviar">
                     <i data-lucide="send"></i>
                 </button>
             </div>
         </form>
     </footer>
 </div>
+</div>{# /.mx-app #}
+{% if not admin_preview %}{% include "core/partials/stories_app.html" %}{% endif %}
 
 <div class="chat-lightbox" id="chatLightbox" onclick="closeImageLightbox()">
     <button type="button" class="chat-lightbox-close" onclick="closeImageLightbox()">&times;</button>
@@ -838,19 +291,41 @@
 <div class="msg-actions-overlay" id="msgActionsOverlay" onclick="closeMessageActions()">
     <div class="msg-actions-sheet" onclick="event.stopPropagation()">
         <div class="msg-actions-handle"></div>
-        <button type="button" class="msg-action-btn" id="msgActionCopyText" onclick="copyMessageText()">
-            <i data-lucide="copy"></i> Copiar texto
-        </button>
-        <button type="button" class="msg-action-btn" id="msgActionForward" onclick="openForwardModal()">
-            <i data-lucide="forward"></i> Reenviar
-        </button>
-        <button type="button" class="msg-action-btn" onclick="performDeleteMessage('me')">
-            <i data-lucide="trash"></i> Eliminar para mí
-        </button>
-        <button type="button" class="msg-action-btn msg-action-btn--danger" id="msgActionDeleteEveryone" onclick="performDeleteMessage('everyone')">
-            <i data-lucide="trash-2"></i> Eliminar para todos
-        </button>
+        <div class="msg-react-bar" id="msgReactBar" role="group" aria-label="Reaccionar">
+            <button type="button" data-react="❤️">❤️</button><button type="button" data-react="😂">😂</button><button type="button" data-react="😮">😮</button><button type="button" data-react="😢">😢</button><button type="button" data-react="🙏">🙏</button><button type="button" data-react="👍">👍</button><button type="button" data-react="🔥">🔥</button><button type="button" data-react="🤝">🤝</button>
+        </div>
+        <div id="msgActionsMain">
+            <button type="button" class="msg-action-btn" id="msgActionReply" onclick="startReply()"><i data-lucide="reply"></i> Responder</button>
+            <button type="button" class="msg-action-btn" id="msgActionCopyText" onclick="copyMessageText()"><i data-lucide="copy"></i> Copiar</button>
+            <button type="button" class="msg-action-btn" id="msgActionEdit" onclick="startEdit()"><i data-lucide="pencil"></i> Editar <small class="msg-action-hint" id="msgEditLeft"></small></button>
+            <button type="button" class="msg-action-btn" id="msgActionForward" onclick="openForwardModal()"><i data-lucide="forward"></i> Reenviar</button>
+            <button type="button" class="msg-action-btn msg-action-btn--danger" onclick="openDeleteChoices()"><i data-lucide="trash-2"></i> Eliminar</button>
+        </div>
+        <div id="msgActionsDelete" hidden>
+            <p class="msg-actions-title">¿Eliminar este mensaje?</p>
+            <button type="button" class="msg-action-btn msg-action-btn--danger" id="msgActionDeleteEveryone" onclick="performDeleteMessage('everyone')"><i data-lucide="users"></i> Eliminar para todos</button>
+            <button type="button" class="msg-action-btn" onclick="performDeleteMessage('me')"><i data-lucide="user-x"></i> Eliminar para mí</button>
+            <p class="msg-actions-note" id="msgDeleteNote"></p>
+        </div>
         <button type="button" class="msg-action-cancel" onclick="closeMessageActions()">Cancelar</button>
+    </div>
+</div>
+
+<!-- MENÚ DEL CHAT -->
+<div class="chat-menu" id="chatMenu" hidden>
+    {% if other_user.username %}<a href="{% url 'user_profile' other_user.username %}"><i data-lucide="user"></i> Ver perfil</a>{% endif %}
+    {% if conversation.listing %}<a href="{{ conversation.listing.get_absolute_url }}"><i data-lucide="tag"></i> Ver anuncio</a>{% endif %}
+    <button type="button" class="is-danger" onclick="openDeleteChat()"><i data-lucide="trash-2"></i> Eliminar chat</button>
+</div>
+
+<!-- CONFIRMAR ELIMINAR CHAT -->
+<div class="msg-actions-overlay" id="deleteChatOverlay" onclick="closeDeleteChat()">
+    <div class="msg-actions-sheet mx-confirm" onclick="event.stopPropagation()">
+        <span class="mx-confirm-ic"><i data-lucide="trash-2"></i></span>
+        <p class="msg-actions-title">¿Eliminar el chat con {{ other_user|display_name }}?</p>
+        <p class="msg-actions-note">Se elimina solo para vos. {{ other_user|display_name }} seguirá viendo la conversación. Si te vuelve a escribir, el chat reaparecerá con los mensajes nuevos.</p>
+        <button type="button" class="msg-action-btn msg-action-btn--danger mx-confirm-btn" id="btnDeleteChat" onclick="performDeleteChat()"><i data-lucide="trash-2"></i> Eliminar chat</button>
+        <button type="button" class="msg-action-cancel" onclick="closeDeleteChat()">Cancelar</button>
     </div>
 </div>
 
@@ -924,6 +399,10 @@
     window.CONVERSATION_ID = {{ conversation.id }};
     window.CURRENT_USER_ID = {{ viewer_id }};
     window.NAV_IS_PRO = {% if nav_is_pro %}true{% else %}false{% endif %};
+    window.EDIT_MINUTES = {{ edit_minutes|default:15 }};
+    window.DELETE_HOURS = {{ delete_hours|default:48 }};
+    window.OTHER_NAME = "{{ other_user|display_name|escapejs }}";
+    window.ADMIN_PREVIEW = {% if admin_preview %}true{% else %}false{% endif %};
 
     // Inicializar Iconos
     lucide.createIcons();
@@ -931,9 +410,15 @@
     const thread = document.getElementById('chat-thread');
 
     // Navegación al perfil desde el header
-    document.querySelector('.chat-trigger-profile').addEventListener('click', function() {
-        window.location.href = this.getAttribute('data-url');
-    });
+    // (el encabezado del perfil ya es un enlace)
+
+    // Respuestas rápidas del chat vacío: rellenan el campo (no envían solas)
+    document.querySelectorAll('[data-quick]').forEach(btn => btn.addEventListener('click', () => {
+        const input = document.getElementById('chat-input-v4');
+        input.value = btn.dataset.quick;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    }));
 
     // Auto-scroll al final
     function scrollToBottom() {
@@ -951,10 +436,10 @@
         const count = (input && input.files) ? input.files.length : 0;
         
         if (btn) {
-            btn.innerHTML = `<i data-lucide="eye-off" style="width: 20px;"></i> ${count > 1 ? 'VER TODOS UNA VEZ' : 'VER UNA VEZ'}`;
+            btn.innerHTML = `<i data-lucide="eye-off"></i> ${count > 1 ? 'Ver todas una vez' : 'Ver una vez'}`;
             lucide.createIcons();
-            btn.style.color = isViewOnce ? '#22c55e' : '#64748b';
-            btn.style.borderColor = isViewOnce ? '#22c55e' : 'transparent';
+            btn.classList.toggle('is-on', isViewOnce);
+            btn.setAttribute('aria-pressed', isViewOnce ? 'true' : 'false');
         }
         if (hiddenInput) {
             hiddenInput.value = isViewOnce ? 'true' : 'false';
@@ -975,9 +460,6 @@
                 reader.onload = e => {
                     const img = document.createElement('img');
                     img.src = e.target.result;
-                    img.style.height = '70px'; img.style.borderRadius = '10px';
-                    img.style.border = '1px solid #ddd'; img.style.objectFit = 'cover';
-                    img.style.width = '70px';
                     gallery.appendChild(img);
                 };
                 reader.readAsDataURL(file);
@@ -1075,11 +557,7 @@
     // --- Ver una sola vez ---
     function openViewOnce(url, msgId) {
         window.open(url, '_blank');
-        fetch(`/mensajes/visto/${msgId}/`).then(res => {
-            if (res.ok) {
-                location.reload();
-            }
-        });
+        postForm(`/mensajes/visto/${msgId}/`, {}).then(() => location.reload()).catch(() => location.reload());
     }
 
     // --- Lightbox de fotos (se agrandan en la misma página) ---
@@ -1127,25 +605,24 @@
     }
 
     function showMessageActions(el) {
-        if (window.getSelection) {
-            window.getSelection().removeAllRanges();
-        }
+        if (window.getSelection) window.getSelection().removeAllRanges();
         activePressEl = el;
         activePressMsgId = el.dataset.msgId;
         const isMine = el.dataset.mine === '1';
         const isDeleted = el.dataset.deleted === '1';
-
-        const textEl = el.querySelector('.chat-text');
-        const copyBtn = document.getElementById('msgActionCopyText');
-        if (copyBtn) {
-            copyBtn.style.display = (textEl && textEl.innerText.trim() && !isDeleted && !textEl.classList.contains('chat-text--deleted')) ? 'flex' : 'none';
-        }
-
-        const deleteEveryoneBtn = document.getElementById('msgActionDeleteEveryone');
-        if (deleteEveryoneBtn) {
-            deleteEveryoneBtn.style.display = (isMine && !isDeleted) ? 'flex' : 'none';
-        }
-
+        const textEl = el.querySelector('.chat-text:not(.chat-text--deleted)');
+        const show = (id, on) => { const n = document.getElementById(id); if (n) n.style.display = on ? '' : 'none'; };
+        show('msgActionCopyText', !!(textEl && textEl.innerText.trim()) && !isDeleted);
+        show('msgActionReply', !isDeleted && !window.ADMIN_PREVIEW);
+        show('msgActionForward', !isDeleted);
+        show('msgReactBar', !isDeleted && !window.ADMIN_PREVIEW);
+        const left = editSecondsLeft(el);
+        show('msgActionEdit', isMine && !isDeleted && el.dataset.editable === '1' && left > 0);
+        document.getElementById('msgEditLeft').textContent = left > 0 ? `quedan ${Math.max(1, Math.ceil(left / 60))} min` : '';
+        const mineReact = el.closest('.chat-col') && el.closest('.chat-col').querySelector('.chat-react.is-mine');
+        document.querySelectorAll('#msgReactBar [data-react]').forEach(b => b.classList.toggle('is-on', !!mineReact && b.dataset.react === mineReact.dataset.emoji));
+        document.getElementById('msgActionsMain').hidden = false;
+        document.getElementById('msgActionsDelete').hidden = true;
         document.getElementById('msgActionsOverlay').classList.add('is-active');
         lucide.createIcons();
     }
@@ -1156,7 +633,7 @@
         if (activePressEl) {
             const textEl = activePressEl.querySelector('.chat-text');
             if (textEl && textEl.innerText.trim()) {
-                navigator.clipboard.writeText(textEl.innerText.trim());
+                navigator.clipboard.writeText(textEl.innerText.trim()).then(() => showToast('Mensaje copiado'), () => {});
             }
         }
         closeMessageActions();
@@ -1229,23 +706,23 @@
         });
     }
     function performDeleteMessage(scope) {
+        const el = activePressEl;
         closeMessageActions();
-        if (!activePressMsgId) return;
-
-        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        fetch(`/mensajes/mensaje/eliminar/`, {
-            method: 'POST',
-            headers: { 'X-CSRFToken': csrftoken },
-            body: new URLSearchParams({ scope, message_ids: activePressMsgId }),
-        }).then(res => res.json()).then(data => {
-            if (data.error) {
-                alert(data.error);
-            } else {
-                location.reload();
-            }
-        }).catch(() => {
-            location.reload();
-        });
+        if (!activePressMsgId || !el) return;
+        postForm('/mensajes/mensaje/eliminar/', { scope, message_ids: activePressMsgId })
+            .then(data => {
+                if (data.error) { showToast(data.error); return; }
+                if (scope === 'me') {
+                    const w = el.closest('.chat-bubble-wrapper');
+                    w.classList.add('is-leaving');
+                    setTimeout(() => w.remove(), 250);
+                    showToast('Mensaje eliminado para vos');
+                } else {
+                    makeDeleted(el);
+                    showToast('Mensaje eliminado para todos');
+                }
+            })
+            .catch(() => showToast('No se pudo eliminar. Intentá de nuevo.'));
     }
 
     // --- Polling estilo WhatsApp (recibir mensajes nuevos + ticks de leído) ---
@@ -1268,16 +745,19 @@
                     });
                     if (wasAtBottom) scrollToBottom();
                 }
+                // Ediciones, borrados y reacciones hechos por el otro (o en otra pestaña)
+                if (data.sync) data.sync.forEach(applyState);
                 // Actualizar ticks de leído de mis mensajes (doble check verde)
                 if (data.my_read_ids && data.my_read_ids.length > 0) {
                     data.my_read_ids.forEach(id => {
                         const wrapper = document.getElementById(`msg-${id}`);
                         if (!wrapper) return;
-                        const meta = wrapper.querySelector('.bubble-meta i');
-                        if (meta) {
-                            meta.setAttribute('data-lucide', 'check-check');
-                            meta.style.color = window.NAV_IS_PRO ? '#D4AF37' : '#22c55e';
-                        }
+                        wrapper.querySelectorAll('.mx-tick').forEach(t => {
+                            const fresh = document.createElement('i');
+                            fresh.setAttribute('data-lucide', 'check-check');
+                            fresh.className = 'mx-tick is-read';
+                            t.replaceWith(fresh);
+                        });
                     });
                     lucide.createIcons();
                 }
@@ -1285,36 +765,361 @@
             .catch(() => {});
     }
 
+    // Escapa texto antes de insertarlo (evita inyectar HTML desde un mensaje)
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
     function appendNewMessage(m) {
+        if (document.getElementById(`msg-${m.id}`) || findBubble(m.id)) return;
         const isMine = m.sender_id === window.CURRENT_USER_ID;
         const wrapper = document.createElement('div');
         wrapper.className = `chat-bubble-wrapper ${isMine ? 'mine' : 'their'}`;
         wrapper.id = `msg-${m.id}`;
+        const tick = isMine
+            ? `<i data-lucide="${m.is_read ? 'check-check' : 'check'}" class="mx-tick${m.is_read ? ' is-read' : ''}"></i>`
+            : '';
+        const meta = `<div class="bubble-meta">${m.edited ? '<span class="chat-edited">Editado</span>' : ''}${escapeHtml(m.time)}${tick}</div>`;
 
-        let content = '';
-        if (m.image) {
-            content += `<div class="chat-bubble-media-container"><img src="${m.image}" alt="Media" onclick="openImageLightbox(this.src)"></div>`;
+        // Ofertas: tarjeta especial
+        const offer = (m.text || '').match(/HE HECHO UNA OFERTA:\s*(?:C\$\s*)?([\d.,]+)/);
+        if (offer) {
+            const note = ((m.text.split(/Nota:/)[1]) || '').trim();
+            wrapper.innerHTML = `<div class="chat-col"><div class="chat-bubble chat-offer ${isMine ? 'mine' : 'their'}">
+                <button type="button" class="chat-bubble-chevron" title="Opciones del mensaje"><i data-lucide="chevron-down"></i></button>
+                <div class="chat-offer-head"><i data-lucide="hand-coins"></i>${isMine ? 'Hiciste una oferta' : 'Te hicieron una oferta'}</div>
+                <div class="chat-offer-amount">C$ ${escapeHtml(offer[1])}</div>
+                ${note ? `<p class="chat-offer-note">${escapeHtml(note)}</p>` : ''}
+                ${meta}</div><div class="chat-reactions" data-react-for="${Number(m.id)}"></div></div>`;
+            const ob = wrapper.querySelector('.chat-bubble');
+            Object.assign(ob.dataset, {
+                msgId: String(m.id), mine: isMine ? '1' : '0', deleted: '0', created: String(m.created || 0),
+                editable: '0', delAll: m.deletable_for_all ? '1' : '0',
+                replyName: isMine ? 'Vos' : (window.OTHER_NAME || ''), replyText: `💰 Oferta: C$ ${offer[1]}`,
+            });
+            bindBubble(ob);
+            thread.appendChild(wrapper);
+            renderReactions(m.id, m.reactions || []);
+            lucide.createIcons();
+            return;
         }
-        if (m.text) {
-            content += `<div class="chat-text">${m.text.replace(/\n/g, '<br>')}</div>`;
+        let content = `<button type="button" class="chat-bubble-chevron" title="Opciones del mensaje"><i data-lucide="chevron-down"></i></button>`;
+        if (m.reply) {
+            content += `<button type="button" class="chat-quote" data-goto="${Number(m.reply.id)}"><b>${escapeHtml(m.reply.name)}</b><span>${escapeHtml(m.reply.text)}</span></button>`;
+        }
+        if (m.image) {
+            if (m.is_view_once && !isMine) {
+                content += `<div class="chat-bubble-media-container"><div class="view-once-pro" data-src="${encodeURI(m.image)}" data-id="${Number(m.id)}"><i data-lucide="eye-off"></i><span class="view-once-title">Foto</span></div></div>`;
+            } else {
+                content += `<div class="chat-bubble-media-container"><img src="${encodeURI(m.image)}" alt="Foto" onclick="openImageLightbox(this.src)"></div>`;
+            }
         }
         if (m.audio) {
-            content += `<div class="chat-audio-player"><audio src="${m.audio}" controls style="width:200px;height:40px;"></audio></div>`;
+            content += `<div class="chat-bubble-caption"><div class="chat-audio-player"><audio src="${encodeURI(m.audio)}" controls preload="none"></audio></div></div>`;
         }
-        const readIcon = isMine
-            ? (m.is_read
-                ? `<i data-lucide="check-check" style="width:12px;margin-left:2px;color:#22c55e;"></i>`
-                : `<i data-lucide="check" style="width:12px;margin-left:2px;color:rgba(255,255,255,0.5);"></i>`)
-            : '';
-        content += `<div class="bubble-meta">${m.time} ${readIcon}</div>`;
-
+        if (m.text) {
+            content += `<div class="chat-bubble-caption"><div class="chat-text" data-text-for="${Number(m.id)}">${escapeHtml(m.text).replace(/\n/g, '<br>')}</div>${meta}</div>`;
+        } else {
+            content += `<div class="chat-bubble-caption" style="padding-top:0">${meta}</div>`;
+        }
+        const col = document.createElement('div');
+        col.className = 'chat-col';
         const bubble = document.createElement('div');
-        bubble.className = `chat-bubble ${isMine ? 'mine' : 'their'}`;
+        bubble.className = `chat-bubble ${isMine ? 'mine' : 'their'}${m.image ? ' chat-bubble--has-image' : ''}`;
+        Object.assign(bubble.dataset, {
+            msgId: String(m.id), mine: isMine ? '1' : '0', deleted: '0', created: String(m.created || 0),
+            editable: m.editable ? '1' : '0', delAll: m.deletable_for_all ? '1' : '0',
+            replyName: isMine ? 'Vos' : (window.OTHER_NAME || ''),
+            replyText: m.text ? m.text.slice(0, 90) : (m.image ? '📷 Foto' : (m.audio ? '🎤 Nota de voz' : '')),
+        });
         bubble.innerHTML = content;
-        wrapper.appendChild(bubble);
+        const vo = bubble.querySelector('.view-once-pro[data-src]');
+        if (vo) vo.addEventListener('click', () => openViewOnce(vo.dataset.src, vo.dataset.id));
+        bindBubble(bubble);
+        const reacts = document.createElement('div');
+        reacts.className = 'chat-reactions';
+        reacts.dataset.reactFor = String(m.id);
+        col.appendChild(bubble);
+        col.appendChild(reacts);
+        if (!isMine) {
+            const av = document.querySelector('.chat-bubble-wrapper.their .chat-message-avatar');
+            if (av) wrapper.appendChild(av.cloneNode(true));
+        }
+        wrapper.appendChild(col);
         thread.appendChild(wrapper);
+        renderReactions(m.id, m.reactions || []);
         lucide.createIcons();
     }
+
+    /* =================== Funciones estilo WhatsApp =================== */
+    const EDIT_WINDOW = (window.EDIT_MINUTES || 15) * 60;
+    const DELETE_WINDOW = (window.DELETE_HOURS || 48) * 3600;
+    let editing = null;
+
+    function csrfToken() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
+    function postForm(url, params) {
+        return fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: new URLSearchParams(params),
+        }).then(r => r.json().catch(() => ({ error: 'Error del servidor' })));
+    }
+    function showToast(msg) {
+        let t = document.getElementById('chatToast');
+        if (!t) { t = document.createElement('div'); t.id = 'chatToast'; t.className = 'chat-toast'; document.body.appendChild(t); }
+        t.textContent = msg; t.classList.add('is-on');
+        clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-on'), 2600);
+    }
+    function editSecondsLeft(el) {
+        const c = +el.dataset.created || 0;
+        return c ? EDIT_WINDOW - (Date.now() / 1000 - c) : 0;
+    }
+    function findBubble(id) {
+        return Array.from(thread.querySelectorAll('.chat-bubble[data-msg-id]'))
+            .find(b => b.dataset.msgId.split(',').includes(String(id)));
+    }
+
+    // --- Responder y editar (barra encima del campo de texto)
+    const ctxBar = document.getElementById('composerContext');
+    const chatInput = document.getElementById('chat-input-v4');
+    function setComposerContext(kind, title, text) {
+        ctxBar.hidden = false;
+        ctxBar.dataset.kind = kind;
+        document.getElementById('composerContextIc').innerHTML = `<i data-lucide="${kind === 'edit' ? 'pencil' : 'reply'}"></i>`;
+        document.getElementById('composerContextTitle').textContent = title;
+        document.getElementById('composerContextText').textContent = text;
+        lucide.createIcons();
+        chatInput.focus();
+    }
+    function cancelComposerContext() {
+        ctxBar.hidden = true;
+        document.getElementById('reply_to_v4').value = '';
+        if (editing) { editing = null; chatInput.value = ''; }
+    }
+    function startReply(el) {
+        el = el || activePressEl;
+        closeMessageActions();
+        if (!el) return;
+        if (editing) cancelComposerContext();
+        document.getElementById('reply_to_v4').value = el.dataset.msgId.split(',')[0];
+        setComposerContext('reply', el.dataset.replyName === 'Vos' ? 'Respondiéndote a vos' : `Respondiendo a ${el.dataset.replyName}`, el.dataset.replyText || '');
+    }
+    function startEdit() {
+        const el = activePressEl;
+        closeMessageActions();
+        if (!el) return;
+        const textEl = el.querySelector('.chat-text');
+        editing = { id: el.dataset.msgId.split(',')[0], el };
+        document.getElementById('reply_to_v4').value = '';
+        chatInput.value = textEl ? textEl.innerText : '';
+        setComposerContext('edit', 'Editando mensaje', textEl ? textEl.innerText : '');
+        chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
+    }
+    document.getElementById('chat-form-v4').addEventListener('submit', (e) => {
+        if (!editing) return;
+        e.preventDefault();
+        const text = chatInput.value.trim();
+        if (!text) { showToast('El mensaje no puede quedar vacío'); return; }
+        const target = editing;
+        postForm('/mensajes/mensaje/editar/', { message_id: target.id, text }).then(data => {
+            if (data.error) { showToast(data.error); return; }
+            applyState({ id: Number(target.id), deleted: false, edited: true, text: data.text });
+            cancelComposerContext();
+            chatInput.value = '';
+        }).catch(() => showToast('No se pudo editar. Intentá de nuevo.'));
+    });
+
+    // --- Eliminar: elegir "para mí" / "para todos"
+    function openDeleteChoices() {
+        const el = activePressEl;
+        if (!el) return;
+        const isMine = el.dataset.mine === '1', isDeleted = el.dataset.deleted === '1';
+        const age = Date.now() / 1000 - (+el.dataset.created || 0);
+        const canAll = isMine && !isDeleted && el.dataset.delAll === '1' && age < DELETE_WINDOW;
+        document.getElementById('msgActionDeleteEveryone').style.display = canAll ? '' : 'none';
+        const note = document.getElementById('msgDeleteNote');
+        if (canAll) note.textContent = `«Para todos» lo quita también del chat de ${window.OTHER_NAME}. Podés hacerlo durante ${window.DELETE_HOURS} horas.`;
+        else if (isMine && !isDeleted) note.textContent = `Pasaron más de ${window.DELETE_HOURS} horas: ya solo podés eliminarlo para vos.`;
+        else note.textContent = 'Se quitará solo de tu chat.';
+        document.getElementById('msgActionsMain').hidden = true;
+        document.getElementById('msgReactBar').style.display = 'none';
+        document.getElementById('msgActionsDelete').hidden = false;
+        lucide.createIcons();
+    }
+    function makeDeleted(bubble) {
+        if (!bubble || bubble.dataset.deleted === '1') return;
+        const meta = bubble.querySelector('.bubble-meta');
+        const time = meta ? meta.textContent.replace('Editado', '').trim() : '';
+        bubble.dataset.deleted = '1';
+        bubble.dataset.editable = '0';
+        bubble.classList.remove('chat-bubble--has-image', 'chat-offer');
+        bubble.innerHTML = `<button type="button" class="chat-bubble-chevron" title="Opciones del mensaje"><i data-lucide="chevron-down"></i></button>
+            <div class="chat-bubble-caption"><div class="chat-text chat-text--deleted"><i data-lucide="ban"></i> Mensaje eliminado</div><div class="bubble-meta">${escapeHtml(time)}</div></div>`;
+        const col = bubble.closest('.chat-col');
+        const r = col && col.querySelector('.chat-reactions');
+        if (r) r.innerHTML = '';
+        lucide.createIcons();
+    }
+
+    // --- Reacciones
+    function renderReactions(id, list) {
+        const box = thread.querySelector(`.chat-reactions[data-react-for="${id}"]`);
+        if (!box) return;
+        const sig = JSON.stringify(list);
+        if (box.dataset.sig === sig) return;
+        box.dataset.sig = sig;
+        box.innerHTML = list.map(r => `<button type="button" class="chat-react${r[2] ? ' is-mine' : ''}" data-emoji="${escapeHtml(r[0])}">${escapeHtml(r[0])}${r[1] > 1 ? `<span>${r[1]}</span>` : ''}</button>`).join('');
+        if (list.length) box.classList.remove('is-pop'), void box.offsetWidth, box.classList.add('is-pop');
+    }
+    function react(id, emoji) {
+        postForm('/mensajes/mensaje/reaccionar/', { message_id: id, emoji }).then(data => {
+            if (data.error) { showToast(data.error); return; }
+            renderReactions(data.id, data.reactions);
+        });
+    }
+    document.getElementById('msgReactBar').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-react]');
+        if (!b || !activePressEl) return;
+        const id = activePressEl.dataset.msgId.split(',')[0];
+        closeMessageActions();
+        react(id, b.dataset.react);
+    });
+
+    // --- Aplicar cambios que llegan del servidor
+    function applyState(st) {
+        const bubble = findBubble(st.id);
+        if (!bubble) return;
+        if (st.deleted) { makeDeleted(bubble); return; }
+        const textEl = bubble.querySelector(`[data-text-for="${st.id}"]`);
+        if (textEl && st.edited && textEl.innerText !== st.text) {
+            textEl.textContent = st.text;
+            bubble.dataset.replyText = st.text.slice(0, 90);
+            const meta = textEl.parentElement.querySelector('.bubble-meta');
+            if (meta && !meta.querySelector('.chat-edited')) meta.insertAdjacentHTML('afterbegin', '<span class="chat-edited">Editado</span>');
+            bubble.classList.remove('is-flash'); void bubble.offsetWidth; bubble.classList.add('is-flash');
+        }
+        if (st.reactions) renderReactions(st.id, st.reactions);
+    }
+
+    // --- Clics dentro del hilo: citas, reacciones y menú
+    thread.addEventListener('click', (e) => {
+        const q = e.target.closest('.chat-quote');
+        if (q) {
+            const target = findBubble(q.dataset.goto);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                target.classList.remove('is-flash'); void target.offsetWidth; target.classList.add('is-flash');
+            } else showToast('Ese mensaje ya no está disponible');
+            return;
+        }
+        const r = e.target.closest('.chat-react');
+        if (r) { react(r.closest('.chat-reactions').dataset.reactFor, r.dataset.emoji); return; }
+        const chev = e.target.closest('.chat-bubble-chevron');
+        if (chev && !chev.getAttribute('onclick')) { e.stopPropagation(); showMessageActions(chev.closest('.chat-bubble')); }
+    });
+
+    // Burbujas que llegan por polling: mismos gestos que las del servidor
+    function bindBubble(b) {
+        b.addEventListener('contextmenu', (e) => handleContextMenu(e, b));
+        b.addEventListener('mousedown', (e) => handlePressStart(e, b));
+        b.addEventListener('mouseup', (e) => handlePressEnd(e, b));
+        b.addEventListener('mouseleave', () => handlePressCancel(b));
+        b.addEventListener('touchstart', (e) => handlePressStart(e, b), { passive: true });
+        b.addEventListener('touchend', (e) => handlePressEnd(e, b));
+        b.addEventListener('touchmove', () => handlePressCancel(b), { passive: true });
+    }
+
+    // --- Deslizar a la derecha para responder (móvil)
+    let swipe = null;
+    thread.addEventListener('touchstart', (e) => {
+        const b = e.target.closest('.chat-bubble');
+        if (!b || !e.touches || !e.touches[0] || b.dataset.deleted === '1' || window.ADMIN_PREVIEW) return;
+        swipe = { b, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0 };
+    }, { passive: true });
+    thread.addEventListener('touchmove', (e) => {
+        if (!swipe || !e.touches || !e.touches[0]) return;
+        const dx = e.touches[0].clientX - swipe.x, dy = e.touches[0].clientY - swipe.y;
+        if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { swipe.b.style.transform = ''; swipe = null; return; }
+        swipe.dx = Math.max(0, Math.min(80, dx));
+        swipe.b.style.transform = `translateX(${swipe.dx}px)`;
+        swipe.b.classList.toggle('is-swipe-ready', swipe.dx > 55);
+    }, { passive: true });
+    thread.addEventListener('touchend', () => {
+        if (!swipe) return;
+        const { b, dx } = swipe;
+        b.style.transition = 'transform .2s'; b.style.transform = '';
+        setTimeout(() => { b.style.transition = ''; }, 220);
+        b.classList.remove('is-swipe-ready');
+        if (dx > 55) { if (navigator.vibrate) navigator.vibrate(15); startReply(b); }
+        swipe = null;
+    });
+
+    // --- Menú del chat (⋮) y eliminar chat
+    const moreBtn = document.getElementById('chatMoreBtn');
+    const chatMenu = document.getElementById('chatMenu');
+    if (moreBtn) moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const r = moreBtn.getBoundingClientRect();
+        chatMenu.style.top = (r.bottom + 6) + 'px';
+        chatMenu.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+        chatMenu.hidden = !chatMenu.hidden;
+        lucide.createIcons();
+    });
+    document.addEventListener('click', (e) => { if (chatMenu && !chatMenu.hidden && !e.target.closest('#chatMenu')) chatMenu.hidden = true; });
+    function openDeleteChat() {
+        chatMenu.hidden = true;
+        document.getElementById('deleteChatOverlay').classList.add('is-active');
+        lucide.createIcons();
+    }
+    function closeDeleteChat() { document.getElementById('deleteChatOverlay').classList.remove('is-active'); }
+    function performDeleteChat() {
+        const btn = document.getElementById('btnDeleteChat');
+        btn.disabled = true;
+        postForm(`/mensajes/eliminar/${window.CONVERSATION_ID}/`, {}).then(data => {
+            if (data.status === 'success') window.location.href = '/mensajes/';
+            else { btn.disabled = false; showToast(data.message || 'No se pudo eliminar el chat'); }
+        }).catch(() => { btn.disabled = false; showToast('No se pudo eliminar el chat'); });
+    }
+    // Esc por capas (como WhatsApp Web): primero cierra lo que esté abierto;
+    // si no hay nada abierto, vuelve a la bandeja (pantalla por defecto).
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        const isOpen = (sel) => { const n = document.querySelector(sel); return !!n && !n.hidden; };
+        const active = (id) => { const n = document.getElementById(id); return !!n && n.classList.contains('is-active'); };
+        // Historias (las gestiona stories.js) y ventanas generadas por otros scripts
+        if (isOpen('#stViewer') || isOpen('#stEditor') || document.querySelector('.mx-confirm-ov')) return;
+        if (active('chatLightbox')) { closeImageLightbox(); return; }
+        if (active('forwardModalOverlay')) { closeForwardModal(); return; }
+        if (active('deleteChatOverlay')) { closeDeleteChat(); return; }
+        if (active('msgActionsOverlay')) { closeMessageActions(); return; }
+        if (chatMenu && !chatMenu.hidden) { chatMenu.hidden = true; return; }
+        if (!ctxBar.hidden) { cancelComposerContext(); return; }
+        if (window.ADMIN_PREVIEW) return;
+        saveDraft();
+        window.location.href = '/mensajes/';
+    });
+
+    // Borrador por conversación (se conserva al salir y volver)
+    const DRAFT_KEY = `igualo_draft_${window.CONVERSATION_ID}`;
+    let sendingNow = false;
+    function saveDraft() {
+        if (sendingNow) return;
+        try {
+            const v = editing ? '' : chatInput.value;
+            if (v && !chatInput.readOnly) localStorage.setItem(DRAFT_KEY, v); else localStorage.removeItem(DRAFT_KEY);
+        } catch (err) {}
+    }
+    try {
+        const d = localStorage.getItem(DRAFT_KEY);
+        if (d && !chatInput.value) chatInput.value = d;
+    } catch (err) {}
+    chatInput.addEventListener('input', () => { if (!editing) saveDraft(); });
+    document.getElementById('chat-form-v4').addEventListener('submit', (e) => {
+        if (editing || e.defaultPrevented) return;
+        sendingNow = true;
+        try { localStorage.removeItem(DRAFT_KEY); } catch (err) {}
+    });
+    window.addEventListener('pagehide', saveDraft);
 
     setInterval(pollChat, 4000);
     setTimeout(scrollToBottom, 150);
@@ -1342,4 +1147,5 @@
     <a href="/admin/core/conversation/">✕ Liberar chat</a>
 </div>
 {% endif %}
+<script src="{% static 'js/messages.js' %}" defer></script>
 {% endblock %}

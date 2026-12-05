@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static l10n %}
+{% load static l10n home_tags %}
 
 {% block title %}{{ listing.title }} en {{ listing.location }}, Nicaragua | IGUALO{% endblock %}
 {% block meta_description %}Comprá {{ listing.title }} en {{ listing.location }} al mejor precio. Anuncio publicado en IGUALO, el marketplace de confianza en Nicaragua.{% endblock %}
@@ -15,7 +15,13 @@
 
 {% block robots %}{% if listing.status == 'sold' %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}
 
+{% block body_class %}page-home page-listing{% endblock %}
+
 {% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/listing-detail.css' %}">
+<link rel="stylesheet" href="{% static 'css/components/boost.css' %}">
+<link rel="stylesheet" href="{% static 'css/components/report.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}?v=offer-modal-1">
 <script src="https://unpkg.com/lucide@latest"></script>
 <script type="application/ld+json">
@@ -105,1115 +111,341 @@
 {% endblock %}
 
 {% block content %}
-<!-- CSS para la Celebración -->
-<style>
-.celebration-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(10, 14, 20, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    z-index: 999999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
+{% include "core/partials/celebration.html" with cl=listing cl_owner=is_owner cl_detail=True %}
+<div class="hx ld" id="hx"
+     data-status-url="{% if is_owner %}{% url 'listing_set_status' listing.id %}{% endif %}"
+     data-fav-url="{% url 'toggle_favorite' listing.id %}"
+     data-view-url="{% url 'record_listing_view' listing.id %}"{% if is_owner %} data-is-owner{% endif %}>
+  <div class="hx-wrap">
 
-.celebration-card {
-    background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
-    border: 1px solid rgba(34, 197, 94, 0.2);
-    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 40px rgba(34, 197, 94, 0.05);
-    border-radius: 24px;
-    padding: 40px 30px;
-    width: 100%;
-    max-width: 420px;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-    z-index: 10;
-}
+    <nav class="ld-crumbs" aria-label="Ruta">
+      <a href="{% url 'home' %}">Inicio</a><i data-lucide="chevron-right"></i>
+      <a href="{% url 'explore' %}?category={{ listing.category.slug }}">{{ listing.category.name }}</a>
+      {% if listing.subcategory %}<i data-lucide="chevron-right"></i><a href="{% url 'explore' %}?category={{ listing.category.slug }}&subcategory={{ listing.subcategory.slug }}">{{ listing.subcategory.name }}</a>{% endif %}
+    </nav>
 
-.celebration-card::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(34, 197, 94, 0.08) 0%, transparent 70%);
-    pointer-events: none;
-}
+    {% if listing.status == 'active' and listing.is_reserved %}
+    <div class="ld-banner ld-banner-reserved"><span class="ld-banner-emoji">🤝</span><div><b>Reservado.</b> {% if is_owner %}Lo marcaste como reservado: sigue visible para todos con la etiqueta.{% else %}El vendedor está cerrando el trato con alguien. Podés escribirle igual por si la reserva se cae, o guardarlo en favoritos y te avisamos si vuelve a estar disponible.{% endif %}</div></div>
+    {% endif %}
+    {% if listing.status == 'sold' %}
+    <div class="ld-banner ld-banner-sold"><i data-lucide="badge-check"></i><div><b>Este anuncio ya se vendió.</b> Mirá abajo otros parecidos que siguen disponibles.</div>{% if similar %}<a href="#similares">Ver similares</a>{% endif %}</div>
+    {% elif listing.status == 'paused' %}
+    <div class="ld-banner ld-banner-paused"><i data-lucide="pause-circle"></i><div><b>Anuncio en pausa.</b> Solo vos lo podés ver; no aparece en búsquedas.</div></div>
+    {% elif listing.status == 'expired' %}
+    <div class="ld-banner ld-banner-paused"><i data-lucide="clock"></i><div><b>Anuncio expirado.</b> Reactivalo para que vuelva a aparecer.</div></div>
+    {% endif %}
 
-.mascot-container {
-    width: 190px;
-    height: 190px;
-    margin: 0 auto 24px auto;
-    position: relative;
-    perspective: 800px;
-    transform-style: preserve-3d;
-}
+    <div class="ld-grid">
 
-.celebration-mascot-img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    position: relative;
-    z-index: 2;
-}
-
-.mascot-shadow {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 90px;
-    height: 14px;
-    background: radial-gradient(ellipse at center, rgba(34, 197, 94, 0.7) 0%, rgba(34, 197, 94, 0) 80%);
-    border-radius: 50%;
-    filter: blur(4px);
-    z-index: 1;
-    pointer-events: none;
-    will-change: transform, opacity;
-}
-
-.celebration-title {
-    font-size: 2.2rem;
-    font-weight: 900;
-    color: #22c55e;
-    margin: 0 0 10px 0;
-    letter-spacing: 2px;
-    text-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
-}
-
-.celebration-subtitle {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #fff;
-    margin: 0 0 8px 0;
-}
-
-.celebration-listing-name {
-    font-size: 0.9rem;
-    color: #8b949e;
-    margin: 0 0 30px 0;
-    font-style: italic;
-}
-
-.celebration-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    max-width: 280px;
-    margin: 0 auto;
-}
-
-.btn-celebration-primary {
-    background: linear-gradient(135deg, #22c55e 0%, #166534 100%);
-    color: #ffffff !important;
-    border: none;
-    padding: 14px 24px;
-    border-radius: 14px;
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    cursor: pointer;
-    text-align: center;
-    text-decoration: none !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35);
-    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-    display: block;
-    will-change: transform, box-shadow;
-}
-
-.btn-celebration-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 25px rgba(34, 197, 94, 0.45);
-    filter: brightness(1.1);
-}
-
-.btn-celebration-primary:active {
-    transform: translateY(1px);
-}
-
-.btn-celebration-secondary {
-    background: rgba(255, 255, 255, 0.05);
-    color: #c9d1d9 !important;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    padding: 12px 24px;
-    border-radius: 14px;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-    will-change: transform, background-color;
-}
-
-.btn-celebration-secondary:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff !important;
-    border-color: rgba(255, 255, 255, 0.25);
-    transform: translateY(-1px);
-}
-
-.btn-celebration-secondary:active {
-    transform: translateY(1px);
-}
-
-.celebration-share-section {
-    margin-top: 24px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding-top: 20px;
-    width: 100%;
-}
-
-.share-title {
-    font-size: 0.8rem;
-    color: #8b949e;
-    margin-bottom: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.share-icons-row {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-}
-
-.share-icon-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
-    color: #c9d1d9;
-    text-decoration: none !important;
-    padding: 0;
-}
-
-.share-icon-btn svg {
-    width: 16px;
-    height: 16px;
-    fill: currentColor;
-}
-
-.share-icon-btn:hover {
-    transform: translateY(-3px) scale(1.08);
-}
-
-.share-icon-btn:active {
-    transform: translateY(0) scale(0.95);
-}
-
-.share-icon-btn.whatsapp:hover {
-    background: rgba(37, 211, 102, 0.15);
-    border-color: #25d366;
-    color: #25d366;
-    box-shadow: 0 0 12px rgba(37, 211, 102, 0.4);
-}
-
-.share-icon-btn.facebook:hover {
-    background: rgba(24, 119, 242, 0.15);
-    border-color: #1877f2;
-    color: #1877f2;
-    box-shadow: 0 0 12px rgba(24, 119, 242, 0.4);
-}
-
-.share-icon-btn.twitter:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: #ffffff;
-    color: #ffffff;
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
-}
-
-.share-icon-btn.telegram:hover {
-    background: rgba(36, 161, 222, 0.15);
-    border-color: #24a1de;
-    color: #24a1de;
-    box-shadow: 0 0 12px rgba(36, 161, 222, 0.4);
-}
-
-.share-icon-btn.copy-link:hover {
-    background: rgba(99, 102, 241, 0.15);
-    border-color: #6366f1;
-    color: #6366f1;
-    box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
-}
-
-/* Permanent Share Widget on Detail Page */
-.detail-share-widget {
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 20px;
-    padding: 20px;
-    margin-top: 15px;
-    text-align: center;
-}
-
-.share-widget-title {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.5);
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.share-widget-icons {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-}
-
-.widget-icon-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    padding: 0;
-}
-
-.widget-icon-btn svg {
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
-    transition: transform 0.2s ease;
-}
-
-.widget-icon-btn.copy-link svg {
-    fill: none;
-}
-
-.widget-icon-btn:hover {
-    transform: translateY(-4px);
-}
-
-.widget-icon-btn.whatsapp:hover {
-    background: rgba(37, 211, 102, 0.15);
-    border-color: #25d366;
-    color: #25d366;
-    box-shadow: 0 0 12px rgba(37, 211, 102, 0.4);
-}
-
-.widget-icon-btn.facebook:hover {
-    background: rgba(24, 119, 242, 0.15);
-    border-color: #1877f2;
-    color: #1877f2;
-    box-shadow: 0 0 12px rgba(24, 119, 242, 0.4);
-}
-
-.widget-icon-btn.twitter:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: #ffffff;
-    color: #ffffff;
-    box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
-}
-
-.widget-icon-btn.telegram:hover {
-    background: rgba(36, 161, 222, 0.15);
-    border-color: #24a1de;
-    color: #24a1de;
-    box-shadow: 0 0 12px rgba(36, 161, 222, 0.4);
-}
-
-.widget-icon-btn.copy-link:hover {
-    background: rgba(99, 102, 241, 0.15);
-    border-color: #6366f1;
-    color: #6366f1;
-    box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
-}
-
-.share-widget-nudge {
-    font-size: 0.76rem;
-    color: #22c55e;
-    margin-bottom: 16px;
-    font-weight: 500;
-    opacity: 0.9;
-    letter-spacing: 0.3px;
-    line-height: 1.3;
-}
-
-/* Floating Success Toast */
-.share-toast {
-    position: fixed;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%) translateY(100px);
-    background: rgba(22, 27, 34, 0.95);
-    border: 1px solid rgba(34, 197, 94, 0.3);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(34, 197, 94, 0.1);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    padding: 12px 24px;
-    border-radius: 50px;
-    color: #fff;
-    font-weight: 600;
-    font-size: 0.88rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    z-index: 1000000;
-    opacity: 0;
-    pointer-events: none;
-    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
-}
-
-.share-toast.show {
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
-}
-
-.mobile-confetti-particle {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 7px;
-    height: 12px;
-    border-radius: 2px;
-    pointer-events: none;
-    z-index: 6;
-    animation: mobileConfettiBurst 900ms cubic-bezier(.2, .75, .25, 1) forwards;
-}
-
-@keyframes mobileConfettiBurst {
-    0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }
-    12% { opacity: .95; }
-    100% {
-        opacity: 0;
-        transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) rotate(var(--burst-rotate));
-    }
-}
-
-@media (max-width: 767px) {
-    #celebration-canvas { display: none !important; }
-    .celebration-overlay {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        background: rgba(10, 14, 20, .97);
-    }
-}
-</style>
-
-<!-- Success Celebration Overlay -->
-<div id="celebration-overlay" class="celebration-overlay" style="display: none;">
-    <canvas id="celebration-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;"></canvas>
-    <div class="celebration-card" id="celebration-card">
-        <div class="mascot-container" id="celebration-mascot">
-            <div class="mascot-shadow" id="celebration-mascot-shadow"></div>
-            <img src="{% static 'img/yuhuu_mascot_transparent.png' %}" id="celebration-mascot-img" class="celebration-mascot-img" alt="Yuhuu Mascot">
-        </div>
-        <h2 class="celebration-title">¡YUHUUU!</h2>
-        <p class="celebration-subtitle">¡Tu anuncio ya está activo en Igualo!</p>
-        <p class="celebration-listing-name" id="celebration-listing-name"></p>
-        
-        <div class="celebration-buttons">
-            <a href="{% url 'create_listing' %}" class="btn-celebration-primary">
-                Publicar otro producto
-            </a>
-            <button class="btn-celebration-secondary" onclick="closeCelebration()">
-                Ver mi anuncio
-            </button>
-        </div>
-
-        <div class="celebration-share-section">
-            <p class="share-title">¡Atrae compradores compartiendo tu anuncio!</p>
-            <div class="share-icons-row">
-                <a id="share-whatsapp" href="#" target="_blank" class="share-icon-btn whatsapp" title="Compartir en WhatsApp">
-                    <svg viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.457L0 24zm6.208-3.816l.412.245c1.597.948 3.523 1.448 5.485 1.449 5.867 0 10.643-4.773 10.646-10.643.002-2.843-1.1-5.516-3.106-7.524C17.696 1.705 15.025.602 12.01.602 6.136.602 1.361 5.378 1.358 11.253c-.001 1.905.5 3.758 1.452 5.372l.271.458-1.055 3.854 3.951-1.036zm12.336-7.14c-.316-.157-1.872-.924-2.163-1.03-.292-.106-.503-.157-.717.157-.213.317-.828 1.03-1.014 1.242-.187.213-.374.24-.69.083-.316-.157-1.336-.493-2.545-1.572-.94-.838-1.573-1.874-1.758-2.188-.184-.316-.02-.487.137-.644.143-.142.316-.37.474-.555.158-.185.21-.317.316-.528.106-.213.053-.397-.027-.555-.08-.158-.717-1.73-.982-2.368-.258-.622-.52-.538-.717-.548-.184-.01-.397-.01-.61-.01-.213 0-.56.08-.854.4-.294.316-1.123 1.1-1.123 2.68 0 1.578 1.15 3.1 1.31 3.313.158.21 2.26 3.453 5.474 4.84.766.33 1.364.527 1.83.676.77.244 1.47.21 2.025.127.618-.093 1.872-.766 2.136-1.47.265-.702.265-1.3.187-1.425-.078-.127-.292-.207-.608-.363z"/></svg>
-                </a>
-                <a id="share-facebook" href="#" onclick="return openSharePopup(this.href, 'Compartir en Facebook', 600, 500)" class="share-icon-btn facebook" title="Compartir en Facebook">
-                    <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                </a>
-                <a id="share-twitter" href="#" onclick="return openSharePopup(this.href, 'Compartir en X', 600, 450)" class="share-icon-btn twitter" title="Compartir en X">
-                    <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                </a>
-                <a id="share-telegram" href="#" onclick="return openSharePopup(this.href, 'Compartir en Telegram', 600, 550)" class="share-icon-btn telegram" title="Compartir en Telegram">
-                    <svg viewBox="0 0 24 24"><path d="M23.91 2.4a1.11 1.11 0 0 0-1-.25L1.3 9.47a1.14 1.14 0 0 0-.17 2.06l5.7 2.56L18.45 6c.55-.42.92.1.37.52L9.2 14.86l-.37 6.08a1.13 1.13 0 0 0 2 .7l3.58-3.41L19 21.05a1.15 1.15 0 0 0 2-.63L24 3.26a1.15 1.15 0 0 0-.09-.86z"/></svg>
-                </a>
-                <button onclick="copyListingLink(this)" class="share-icon-btn copy-link" title="Copiar enlace del anuncio">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                </button>
+      {# ============================== GALERÍA ============================== #}
+      <section class="ld-gallery" aria-label="Fotos del anuncio">
+        <div class="ld-stage{% if listing.is_promoted %} is-promoted{% endif %}">
+          <div class="ld-track" data-ld-track>
+            <figure class="ld-slide"{% if listing.image %} style="--bg: url('{{ listing.get_thumb }}')"{% endif %}>
+              {% if listing.image %}
+              <img src="{{ listing.get_large }}" data-full="{{ listing.image.url }}" alt="{{ listing.title }}" fetchpriority="high" decoding="async">
+              {% else %}
+              <div class="ld-noimg"><span>{{ listing.category.icon }}</span><p>El vendedor no subió fotos</p></div>
+              {% endif %}
+            </figure>
+            {% for img in gallery_extra %}
+            <figure class="ld-slide" style="--bg: url('{{ img.get_thumb }}')"><img src="{{ img.get_medium }}" data-full="{{ img.image.url }}" alt="{{ listing.title }} – foto {{ forloop.counter|add:1 }}" loading="lazy" decoding="async"></figure>
+            {% endfor %}
+          </div>
+          <div class="ld-stage-top">
+            <div class="ld-badges">
+              {% if listing.is_reserved %}<span class="ld-badge ld-badge-reserved">🤝 Reservado</span>{% endif %}
+              {% if listing.is_promoted %}<span class="ld-badge ld-badge-feat">★ Destacado</span>{% endif %}
+              {% if listing.condition %}<span class="ld-badge">{{ listing.get_condition_display }}</span>{% endif %}
+              {% if listing.created_at|is_recent %}<span class="ld-badge ld-badge-new">Reciente</span>{% endif %}
+              {% if system_payments_enabled and listing.urgent_until and listing.urgent_until > boost_now %}<span class="ld-badge ld-badge-urgent">🔥 Urge</span>{% endif %}
             </div>
+            <div class="ld-stage-acts">
+              {% if not is_owner %}
+              {% if user.is_authenticated %}
+              <button type="button" class="ld-round{% if is_favorite %} is-on{% endif %}" data-ld-fav aria-pressed="{{ is_favorite|yesno:'true,false' }}" aria-label="Guardar en favoritos"><i data-lucide="heart"></i></button>
+              {% else %}
+              <a class="ld-round" href="{% url 'account_login' %}?next={{ request.path|urlencode }}" aria-label="Iniciá sesión para guardar"><i data-lucide="heart"></i></a>
+              {% endif %}
+              {% endif %}
+              <button type="button" class="ld-round" data-ld-share aria-label="Compartir"><i data-lucide="share-2"></i></button>
+            </div>
+          </div>
+          {% if photo_total > 1 %}
+          <button type="button" class="ld-nav ld-prev" data-ld-prev aria-label="Foto anterior"><i data-lucide="chevron-left"></i></button>
+          <button type="button" class="ld-nav ld-next" data-ld-next aria-label="Foto siguiente"><i data-lucide="chevron-right"></i></button>
+          <span class="ld-counter"><i data-lucide="camera"></i> <b data-ld-idx>1</b>&nbsp;/&nbsp;{{ photo_total }}</span>
+          {% endif %}
+          {% if listing.image %}<button type="button" class="ld-expand" data-ld-expand aria-label="Ver en pantalla completa"><i data-lucide="maximize-2"></i></button>{% endif %}
         </div>
+        {% if photo_total > 1 %}
+        <div class="ld-thumbs" data-ld-thumbs>
+          <button type="button" class="is-on" aria-label="Foto 1"><img src="{{ listing.get_thumb }}" alt="" loading="lazy"></button>
+          {% for img in gallery_extra %}<button type="button" aria-label="Foto {{ forloop.counter|add:1 }}"><img src="{{ img.get_thumb }}" alt="" loading="lazy"></button>{% endfor %}
+        </div>
+        {% endif %}
+      </section>
+
+      {# ============================== COMPRA ============================== #}
+      <aside class="ld-side">
+        <div class="ld-card ld-buy">
+          <div class="ld-chips">
+            <a href="{% url 'explore' %}?category={{ listing.category.slug }}" class="ld-chip" style="--c: {{ listing.category|catcolor }}">{{ listing.category.icon }} {{ listing.category.name }}</a>
+            <span class="ld-chip ld-chip-time"><i data-lucide="clock"></i> {{ listing.created_at|ago }}</span>
+            <div class="ld-more-menu">
+              <button type="button" class="ld-dots" data-ld-menu aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones"><i data-lucide="more-horizontal"></i></button>
+              <div class="ld-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-ld-share><i data-lucide="share-2"></i> Compartir</button>
+                <button type="button" role="menuitem" data-ld-copy><i data-lucide="link"></i> Copiar enlace</button>
+                <a role="menuitem" href="{% url 'user_profile' listing.user.username %}"><i data-lucide="user-round"></i> Ver perfil del vendedor</a>
+                {% if is_owner %}
+                <a role="menuitem" href="{% url 'edit_listing' listing.id %}"><i data-lucide="pencil"></i> Editar anuncio</a>
+                {% elif user.is_authenticated %}
+                <button type="button" role="menuitem" class="is-danger" data-report-open><i data-lucide="flag"></i> Reportar anuncio</button>
+                {% else %}
+                <a role="menuitem" class="is-danger" href="{% url 'account_login' %}?next={{ request.path|urlencode }}"><i data-lucide="flag"></i> Reportar anuncio</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <h1 class="ld-title">{{ listing.title }}</h1>
+          <div class="ld-price">
+            {% if listing.is_negotiable or not listing.price %}
+              <span class="ld-neg">🤝 Precio a convenir</span>
+            {% else %}
+              <b>C$ {{ listing.price|floatformat:"0"|intcomma_safe }}</b>
+            {% endif %}
+          </div>
+          <p class="ld-where"><i data-lucide="map-pin"></i>
+            {% if listing.city %}{{ listing.city.name }}, {{ listing.city.department.name }}{% else %}{{ listing.location }}{% endif %}
+          </p>
+          {% if fav_count or chat_count or listing.views_count >= 10 or is_owner %}
+          <div class="ld-proof">
+            {% if is_owner or listing.views_count >= 10 %}<span class="ld-views"><i data-lucide="eye"></i> {{ listing.views_count }} {% if listing.views_count == 1 %}persona lo vio{% else %}personas lo vieron{% endif %}</span>{% endif %}
+            {% if fav_count %}<span><i data-lucide="heart"></i> {{ fav_count }} {% if fav_count == 1 %}persona lo guardó{% else %}personas lo guardaron{% endif %}</span>{% endif %}
+            {% if chat_count %}<span><i data-lucide="message-circle"></i> {{ chat_count }} {% if chat_count == 1 %}persona preguntó{% else %}personas preguntaron{% endif %}</span>{% endif %}
+          </div>
+          {% endif %}
+
+          {% if is_owner %}
+            <div class="ld-owner">
+              <p class="ld-owner-h"><i data-lucide="user-round-check"></i> Es tu anuncio</p>
+              <div class="ld-owner-acts">
+                <a class="ld-btn" href="{% url 'edit_listing' listing.id %}"><i data-lucide="pencil"></i> Editar</a>
+                {% if listing.status == 'active' %}
+                {% if listing.is_reserved %}
+                <button type="button" class="ld-btn ld-btn-reserve is-on" data-ld-status="available"><i data-lucide="undo-2"></i> Quitar reserva</button>
+                {% else %}
+                <button type="button" class="ld-btn ld-btn-reserve" data-ld-status="reserved"><i data-lucide="handshake"></i> Reservar</button>
+                {% endif %}
+                <button type="button" class="ld-btn" data-ld-status="paused"><i data-lucide="pause"></i> Pausar</button>
+                <button type="button" class="ld-btn ld-btn-gold" data-ld-status="sold"><i data-lucide="party-popper"></i> Vendido</button>
+                {% else %}
+                <button type="button" class="ld-btn ld-btn-primary" data-ld-status="active"><i data-lucide="play"></i> {% if listing.status == 'sold' %}Volver a publicar{% else %}Reactivar{% endif %}</button>
+                {% endif %}
+              </div>
+              {% if system_payments_enabled and listing.status == 'active' %}
+              <div class="ld-boost">
+                {% if listing.featured_until and listing.featured_until > boost_now %}
+                <p class="ld-boost-on"><span>★</span> Destacado hasta el {{ listing.featured_until|date:"j \d\e F, H:i" }}</p>
+                {% endif %}
+                {% if listing.urgent_until and listing.urgent_until > boost_now %}<p class="ld-boost-on"><span>🔥</span> «Urge» hasta el {{ listing.urgent_until|date:"j \d\e F" }}</p>{% endif %}
+                <button type="button" class="ld-btn ld-btn-boost" data-boost-open data-url="{% url 'boost_listing' listing.id %}" data-title="{{ listing.title }}">✦ {% if listing.featured_until and listing.featured_until > boost_now %}Extender o sumar impulso{% else %}Impulsar este anuncio{% endif %}</button>
+                <p class="ld-boost-hint">Más visitas en búsquedas y categorías. Tenés <b>{{ credits_balance|fichas }}</b>.</p>
+              </div>
+              {% endif %}
+              <a class="ld-owner-link" href="{% url 'my_listings' %}">Ir a mis anuncios <i data-lucide="arrow-right"></i></a>
+            </div>
+          {% elif listing.status == 'sold' %}
+            <div class="ld-soldbox"><i data-lucide="badge-check"></i> Vendido</div>
+          {% else %}
+            <div class="ld-actions">
+              <a class="ld-btn ld-btn-primary ld-btn-lg" href="{% url 'start_chat' listing.id %}"><i data-lucide="message-circle"></i> Escribir al vendedor</a>
+              <button type="button" class="ld-btn ld-btn-lg" data-ld-offer><i data-lucide="hand-coins"></i> Hacer una oferta</button>
+            </div>
+            {% if listing.price and not listing.is_negotiable %}
+            <div class="ld-watch" data-ld-watch data-set="{% url 'price_watch_set' listing.id %}" data-del="{% url 'price_watch_delete' listing.id %}">
+              {% if user.is_authenticated %}
+              <button type="button" class="ld-watch-btn{% if my_watch %} is-on{% endif %}" data-ld-watch-open aria-expanded="false">
+                <span class="ld-watch-ic">🔔</span>
+                <span class="ld-watch-txt" data-ld-watch-label>{% if my_watch %}{% if my_watch.target_price %}Te avisamos si baja a C$ {{ my_watch.target_price|intcomma_safe }}{% else %}Te avisamos si baja de precio{% endif %}{% else %}Avisarme si baja de precio{% endif %}</span>
+                <i data-lucide="chevron-down" class="ld-watch-chev"></i>
+              </button>
+              <div class="ld-watch-panel" data-ld-watch-panel hidden>
+                <p class="ld-watch-q">¿Cuándo te avisamos?</p>
+                <div class="ld-watch-opts">
+                  <button type="button" data-target="" class="{% if my_watch and not my_watch.target_price %}is-on{% endif %}">Con cualquier bajada</button>
+                  {% for label, v in watch_options %}
+                  <button type="button" data-target="{{ v }}" class="{% if my_watch.target_price == v %}is-on{% endif %}">C$ {{ v|intcomma_safe }} <small>{{ label }}</small></button>
+                  {% endfor %}
+                </div>
+                <form class="ld-watch-custom" data-ld-watch-form>
+                  <span>C$</span>
+                  <input type="number" inputmode="numeric" min="1" placeholder="Otro precio" aria-label="Precio objetivo">
+                  <button type="submit">Guardar</button>
+                </form>
+                <p class="ld-watch-msg" data-ld-watch-msg aria-live="polite"></p>
+                <button type="button" class="ld-watch-off" data-ld-watch-off{% if not my_watch %} hidden{% endif %}>Dejar de avisarme</button>
+                <p class="ld-watch-note">También te avisamos si vuelve a estar disponible después de una reserva.</p>
+              </div>
+              {% else %}
+              <a class="ld-watch-btn" href="{% url 'account_login' %}?next={{ request.path|urlencode }}"><span class="ld-watch-ic">🔔</span><span class="ld-watch-txt">Avisarme si baja de precio</span></a>
+              {% endif %}
+            </div>
+            {% endif %}
+            <div class="ld-quick">
+              <span>Preguntá rápido:</span>
+              {% if listing.is_reserved %}<a href="{% url 'start_chat' listing.id %}?msg={{ 'Hola 👋 Vi que está reservado. Si se cae la reserva, me interesa.'|urlencode }}">Si se cae la reserva, me interesa</a>
+              {% else %}<a href="{% url 'start_chat' listing.id %}?msg={{ 'Hola 👋 ¿Todavía está disponible?'|urlencode }}">¿Sigue disponible?</a>{% endif %}
+              {% if listing.price and not listing.is_negotiable %}<a href="{% url 'start_chat' listing.id %}?msg={{ '¿Cuál es el último precio?'|urlencode }}">¿Último precio?</a>{% endif %}
+              <a href="{% url 'start_chat' listing.id %}?msg={{ '¿Dónde podemos vernos para la entrega?'|urlencode }}">¿Dónde entregás?</a>
+              <a href="{% url 'start_chat' listing.id %}?msg={{ '¿Hacés envíos?'|urlencode }}">¿Hacés envíos?</a>
+            </div>
+            <p class="ld-private"><i data-lucide="lock"></i> Chat dentro de IGUALO: tu número queda privado.</p>
+          {% endif %}
+        </div>
+
+        {# Vendedor #}
+        <div class="ld-card ld-seller">
+          <a class="ld-seller-top" href="{% url 'user_profile' listing.user.username %}">
+            <span class="ld-av{% if listing.user.profile.is_verified %} is-ok{% endif %}">
+              {% if listing.user.profile.has_avatar_file %}<img src="{{ listing.user.profile.avatar.url }}" alt="">{% else %}{{ listing.user|display_name|first|upper }}{% endif %}
+            </span>
+            <span class="ld-seller-txt">
+              <b>{{ listing.user|display_name }}{% if listing.user.profile.is_verified %} <i data-lucide="badge-check" class="ld-ok"></i>{% endif %}{% if listing.user.profile.is_pro and system_payments_enabled %} <em class="ld-pro">PRO</em>{% endif %}</b>
+              <small>{% if seller_reviews_count %}<span class="ld-star">★</span> {{ seller_rating }} · {{ seller_reviews_count }} {% if seller_reviews_count == 1 %}opinión{% else %}opiniones{% endif %}{% else %}Sin opiniones todavía{% endif %}</small>
+            </span>
+            <i data-lucide="chevron-right" class="ld-chev"></i>
+          </a>
+          <ul class="ld-seller-facts">
+            <li><b>{{ seller_active }}</b><span>en venta</span></li>
+            <li><b>{{ seller_sold }}</b><span>vendidos</span></li>
+            <li><b>{{ listing.user.date_joined|date:"Y" }}</b><span>en IGUALO desde</span></li>
+          </ul>
+        </div>
+
+        {# Seguridad #}
+        <div class="ld-card ld-safety">
+          <p class="ld-safety-h"><i data-lucide="shield-check"></i> Comprá seguro</p>
+          <ul>
+            <li>Revisá el producto en persona antes de pagar.</li>
+            <li>Encontrate en un lugar público y con gente.</li>
+            <li>Nunca envíes dinero por adelantado ni códigos por SMS.</li>
+          </ul>
+        </div>
+      </aside>
+
+      {# ============================== DETALLES ============================== #}
+      <div class="ld-body">
+        <section class="ld-card ld-desc">
+          <h2>Descripción</h2>
+          <div class="ld-desc-text" data-ld-desc>{{ listing.description|linebreaks }}</div>
+          <button type="button" class="ld-more" data-ld-more hidden>Leer más <i data-lucide="chevron-down"></i></button>
+        </section>
+
+        <section class="ld-card ld-specs">
+          <h2>Detalles</h2>
+          <dl>
+            {% if listing.condition %}<div><dt><i data-lucide="sparkles"></i> Estado</dt><dd>{{ listing.get_condition_display }}</dd></div>{% endif %}
+            <div><dt><i data-lucide="layout-grid"></i> Categoría</dt><dd>{{ listing.category.name }}{% if listing.subcategory %} · {{ listing.subcategory.name }}{% endif %}</dd></div>
+            {% if listing.brand %}<div><dt><i data-lucide="tag"></i> Marca</dt><dd>{{ listing.brand.name }}</dd></div>{% endif %}
+            {% if listing.model %}<div><dt><i data-lucide="box"></i> Modelo</dt><dd>{{ listing.model.name }}</dd></div>{% endif %}
+            {% if listing.year %}<div><dt><i data-lucide="calendar"></i> Año</dt><dd>{{ listing.year }}</dd></div>{% endif %}
+            <div><dt><i data-lucide="map-pin"></i> Ubicación</dt><dd>{% if listing.city %}{{ listing.city.name }}, {{ listing.city.department.name }}{% else %}{{ listing.location }}{% endif %}</dd></div>
+            {% if listing.payment_methods %}<div><dt><i data-lucide="wallet"></i> Pago</dt><dd>{{ listing.payment_methods }}</dd></div>{% endif %}
+            <div><dt><i data-lucide="calendar-plus"></i> Publicado</dt><dd>{{ listing.created_at|date:"j \d\e F \d\e Y" }}</dd></div>
+            <div><dt><i data-lucide="hash"></i> Referencia</dt><dd>#{{ listing.id }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="ld-card ld-sharebox">
+          <div>
+            <h2>Compartí este anuncio</h2>
+            <p>{% if is_owner %}⚡ Los anuncios compartidos se venden hasta 3 veces más rápido.{% else %}¿Conocés a alguien que lo necesite? Mandáselo.{% endif %}</p>
+          </div>
+          <div class="ld-share-row">
+            <a id="detail-share-whatsapp" href="{{ listing|wa_share:site_url }}" target="_blank" rel="noopener" class="ld-sh ld-sh-wa" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.2h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm4.52 11.99c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.12-1.04-.38-1.99-1.22-.73-.66-1.23-1.46-1.37-1.71-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg></a>
+            <a id="detail-share-facebook" href="#" onclick="return openSharePopup(this.href, 'Compartir en Facebook', 600, 500)" class="ld-sh ld-sh-fb" aria-label="Facebook"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a>
+            <a id="detail-share-twitter" href="#" onclick="return openSharePopup(this.href, 'Compartir en X', 600, 450)" class="ld-sh ld-sh-x" aria-label="X"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+            <a id="detail-share-telegram" href="#" onclick="return openSharePopup(this.href, 'Compartir en Telegram', 600, 550)" class="ld-sh ld-sh-tg" aria-label="Telegram"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M23.91 2.4a1.11 1.11 0 0 0-1-.25L1.3 9.47a1.14 1.14 0 0 0-.17 2.06l5.7 2.56L18.45 6c.55-.42.92.1.37.52L9.2 14.86l-.37 6.08a1.13 1.13 0 0 0 2 .7l3.58-3.41L19 21.05a1.15 1.15 0 0 0 2-.63L24 3.26a1.15 1.15 0 0 0-.09-.86z"/></svg></a>
+            <button type="button" class="ld-sh ld-sh-copy" data-ld-copy aria-label="Copiar enlace"><i data-lucide="link"></i></button>
+          </div>
+        </section>
+      </div>
     </div>
+
+    {# ============================== MÁS ANUNCIOS ============================== #}
+    {% if seller_more %}
+    <section class="ld-rail-sec">
+      <div class="hx-head"><div><div class="hx-eyebrow">Del mismo vendedor</div><h2 class="hx-h2 ld-h2">Más de {{ listing.user|display_name }}</h2></div>
+        <a class="hx-link" href="{% url 'user_profile' listing.user.username %}">Ver perfil <i data-lucide="arrow-right"></i></a></div>
+      <div class="ld-rail">{% for l in seller_more %}{% include "core/partials/hx_card.html" with l=l nofx=True %}{% endfor %}</div>
+    </section>
+    {% endif %}
+    {% if similar %}
+    <section class="ld-rail-sec" id="similares">
+      <div class="hx-head"><div><div class="hx-eyebrow">Te puede interesar</div><h2 class="hx-h2 ld-h2">Anuncios similares</h2></div>
+        <a class="hx-link" href="{% url 'explore' %}?category={{ listing.category.slug }}{% if listing.subcategory %}&subcategory={{ listing.subcategory.slug }}{% endif %}">Ver más <i data-lucide="arrow-right"></i></a></div>
+      <div class="ld-rail">{% for l in similar %}{% include "core/partials/hx_card.html" with l=l seller=True nofx=True %}{% endfor %}</div>
+    </section>
+    {% endif %}
+  </div>
+
+  {# ============================== BARRA MÓVIL ============================== #}
+  {% if not is_owner and listing.status == 'active' %}
+  <div class="ld-bar" data-ld-bar>
+    <div class="ld-bar-price">{% if listing.is_negotiable or not listing.price %}A convenir{% else %}C$ {{ listing.price|floatformat:"0"|intcomma_safe }}{% endif %}<small>{{ listing.title|truncatechars:28 }}</small></div>
+    <button type="button" class="ld-btn" data-ld-offer aria-label="Hacer una oferta"><i data-lucide="hand-coins"></i></button>
+    <a class="ld-btn ld-btn-primary" href="{% url 'start_chat' listing.id %}"><i data-lucide="message-circle"></i> Escribir</a>
+  </div>
+  {% endif %}
+
+  {# ============================== OFERTA ============================== #}
+  {% if not is_owner %}
+  <div class="ld-modal" id="offer-modal" hidden>
+    <div class="ld-modal-card" role="dialog" aria-modal="true" aria-labelledby="ldOfferTitle">
+      <button type="button" class="ld-x" data-ld-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+      <span class="ld-modal-ic"><i data-lucide="hand-coins"></i></span>
+      <h2 id="ldOfferTitle">Hacé tu oferta</h2>
+      <p>{% if listing.price and not listing.is_negotiable %}Precio publicado: <b>C$ {{ listing.price|floatformat:"0"|intcomma_safe }}</b>. {% endif %}El vendedor la recibe en el chat y puede aceptarla o responderte.</p>
+      <form method="post" action="{% url 'make_offer' listing.id %}" data-ld-offer-form>
+        {% csrf_token %}
+        {% if offer_options %}
+        <div class="ld-offer-chips">
+          {% for o in offer_options %}<button type="button" data-ld-amount="{{ o }}">C$ {{ o|intcomma_safe }}</button>{% endfor %}
+        </div>
+        {% endif %}
+        <label class="ld-offer-field"><span>C$</span>
+          <input id="offer-amount" name="amount" type="number" inputmode="numeric" min="1" step="1" required placeholder="Tu oferta" value="{% if offer_options %}{{ offer_options.1 }}{% endif %}">
+        </label>
+        <p class="ld-offer-hint" data-ld-hint></p>
+        <textarea name="message" rows="2" maxlength="300" placeholder="Agregá una nota (opcional): «Puedo pasar hoy en la tarde»"></textarea>
+        {% if user.is_authenticated %}
+        <button type="submit" class="ld-btn ld-btn-primary ld-btn-lg"><i data-lucide="send"></i> Enviar oferta</button>
+        {% else %}
+        <a class="ld-btn ld-btn-primary ld-btn-lg" href="{% url 'account_login' %}?next={{ request.path|urlencode }}">Iniciá sesión para ofertar</a>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ============================== VISOR ============================== #}
+  <div class="ld-viewer" data-ld-viewer hidden>
+    <button type="button" class="ld-x ld-viewer-x" data-ld-vclose aria-label="Cerrar"><i data-lucide="x"></i></button>
+    <div class="ld-viewer-track" data-ld-vtrack></div>
+    <span class="ld-viewer-count" data-ld-vcount></span>
+  </div>
+  <div class="ld-toast" data-ld-toast role="status" aria-live="polite"></div>
 </div>
 
-<main class="pro-detail-page pt-5">
-    <div class="igualo-main-container">
-        
-        <div class="detail-split-layout">
-            <!-- COLUMNA IZQUIERDA: GALERÍA -->
-            <div class="detail-left-col">
-                <section class="igualo-media-card" id="media-root">
-                    <div class="igualo-media-carousel" id="main-track">
-                        <div class="gallery-slide" style="position: relative;">
-                            {% if listing.is_promoted %}
-                            <div class="featured-badge-pro" title="Anuncio Priorizado" style="top: 25px; right: 25px;">
-                                <span class="star-icon">★</span>
-                            </div>
-                            {% endif %}
-                            <img src="{% if listing.image %}{{ listing.get_large }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}"
-                                 data-full-image="{% if listing.image %}{{ listing.image.url }}{% else %}{% static 'img/hero_bg.png' %}{% endif %}"
-                                 alt="{{ listing.title }}" 
-                                 fetchpriority="high"
-                                 decoding="async">
-                        </div>
-                        {% for extra_img in listing.images.all %}
-                            {% if listing.image and extra_img.image.url != listing.image.url %}
-                            <div class="gallery-slide">
-                                <img src="{{ extra_img.get_medium }}"
-                                     data-full-image="{{ extra_img.image.url }}"
-                                     alt="{{ listing.title }} - Foto {{ forloop.counter }}"
-                                     loading="lazy"
-                                     decoding="async">
-                            </div>
-                            {% endif %}
-                        {% endfor %}
-                    </div>
-
-                    {% if listing.images.count > 0 %}
-                    <div class="gallery-dots-nav" id="main-dots"></div>
-                    {% endif %}
-                </section>
-            </div>
-
-            <!-- COLUMNA DERECHA: INFO Y ACCIONES -->
-            <div class="detail-right-col">
-                <section class="igualo-info-section">
-                    <span class="category-label">{{ listing.category.name }}</span>
-                    <h1 class="listing-title-main">{{ listing.title }}</h1>
-                    
-                    <div class="listing-price-main">
-                        {% if listing.is_negotiable or listing.price == 0 %}
-                        <span class="walo-badge-negotiable-detail">🤝 Precio Negociable</span>
-                        {% else %}
-                        <b>C$</b> <span class="listing-price-amount">{{ listing.price|floatformat:2 }}</span> <span class="listing-price-currency">córdobas</span>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="listing-meta-tags">
-                        {% if listing.status == 'sold' %}
-                        <span class="status-badge sold">Vendido</span>
-                        {% elif listing.is_active %}
-                        <span class="status-badge available">Disponible</span>
-                        {% endif %}
-                        <div class="location-box">
-                            <a href="https://www.google.com/maps/search/?api=1&query={{ listing.location|urlencode }}+Nicaragua" target="_blank">
-                                <i data-lucide="map-pin"></i> {{ listing.location }}
-                            </a>
-                        </div>
-                    </div>
-                </section>
-
-                <div class="igualo-actions-group">
-                    <a href="{% url 'start_chat' listing.id %}" class="btn-igualo-action btn-msg">
-                        ENVIAR MENSAJE
-                    </a>
-                    <a href="javascript:void(0)" onclick="openOfferModal()" class="btn-igualo-action btn-of">
-                        HACER OFERTA
-                    </a>
-                </div>
-                <div class="btn-fv-row">
-                    <button class="btn-fv-clean" id="fav-trigger" onclick="toggleFav(this, {{ listing.id }})">
-                        <i data-lucide="heart" style="width: 22px;"></i> AÑADIR A FAVORITOS
-                    </button>
-                </div>
-                
-                <!-- SECCIÓN PERSISTENTE PARA COMPARTIR EL ANUNCIO -->
-                <div class="detail-share-widget">
-                    <p class="share-widget-title">Compartir este anuncio</p>
-                    <p class="share-widget-nudge">⚡ Los anuncios compartidos se venden hasta 3 veces más rápido.</p>
-                    <div class="share-widget-icons">
-                        <a id="detail-share-whatsapp" href="#" target="_blank" class="widget-icon-btn whatsapp" title="Compartir en WhatsApp">
-                            <svg viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.717-1.457L0 24zm6.208-3.816l.412.245c1.597.948 3.523 1.448 5.485 1.449 5.867 0 10.643-4.773 10.646-10.643.002-2.843-1.1-5.516-3.106-7.524C17.696 1.705 15.025.602 12.01.602 6.136.602 1.361 5.378 1.358 11.253c-.001 1.905.5 3.758 1.452 5.372l.271.458-1.055 3.854 3.951-1.036zm12.336-7.14c-.316-.157-1.872-.924-2.163-1.03-.292-.106-.503-.157-.717.157-.213.317-.828 1.03-1.014 1.242-.187.213-.374.24-.69.083-.316-.157-1.336-.493-2.545-1.572-.94-.838-1.573-1.874-1.758-2.188-.184-.316-.02-.487.137-.644.143-.142.316-.37.474-.555.158-.185.21-.317.316-.528.106-.213.053-.397-.027-.555-.08-.158-.717-1.73-.982-2.368-.258-.622-.52-.538-.717-.548-.184-.01-.397-.01-.61-.01-.213 0-.56.08-.854.4-.294.316-1.123 1.1-1.123 2.68 0 1.578 1.15 3.1 1.31 3.313.158.21 2.26 3.453 5.474 4.84.766.33 1.364.527 1.83.676.77.244 1.47.21 2.025.127.618-.093 1.872-.766 2.136-1.47.265-.702.265-1.3.187-1.425-.078-.127-.292-.207-.608-.363z"/></svg>
-                        </a>
-                        <a id="detail-share-facebook" href="#" onclick="return openSharePopup(this.href, 'Compartir en Facebook', 600, 500)" class="widget-icon-btn facebook" title="Compartir en Facebook">
-                            <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                        </a>
-                        <a id="detail-share-twitter" href="#" onclick="return openSharePopup(this.href, 'Compartir en X', 600, 450)" class="widget-icon-btn twitter" title="Compartir en X">
-                            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                        </a>
-                        <a id="detail-share-telegram" href="#" onclick="return openSharePopup(this.href, 'Compartir en Telegram', 600, 550)" class="widget-icon-btn telegram" title="Compartir en Telegram">
-                            <svg viewBox="0 0 24 24"><path d="M23.91 2.4a1.11 1.11 0 0 0-1-.25L1.3 9.47a1.14 1.14 0 0 0-.17 2.06l5.7 2.56L18.45 6c.55-.42.92.1.37.52L9.2 14.86l-.37 6.08a1.13 1.13 0 0 0 2 .7l3.58-3.41L19 21.05a1.15 1.15 0 0 0 2-.63L24 3.26a1.15 1.15 0 0 0-.09-.86z"/></svg>
-                        </a>
-                        <button onclick="copyListingLink(this)" class="widget-icon-btn copy-link" title="Copiar enlace del anuncio">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="image-viewer" id="image-viewer" aria-hidden="true" hidden>
-            <button class="image-viewer-close" type="button" aria-label="Cerrar imagen">&times;</button>
-            <button class="image-viewer-nav image-viewer-prev" type="button" aria-label="Imagen anterior">&#10094;</button>
-            <img id="image-viewer-image" src="" alt="">
-            <button class="image-viewer-nav image-viewer-next" type="button" aria-label="Imagen siguiente">&#10095;</button>
-            <div class="image-viewer-counter" id="image-viewer-counter"></div>
-        </div>
-
-        <div class="offer-modal" id="offer-modal" aria-hidden="true" hidden>
-            <div class="offer-modal-card" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title">
-                <button class="offer-modal-close" type="button" onclick="closeOfferModal()" aria-label="Cerrar">&times;</button>
-                <p class="offer-modal-eyebrow">Negociación directa</p>
-                <h2 id="offer-modal-title">Haz una oferta</h2>
-                <p class="offer-modal-help">Envía un precio al vendedor y agrega una nota si lo deseas.</p>
-                <form method="post" action="{% url 'make_offer' listing.id %}">
-                    {% csrf_token %}
-                    <label for="offer-amount">Tu oferta</label>
-                    <div class="offer-amount-field">
-                        <span>C$</span>
-                        <input id="offer-amount" name="amount" type="number" min="1" step="0.01" value="{% if listing.price %}{{ listing.price|floatformat:0 }}{% endif %}" required>
-                    </div>
-                    <label for="offer-message">Mensaje (opcional)</label>
-                    <textarea id="offer-message" name="message" rows="3" placeholder="Ej.: Puedo pasar a recogerlo hoy."></textarea>
-                    <button class="offer-submit" type="submit">Enviar oferta</button>
-                </form>
-            </div>
-        </div>
-
-        <!-- VENDEDOR (BLOQUE LIMPIO) -->
-        <div class="info-block-clean d-flex align-items-center justify-content-between">
-            <div class="d-flex align-items-center gap-3">
-                <div class="seller-avatar-pro">
-                    {{ listing.user.username|slice:":1"|upper }}
-                </div>
-                <div>
-                    <h6 class="seller-name-pro">{{ listing.user.username }}</h6>
-                    <p class="seller-stars-pro">★ ★ ★ ★ ★ <span class="text-white-50 opacity-50 ms-1">(12 ventas calificadas)</span></p>
-                </div>
-            </div>
-            <a href="{% url 'user_profile' listing.user.username %}" class="btn btn-sm text-primary fw-bold text-decoration-none">Ver Perfil</a>
-        </div>
-
-        <!-- DESCRIPCIÓN (BLOQUE LIMPIO) -->
-        <article class="info-block-clean">
-            <h6 class="text-white-50 small text-uppercase fw-bold mb-3" style="letter-spacing: 1px;">Descripción del Producto</h6>
-            <div class="description-text-pro">
-                {{ listing.description|linebreaks }}
-            </div>
-        </article>
-
-    </div>
-</main>
+<script src="{% static 'js/listing-detail.js' %}" defer></script>
+{% if is_owner and system_payments_enabled %}
+{% include "core/partials/boost_modal.html" %}
+<script src="{% static 'js/boost.js' %}" defer></script>
+{% endif %}
 
 <script>
-    lucide.createIcons();
-
-    let currentIdx = 0;
-    const track = document.getElementById('main-track');
-    const slides = document.querySelectorAll('.gallery-slide');
-    const dotsContainer = document.getElementById('main-dots');
-    const galleryImages = Array.from(document.querySelectorAll('.gallery-slide img'));
-    const imageViewer = document.getElementById('image-viewer');
-    const imageViewerImage = document.getElementById('image-viewer-image');
-    const imageViewerCounter = document.getElementById('image-viewer-counter');
-    let viewerIdx = 0;
-
-    function openImageViewer(index) {
-        viewerIdx = index;
-        const source = galleryImages[viewerIdx];
-        if (!source) return;
-        imageViewerImage.src = source.dataset.fullImage || source.src;
-        imageViewerImage.alt = source.alt;
-        imageViewerCounter.textContent = galleryImages.length > 1
-            ? `${viewerIdx + 1} / ${galleryImages.length}`
-            : '';
-        imageViewer.hidden = false;
-        imageViewer.classList.add('is-open');
-        imageViewer.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('image-viewer-open');
-    }
-
-    function closeImageViewer() {
-        imageViewer.classList.remove('is-open');
-        imageViewer.setAttribute('aria-hidden', 'true');
-        imageViewer.hidden = true;
-        document.body.classList.remove('image-viewer-open');
-        imageViewerImage.src = '';
-    }
-
-    function moveViewer(step) {
-        if (galleryImages.length < 2) return;
-        viewerIdx = (viewerIdx + step + galleryImages.length) % galleryImages.length;
-        openImageViewer(viewerIdx);
-    }
-
-    galleryImages.forEach((image, index) => {
-        image.classList.add('is-expandable');
-        image.addEventListener('click', () => openImageViewer(index));
-        image.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                openImageViewer(index);
-            }
-        });
-        image.tabIndex = 0;
-    });
-
-    imageViewer.addEventListener('click', event => {
-        if (event.target === imageViewer) closeImageViewer();
-    });
-    imageViewer.querySelector('.image-viewer-close').addEventListener('click', closeImageViewer);
-    imageViewer.querySelector('.image-viewer-prev').addEventListener('click', () => moveViewer(-1));
-    imageViewer.querySelector('.image-viewer-next').addEventListener('click', () => moveViewer(1));
-    document.addEventListener('keydown', event => {
-        if (!imageViewer.classList.contains('is-open')) return;
-        if (event.key === 'Escape') closeImageViewer();
-        if (event.key === 'ArrowLeft') moveViewer(-1);
-        if (event.key === 'ArrowRight') moveViewer(1);
-    });
-
-    if (slides.length > 1 && dotsContainer) {
-        slides.forEach((_, i) => {
-            const dot = document.createElement('div');
-            dot.className = `dot-nav ${i === 0 ? 'is-active' : ''}`;
-            dot.onclick = () => goToSlide(i);
-            dotsContainer.appendChild(dot);
-        });
-
-        let startX = 0;
-        const root = document.getElementById('media-root');
-        root.addEventListener('touchstart', e => startX = e.touches[0].clientX);
-        root.addEventListener('touchend', e => {
-            const endX = e.changedTouches[0].clientX;
-            const diff = startX - endX;
-            if (Math.abs(diff) > 50) {
-                if (diff > 0) nextSlide();
-                else prevSlide();
-            }
-        });
-    }
-
-    function goToSlide(i) {
-        currentIdx = i;
-        track.style.transform = `translateX(-${i * 100}%)`;
-        const dots = document.querySelectorAll('.dot-nav');
-        dots.forEach((d, idx) => d.classList.toggle('is-active', idx === i));
-    }
-
-    function nextSlide() { if (currentIdx < slides.length - 1) goToSlide(currentIdx + 1); }
-    function prevSlide() { if (currentIdx > 0) goToSlide(currentIdx - 1); }
-
-    const offerModal = document.getElementById('offer-modal');
-
-    function openOfferModal() {
-        offerModal.hidden = false;
-        offerModal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('offer-modal-open');
-        document.getElementById('offer-amount').focus();
-    }
-
-    function closeOfferModal() {
-        offerModal.hidden = true;
-        offerModal.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('offer-modal-open');
-    }
-
-    offerModal.addEventListener('click', event => {
-        if (event.target === offerModal) closeOfferModal();
-    });
-
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !offerModal.hidden) closeOfferModal();
-    });
-
-    function toggleFav(btn, id) {
-        fetch(`/favoritos/toggle/${id}/`).then(r => r.json()).then(d => {
-            const icon = btn.querySelector('[data-lucide]');
-            if (d.is_favorite) {
-                btn.style.color = '#ef4444';
-                icon.style.fill = '#ef4444';
-                icon.style.stroke = '#ef4444';
-                btn.innerHTML = '<i data-lucide="heart" style="width: 22px; fill: #ef4444;"></i> FAVORITO';
-            } else {
-                btn.style.color = '#fff';
-                icon.style.fill = 'none';
-                icon.style.stroke = '#fff';
-                btn.innerHTML = '<i data-lucide="heart" style="width: 22px;"></i> AÑADIR A FAVORITOS';
-            }
-            lucide.createIcons();
-        });
-    }
-</script>
-
-<!-- Libraries for celebration animations -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-
-<script>
-    // Celebration animation logic using GSAP & Confetti
-    let customConfetti;
-    let ribbonShape;
-    let fairyDustInterval;
-    const appleCelebration = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const mobileCelebration = window.matchMedia('(max-width: 767px)').matches || appleCelebration;
-
-    function spawnSparkle() {
-        const container = document.getElementById('celebration-mascot');
-        if (!container) return;
-        
-        const sparkle = document.createElement('div');
-        sparkle.className = 'fairy-dust-sparkle';
-        
-        // Random sparkle character
-        const types = ['✦', '★', '•', '✧'];
-        sparkle.textContent = types[Math.floor(Math.random() * types.length)];
-        
-        // Random position below the flying coin
-        const startX = 40 + Math.random() * 110; // bounds within 190px container
-        const startY = 135 + Math.random() * 30; // just below the main coin body
-        
-        sparkle.style.position = 'absolute';
-        sparkle.style.left = `${startX}px`;
-        sparkle.style.top = `${startY}px`;
-        sparkle.style.color = Math.random() > 0.4 ? '#4ade80' : '#fef08a'; // Green or Gold
-        sparkle.style.fontSize = `${10 + Math.random() * 12}px`;
-        sparkle.style.textShadow = '0 0 8px rgba(74, 222, 128, 0.8)';
-        sparkle.style.pointerEvents = 'none';
-        sparkle.style.zIndex = '1';
-        sparkle.style.opacity = '1';
-        
-        container.appendChild(sparkle);
-        
-        // GSAP animate falling and fading out (fairy dust effect)
-        gsap.to(sparkle, {
-            y: 45 + Math.random() * 45,
-            x: (Math.random() - 0.5) * 30,
-            opacity: 0,
-            scale: 0.3,
-            rotation: (Math.random() - 0.5) * 120,
-            duration: 1.1 + Math.random() * 0.5,
-            ease: "power1.out",
-            onComplete: () => {
-                sparkle.remove();
-            }
-        });
-    }
-
-    function triggerCelebration(listingTitle, listingPrice = 'N/A', listingLocation = '') {
-        const overlay = document.getElementById('celebration-overlay');
-        const card = document.getElementById('celebration-card');
-        const mascot = document.getElementById('celebration-mascot');
-        const shadow = document.getElementById('celebration-mascot-shadow');
-        const titleEl = document.getElementById('celebration-listing-name');
-        const canvas = document.getElementById('celebration-canvas');
-        
-        if (titleEl) {
-            titleEl.textContent = listingTitle;
-        }
-        
-        // Initialize custom confetti on the background canvas if not done yet
-        if (!mobileCelebration && !customConfetti && canvas) {
-            customConfetti = confetti.create(canvas, {
-                resize: true,
-                useWorker: true
-            });
-            
-            // Create a custom wavy ribbon (serpentina) shape
-            ribbonShape = confetti.shapeFromPath({
-                path: 'M 0 0 C 8 4, 8 12, 0 16 C -8 20, -8 28, 0 32 L 3 32 C -5 28, -5 20, 3 16 C 11 12, 11 4, 3 0 Z'
-            });
-        }
-        
-        overlay.style.display = 'flex';
-        
-        if (appleCelebration) {
-            // Safari/iOS: keep the celebration static to avoid canvas/3D rendering glitches.
-            overlay.style.opacity = '1';
-            card.style.opacity = '1';
-            card.style.transform = 'none';
-            mascot.style.opacity = '1';
-            mascot.style.transform = 'none';
-            shadow.style.opacity = '0.6';
-            shadow.style.transform = 'translateX(-50%)';
-        } else {
-            // GSAP Overlay Fade In (faster)
-            gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" });
-        
-        // GSAP Card Bounce In (faster & snappier)
-        gsap.fromTo(card, 
-            { scale: 0.6, opacity: 0, y: 40 }, 
-            { scale: 1, opacity: 1, y: 0, duration: 0.35, delay: 0.05, ease: "back.out(1.5)" }
-        );
-        
-        // Setup initial off-screen spiral entry values for the coin
-        gsap.set(mascot, { 
-            x: -250, 
-            y: -250, 
-            rotation: -360,
-            rotationY: -180,
-            scale: 0.2,
-            opacity: 0
-        });
-
-        // Initial state of the shadow element
-        gsap.set(shadow, { scale: 0.1, opacity: 0 });
-
-        // 1. Spectacular Spiral roll-in and scale pop
-        const entryTimeline = gsap.timeline({
-            onComplete: () => {
-                // Initialize floating/levitation breathing loop
-                const floatTl = gsap.timeline({ repeat: -1 });
-                floatTl.to(mascot, {
-                    y: -16,
-                    x: 6,
-                    rotationY: 15,
-                    rotationX: 8,
-                    rotation: 1,
-                    duration: 1.8,
-                    ease: "sine.inOut"
-                })
-                .to(mascot, {
-                    y: 6,
-                    x: -6,
-                    rotationY: -15,
-                    rotationX: -8,
-                    rotation: -1,
-                    duration: 2.0,
-                    ease: "sine.inOut"
-                })
-                .to(mascot, {
-                    y: 0,
-                    x: 0,
-                    rotationY: 0,
-                    rotationX: 0,
-                    rotation: 0,
-                    duration: 1.8,
-                    ease: "sine.inOut"
-                });
-
-                // In-sync hardware-accelerated 3D shadow scaling for realistic height illusion
-                if (shadow) {
-                    const shadowTl = gsap.timeline({ repeat: -1 });
-                    shadowTl.to(shadow, {
-                        scale: 0.65,
-                        opacity: 0.35,
-                        duration: 1.8,
-                        ease: "sine.inOut"
-                    })
-                    .to(shadow, {
-                        scale: 1.15,
-                        opacity: 0.85,
-                        duration: 2.0,
-                        ease: "sine.inOut"
-                    })
-                    .to(shadow, {
-                        scale: 1.0,
-                        opacity: 0.6,
-                        duration: 1.8,
-                        ease: "sine.inOut"
-                    });
-                }
-            }
-        });
-
-        // Start generating fairy dust sparkles immediately to trail behind the coin during its entry spiral
-        if (!mobileCelebration) {
-            if (fairyDustInterval) clearInterval(fairyDustInterval);
-            fairyDustInterval = setInterval(spawnSparkle, 110);
-        }
-
-        entryTimeline.to(mascot, {
-            opacity: 1,
-            x: 0,
-            y: 0,
-            rotation: 0,
-            rotationY: 0,
-            scale: 1.0,
-            duration: 0.95,
-            ease: "back.out(1.3)"
-        }, 0);
-
-        // Fade in and scale the shadow in sync with the entry
-            entryTimeline.to(shadow, {
-            opacity: 0.6,
-            scale: 1.0,
-            duration: 0.95,
-            ease: "back.out(1.3)"
-            }, 0);
-        }
-        
-        // Configure social sharing links dynamically
-        const shareUrl = encodeURIComponent(window.location.href);
-        
-        let details = `🛍️ ¡Mira lo que acabo de publicar en Igualo!\n\n✨ *${listingTitle}*`;
-        if (listingLocation) {
-            details += `\n📍 Ubicación: ${listingLocation}`;
-        }
-        details += `\n\n👉 Entra al enlace para ver las fotos, el precio y contactarme:\n`;
-        
-        const shareText = encodeURIComponent(details);
-        
-        const wsBtn = document.getElementById('share-whatsapp');
-        const fbBtn = document.getElementById('share-facebook');
-        const twBtn = document.getElementById('share-twitter');
-        const tgBtn = document.getElementById('share-telegram');
-        
-        if (wsBtn) wsBtn.href = `https://api.whatsapp.com/send?text=${shareText}${shareUrl}`;
-        if (fbBtn) fbBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`;
-        if (twBtn) twBtn.href = `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`;
-        if (tgBtn) tgBtn.href = `https://t.me/share/url?url=${shareUrl}&text=${shareText}`;
-
-        // Confetti explosions from behind the card
-        triggerConfettiBurst();
-    }
-
-    function triggerConfettiBurst() {
-        if (appleCelebration) return;
-        if (mobileCelebration) {
-            spawnMobileConfetti();
-            return;
-        }
-        if (!customConfetti) return;
-
-        // Clean confetti list (no stars/brillitos, just squares, circles, and serpentina ribbons)
-        const shapesList = ['square', 'circle', ribbonShape];
-
-        // Main burst behind the center card, flying outwards
-        customConfetti({
-            particleCount: 100, // Reduced count so it is cleaner and less cluttered
-            spread: 90,
-            startVelocity: 60,
-            gravity: 1.6,
-            decay: 0.93,
-            shapes: shapesList,
-            scalar: 1.2,
-            origin: { x: 0.5, y: 0.5 }
-        });
-        
-        // Minor secondary burst to give a bit of depth
-        setTimeout(() => {
-            customConfetti({
-                particleCount: 40,
-                spread: 110,
-                startVelocity: 45,
-                gravity: 1.6,
-                decay: 0.93,
-                shapes: shapesList,
-                scalar: 1.1,
-                origin: { x: 0.5, y: 0.5 }
-            });
-        }, 150);
-    }
-
-    function spawnMobileConfetti() {
-        const overlay = document.getElementById('celebration-overlay');
-        const colors = ['#22c55e', '#60a5fa', '#facc15', '#f472b6'];
-        for (let i = 0; i < 22; i += 1) {
-            const particle = document.createElement('span');
-            const angle = (Math.PI * 2 * i) / 22;
-            const distance = 90 + Math.random() * 150;
-            particle.className = 'mobile-confetti-particle';
-            particle.style.background = colors[i % colors.length];
-            particle.style.setProperty('--burst-x', `${Math.cos(angle) * distance}px`);
-            particle.style.setProperty('--burst-y', `${Math.sin(angle) * distance}px`);
-            particle.style.setProperty('--burst-rotate', `${Math.round(Math.random() * 360)}deg`);
-            overlay.appendChild(particle);
-            window.setTimeout(() => particle.remove(), 1000);
-        }
-    }
-
-    function closeCelebration() {
-        const overlay = document.getElementById('celebration-overlay');
-        const card = document.getElementById('celebration-card');
-        
-        // Stop spawning fairy dust
-        if (fairyDustInterval) {
-            clearInterval(fairyDustInterval);
-            fairyDustInterval = null;
-        }
-        
-        // Remove any remaining sparkles
-        document.querySelectorAll('.fairy-dust-sparkle').forEach(el => el.remove());
-        document.querySelectorAll('.mobile-confetti-particle').forEach(el => el.remove());
-        
-        gsap.to(card, { scale: 0.8, opacity: 0, y: 30, duration: 0.25, ease: "power2.in" });
-        gsap.to(overlay, { opacity: 0, duration: 0.25, delay: 0.05, ease: "power2.in", onComplete: () => {
-            overlay.style.display = 'none';
-        }});
-    }
-
-    function showShareToast(message) {
-        let toast = document.getElementById('share-success-toast');
-        if (!toast) {
-            toast = document.createElement('div');
-            toast.id = 'share-success-toast';
-            toast.className = 'share-toast';
-            document.body.appendChild(toast);
-        }
-        toast.innerHTML = `<span>${message}</span>`;
-        
-        // Force reflow
-        toast.offsetHeight;
-        
-        toast.classList.add('show');
-        
-        setTimeout(() => {
-            toast.classList.remove('show');
-        }, 2200);
-    }
-
-    function copyListingLink(btn) {
-        if (!btn) return;
-        navigator.clipboard.writeText(window.location.href).then(() => {
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-            btn.style.borderColor = '#22c55e';
-            btn.style.background = 'rgba(34, 197, 94, 0.15)';
-            
-            showShareToast('¡Enlace copiado al portapapeles! 📋');
-            
-            setTimeout(() => {
-                btn.innerHTML = originalHTML;
-                btn.style.borderColor = '';
-                btn.style.background = '';
-            }, 2000);
-        }).catch(err => {
-            console.error(err);
-        });
-    }
-
-    function openSharePopup(url, title, w = 600, h = 500) {
-        const dualScreenLeft = window.screenLeft !== undefined ? window.screenLeft : window.screenX;
-        const dualScreenTop = window.screenTop !== undefined ? window.screenTop : window.screenY;
-
-        const width = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ? document.documentElement.clientWidth : screen.width;
-        const height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ? document.documentElement.clientHeight : screen.height;
-
-        const systemZoom = width / window.screen.availWidth;
-        const left = (width - w) / 2 / systemZoom + dualScreenLeft;
-        const top = (height - h) / 2 / systemZoom + dualScreenTop;
-        
-        const newWindow = window.open(url, title, 
-          `scrollbars=yes,width=${w / systemZoom},height=${h / systemZoom},top=${top},left=${left}`
-        );
-
-        if (window.focus && newWindow) newWindow.focus();
-        return false;
-    }
-
     // Initialize share links and trigger celebration if present
     document.addEventListener("DOMContentLoaded", function() {
         // 1. Configure permanent sharing widget links
@@ -1221,7 +453,7 @@
         const listingTitle = "{{ listing.title|escapejs }}";
         const listingLocation = "{{ listing.location|escapejs }}";
         
-        let details = `🛍️ ¡Mira lo que acabo de publicar en Igualo!\n\n✨ *${listingTitle}*`;
+        let details = {% if is_owner %}`🛍️ ¡Mirá lo que acabo de publicar en IGUALO!\n\n✨ *${listingTitle}*`{% else %}`👀 Mirá esto en IGUALO\n\n✨ *${listingTitle}*`{% endif %};
         if (listingLocation) {
             details += `\n📍 Ubicación: ${listingLocation}`;
         }
@@ -1238,16 +470,10 @@
         if (twWidget) twWidget.href = `https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`;
         if (tgWidget) tgWidget.href = `https://t.me/share/url?url=${shareUrl}&text=${shareText}`;
 
-        // 2. Trigger celebration modal if the success trigger element is in the DOM
-        const trigger = document.getElementById('success-celebration-trigger');
-        if (trigger) {
-            const successTitle = trigger.getAttribute('data-title') || listingTitle;
-            const successPrice = trigger.getAttribute('data-price') || 'N/A';
-            const successLocation = trigger.getAttribute('data-location') || listingLocation;
-            setTimeout(() => {
-                triggerCelebration(successTitle, successPrice, successLocation);
-            }, 250); // Shorter delay before starting the effect
-        }
     });
 </script>
+{% if user.is_authenticated and user != listing.user %}
+{% include "core/partials/report_modal.html" with kind="listing" target=listing.id name=listing.title reasons=listing_reasons %}
+<script src="{% static 'js/report.js' %}" defer></script>
+{% endif %}
 {% endblock %}

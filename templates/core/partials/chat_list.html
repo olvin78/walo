@@ -1,0 +1,85 @@
+{% load home_tags %}{# Lista de conversaciones. Params: conversations, active_id, swipe (bool: gestos de la bandeja) #}
+<div class="mx-list-tools">
+  <label class="mx-search">
+    <i data-lucide="search"></i>
+    <input type="search" placeholder="Buscar persona o producto" data-mx-search autocomplete="off" aria-label="Buscar conversaciones">
+  </label>
+  <div class="mx-filters" role="tablist" aria-label="Filtrar conversaciones">
+    <button type="button" class="is-active" data-mx-filter="all">Todos</button>
+    <button type="button" data-mx-filter="unread">No leídos</button>
+    <button type="button" data-mx-filter="sell">Vendo</button>
+    <button type="button" data-mx-filter="buy">Compro</button>
+  </div>
+</div>
+
+<div class="mx-list inbox-list" data-mx-list>
+  {% for conversation in conversations %}
+  {% with other=conversation.other_user last=conversation.last_valid_message %}
+  <div class="conversation-wrapper mx-row-wrap" id="conv-{{ conversation.id }}"
+       data-unread="{% if conversation.unread_count %}1{% else %}0{% endif %}"
+       data-kind="{% if conversation.i_sell %}sell{% else %}buy{% endif %}"
+       data-search="{{ other|display_name|lower }} {{ other.username|lower }} {{ conversation.listing.title|lower }}">
+    {% if swipe %}
+    <div class="delete-action mx-delete" onclick="confirmDelete({{ conversation.id }})" data-name="{{ other|display_name }}">
+      <i data-lucide="trash-2"></i> Eliminar
+    </div>
+    {% endif %}
+    <button type="button" class="mx-row-del" data-del-chat="{{ conversation.id }}" data-name="{{ other|display_name }}" aria-label="Eliminar chat con {{ other|display_name }}" title="Eliminar chat"><i data-lucide="trash-2"></i></button>
+    <a href="{% url 'chat_detail' conversation.id %}"
+       class="conversation-item mx-row{% if conversation.id == active_id %} is-active{% endif %}{% if conversation.unread_count %} is-unread{% endif %}"
+       data-id="{{ conversation.id }}"
+       {% if swipe %}oncontextmenu="handleContextMenu(event, {{ conversation.id }})"
+       ontouchstart="handleTouchStart(event)" ontouchmove="handleTouchMove(event)" ontouchend="handleTouchEnd(event)"{% endif %}>
+
+      <span class="mx-avatar-wrap">
+        <span class="mx-avatar">
+          {% if other and other.profile.has_avatar_file %}<img src="{{ other.profile.avatar.url }}" alt="" loading="lazy">
+          {% else %}{{ other|display_name|first|upper }}{% endif %}
+        </span>
+        {% if conversation.listing and conversation.listing.image %}
+        <img class="mx-item-thumb" src="{{ conversation.listing.get_thumb }}" alt="" loading="lazy">
+        {% endif %}
+      </span>
+
+      <span class="mx-row-main">
+        <span class="mx-row-top">
+          <b class="mx-name">{{ other|display_name }}{% if other.profile.is_verified %}<i data-lucide="badge-check" class="mx-verified"></i>{% endif %}</b>
+          <time class="mx-time">{{ last.created_at|default:conversation.updated_at|chat_time }}</time>
+        </span>
+        {% if conversation.listing %}
+        <span class="mx-item-line">
+          <span class="mx-kind mx-kind-{% if conversation.i_sell %}sell{% else %}buy{% endif %}">{% if conversation.i_sell %}Vendés{% else %}Comprás{% endif %}</span>
+          {{ conversation.listing.title }}
+        </span>
+        {% endif %}
+        <span class="mx-row-bottom">
+          <span class="mx-preview">
+            {% if last %}
+              {% if last.sender_id == request.user.id %}
+                <i data-lucide="{% if last.is_read %}check-check{% else %}check{% endif %}" class="mx-tick{% if last.is_read %} is-read{% endif %}"></i>
+              {% endif %}
+              {% if last.is_deleted %}<i data-lucide="ban"></i> Mensaje eliminado
+              {% elif last.text|offer_parts %}<i data-lucide="hand-coins" class="mx-ic-offer"></i> Oferta: C$ {{ last.text|offer_parts|get_item:"amount" }}
+              {% elif last.image %}<i data-lucide="{% if last.is_view_once %}eye-off{% else %}image{% endif %}"></i> {% if last.is_view_once %}Foto (ver una vez){% else %}Foto{% endif %}
+              {% elif last.audio %}<i data-lucide="mic" class="mx-ic-audio"></i> Nota de voz
+              {% else %}{{ last.text|truncatechars:70 }}{% endif %}
+            {% else %}
+              <em>Empezá la conversación</em>
+            {% endif %}
+          </span>
+          {% if conversation.unread_count %}<span class="mx-badge">{{ conversation.unread_count }}</span>{% endif %}
+        </span>
+      </span>
+    </a>
+  </div>
+  {% endwith %}
+  {% empty %}
+  <div class="mx-list-empty">
+    <span class="mx-empty-ic"><i data-lucide="message-circle"></i></span>
+    <b>Todavía no tenés conversaciones</b>
+    <p>Cuando escribas a un vendedor o alguien te escriba por tus anuncios, aparecerán aquí.</p>
+    <a class="mx-btn mx-btn-primary" href="{% url 'explore' %}"><i data-lucide="compass"></i> Explorar anuncios</a>
+  </div>
+  {% endfor %}
+  <p class="mx-no-results" hidden>No hay conversaciones con ese filtro.</p>
+</div>

@@ -1,0 +1,57 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Inicio</a> › <a href="{% url 'admin:core_listing_changelist' %}">Anuncios</a> › Impulsar</div>
+{% endblock %}
+{% block content %}
+<style>
+  .bo-a { max-width: 860px; }
+  .bo-a h2 { margin: 18px 0 8px; }
+  .bo-a table { width: 100%; margin-bottom: 8px; }
+  .bo-a .opts { display: grid; gap: 6px; }
+  .bo-a .opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 8px; cursor: pointer; }
+  .bo-a .opt:has(input:checked) { border-color: #d4a017; background: rgba(251, 191, 36, .12); }
+  .bo-a .opt small { display: block; opacity: .75; }
+  .bo-a .cost { margin-left: auto; font-weight: bold; white-space: nowrap; }
+  .bo-a .warn { padding: 10px 12px; border-radius: 8px; background: rgba(239, 68, 68, .1); margin: 10px 0; }
+  .bo-a .low { color: #c0392b; font-weight: bold; }
+</style>
+<div class="bo-a">
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="ids" value="{{ ids }}">
+    {% if not payments_enabled %}<p class="warn">⚠️ El sistema de pagos está <b>desactivado</b>: el impulso se guarda, pero el borde dorado no se verá en la web hasta que lo actives en «Sistema de pago».</p>{% endif %}
+
+    <h2>Anuncios</h2>
+    <table>
+      <thead><tr><th>Anuncio</th><th>Dueño</th><th>Fichas del dueño</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for l in listings %}
+        <tr><td><a href="{{ l.get_absolute_url }}" target="_blank">{{ l.title }}</a></td><td>{{ l.user.username }}</td>
+          <td>{{ l.owner_balance }} ✦</td><td>{% if l.status != 'active' %}<span class="low">{{ l.get_status_display }} (no se puede impulsar)</span>{% else %}Activo{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <h2>1. Elegí el impulso</h2>
+    <div class="opts">
+      {% for b in boosts %}
+      <label class="opt"><input type="radio" name="option" value="{{ b.code }}" {% if b.best %}checked{% endif %}>
+        <span>{{ b.icon }} <b>{{ b.title }}</b><small>{{ b.desc }}</small></span><span class="cost">{{ b.cost }} ✦</span></label>
+      {% endfor %}
+    </div>
+
+    <h2>2. ¿Quién paga?</h2>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="pay" value="owner" checked>
+        <span><b>Descontar de las fichas del dueño</b><small>Por ejemplo, las fichas que le regalaste. Si no le alcanzan, no se aplica y te avisamos.</small></span></label>
+      <label class="opt"><input type="radio" name="pay" value="free">
+        <span><b>Cortesía de IGUALO (gratis)</b><small>No descuenta fichas. Queda registrado en sus movimientos como «Cortesía de IGUALO».</small></span></label>
+    </div>
+
+    <div class="submit-row" style="margin-top:16px">
+      <input type="submit" name="apply" value="✦ Aplicar impulso" class="default">
+      <a href="{% url 'admin:core_listing_changelist' %}" class="button cancel-link">Cancelar</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

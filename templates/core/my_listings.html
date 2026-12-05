@@ -1,220 +1,219 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags %}
 
-{% block title %}Mis Publicaciones | Igualo{% endblock %}
+{% block title %}Mis anuncios | Igualo{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block body_class %}page-home page-my-listings{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/my-listings.css' %}">
+<link rel="stylesheet" href="{% static 'css/components/boost.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="igualo-container" style="padding: 60px 0;">
-    <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 20px;">
+<div class="hx ml" id="ml" data-status-url="{% url 'listing_set_status' 0 %}">
+
+  {# ============================== CABECERA ============================== #}
+  <header class="ml-hero">
+    <div class="hx-wrap">
+      <div class="ml-hero-top">
         <div>
-            <span style="background: var(--primary); color: #000; padding: 4px 12px; border-radius: 20px; font-weight: 800; font-size: 0.7rem; text-transform: uppercase; margin-bottom: 10px; display: inline-block;">Gestión</span>
-            <h1 style="font-size: 3rem; font-weight: 900; letter-spacing: -2px; margin: 0;">Mis <span style="color: var(--primary);">Publicaciones</span></h1>
+          <p class="ml-hello">Hola, {{ user|display_name }} 👋</p>
+          <h1>Mis anuncios</h1>
         </div>
-        <a href="{% url 'create_listing' %}" class="cmp-btn cmp-btn-primary" style="display: flex; align-items: center; gap: 8px;">
-            <i data-lucide="plus-circle" style="width: 18px;"></i> Nuevo Anuncio
+        <div class="ml-hero-actions">
+          <a class="hx-btn hx-btn-ghost" href="{% url 'user_profile' user.username %}"><i data-lucide="user-round"></i> <span>Ver mi perfil</span></a>
+          <a class="hx-btn hx-btn-primary" href="{% url 'create_listing' %}"><i data-lucide="plus"></i> Publicar anuncio</a>
+        </div>
+      </div>
+
+      <div class="ml-kpis">
+        <div class="ml-kpi">
+          <span class="ml-kpi-ic ml-ic-green"><i data-lucide="radio"></i></span>
+          <div><b data-kpi="active">{{ counts.active }}</b><span>Activos</span></div>
+        </div>
+        <div class="ml-kpi">
+          <span class="ml-kpi-ic ml-ic-violet"><i data-lucide="eye"></i></span>
+          <div><b>{{ views_total }}</b><span>Vistas</span></div>
+        </div>
+        <div class="ml-kpi">
+          <span class="ml-kpi-ic ml-ic-coral"><i data-lucide="heart"></i></span>
+          <div><b>{{ fav_total }}</b><span>Veces guardados</span></div>
+        </div>
+        <a class="ml-kpi ml-kpi-link" href="{% url 'inbox' %}?f=sell">
+          <span class="ml-kpi-ic ml-ic-teal"><i data-lucide="message-circle"></i></span>
+          <div><b>{{ chat_total }}</b><span>Conversaciones{% if unread_sales %} · <em>{{ unread_sales }} sin leer</em>{% endif %}</span></div>
         </a>
+        <div class="ml-kpi">
+          <span class="ml-kpi-ic ml-ic-amber"><i data-lucide="badge-check"></i></span>
+          <div><b data-kpi="sold">{{ counts.sold }}</b><span>Vendidos</span></div>
+        </div>
+      </div>
+
+      {% if system_payments_enabled and first_boost_free and counts.active %}
+      <button type="button" class="ml-nudge ml-nudge-gift" data-boost-open data-url="{% url 'boost_listing' listings.0.id %}" data-title="{{ listings.0.title }}" data-back="{% url 'my_listings' %}" hidden data-ml-gift>
+        <span class="ml-nudge-ic">🎁</span>
+        <span><b>Tu primer destacado es gratis.</b> Tenés fichas de regalo: dale el borde dorado a un anuncio durante 3 días.</span>
+        <span class="ml-nudge-go">Elegir anuncio <i data-lucide="arrow-right"></i></span>
+      </button>
+      {% endif %}
+      {% if needs_work %}
+      <button type="button" class="ml-nudge" data-ml-improve>
+        <span class="ml-nudge-ic"><i data-lucide="sparkles"></i></span>
+        <span><b>{{ needs_work }} anuncio{{ needs_work|pluralize }} activo{{ needs_work|pluralize }} puede{{ needs_work|pluralize:"n" }} vender más.</b> Más fotos y una buena descripción generan más mensajes.</span>
+        <span class="ml-nudge-go">Ver cuáles <i data-lucide="arrow-right"></i></span>
+      </button>
+      {% endif %}
     </div>
+  </header>
 
-    <div class="products-grid">
-        {% for listing in listings %}
-        <div class="product-card{% if listing.is_promoted %} promoted-card{% endif %}" style="position: relative;">
-            <a href="{{ listing.get_absolute_url }}" style="text-decoration: none; color: inherit; display: block;">
-                <div class="product-img-wrapper">
-                    {% if listing.is_promoted %}
-                    <div class="featured-badge-pro" title="Anuncio Priorizado">
-                        <span class="star-icon">★</span>
-                    </div>
-                    {% endif %}
-                    {% if listing.image %}
-                    <img src="{{ listing.get_thumb }}" alt="{{ listing.title }}" class="product-img" loading="lazy">
-                    {% else %}
-                    <img src="{% static 'img/hero_bg.png' %}" alt="Sin imagen" class="product-img" loading="lazy">
-                    {% endif %}
-                </div>
-                
-                {% if not listing.is_active %}
-                <div style="position: absolute; top: 15px; left: 15px; background: #ef4444; color: #fff; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.7rem; z-index: 2;">
-                    NO DISPONIBLE
-                </div>
-                {% endif %}
+  {# ============================== LISTADO ============================== #}
+  <section class="ml-body">
+    <div class="hx-wrap">
+      {% if listings %}
+      <div class="ml-toolbar">
+        <div class="ml-tabs" role="tablist" aria-label="Filtrar por estado">
+          <button type="button" role="tab" class="is-on" aria-selected="true" data-ml-tab="all">Todos <span data-count="all">{{ total }}</span></button>
+          <button type="button" role="tab" aria-selected="false" data-ml-tab="active">Activos <span data-count="active">{{ counts.active }}</span></button>
+          <button type="button" role="tab" aria-selected="false" data-ml-tab="paused">Pausados <span data-count="paused">{{ counts.paused }}</span></button>
+          <button type="button" role="tab" aria-selected="false" data-ml-tab="sold">Vendidos <span data-count="sold">{{ counts.sold }}</span></button>
+          <button type="button" role="tab" aria-selected="false" data-ml-tab="reserved" data-reserved-tab{% if not counts.reserved %} hidden{% endif %}>🤝 Reservados <span data-count="reserved">{{ counts.reserved|default:0 }}</span></button>
+          {% if boosted_n %}<button type="button" role="tab" aria-selected="false" data-ml-tab="boosted" class="ml-tab-gold">✦ Impulsados <span>{{ boosted_n }}</span></button>{% endif %}
+          {% if counts.expired %}<button type="button" role="tab" aria-selected="false" data-ml-tab="expired">Expirados <span data-count="expired">{{ counts.expired }}</span></button>{% endif %}
+        </div>
+        <div class="ml-tools">
+          <label class="ml-search"><i data-lucide="search"></i><input type="search" placeholder="Buscar en mis anuncios" data-ml-search aria-label="Buscar en mis anuncios"></label>
+          <label class="ml-sort"><i data-lucide="arrow-down-up"></i>
+            <select data-ml-sort aria-label="Ordenar">
+              <option value="new">Más recientes</option>
+              <option value="old">Más antiguos</option>
+              <option value="views">Más vistos</option>
+              <option value="fav">Más guardados</option>
+              <option value="chat">Más conversaciones</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+            </select>
+          </label>
+        </div>
+      </div>
 
-                <div class="product-info">
-                    <div class="product-price">{{ listing.display_price }}</div>
-                    <div class="product-title">{{ listing.title }}</div>
-                    <div class="product-footer">
-                        <span class="product-location">📍 {{ listing.location }}</span>
-                    </div>
-                </div>
+      <ul class="ml-list" data-ml-list>
+        {% for l in listings %}
+        <li class="ml-item{% if l.boost %} is-boosted{% endif %}" data-boosted="{% if l.boost %}1{% else %}0{% endif %}" data-reserved="{% if l.is_reserved %}1{% else %}0{% endif %}" data-id="{{ l.id }}" data-status="{{ l.status }}" data-title="{{ l.title|lower }}"
+            data-created="{{ l.created_at|date:'U' }}" data-price="{% if l.is_negotiable %}0{% else %}{{ l.price|floatformat:'0'|default:0 }}{% endif %}"
+            data-fav="{{ l.fav_n }}" data-chat="{{ l.chat_n }}" data-views="{{ l.views_count }}" data-tips="{{ l.tips|length }}">
+          <a class="ml-thumb" href="{{ l.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+            {% if l.image %}<img src="{{ l.get_thumb }}" alt="" loading="lazy">{% else %}<span class="ml-thumb-empty"><i data-lucide="image-off"></i></span>{% endif %}
+            {% if l.photo_n %}<span class="ml-thumb-n"><i data-lucide="camera"></i> {{ l.photo_n }}</span>{% endif %}
+            <span class="ml-ribbon" data-ribbon></span>
+          </a>
+
+          <div class="ml-main">
+            <div class="ml-line1">
+              <span class="ml-pill" data-pill>{{ l.get_status_display }}</span>
+              <span class="ml-pill ml-pill-reserved" data-reserved-pill{% if not l.is_reserved %} hidden{% endif %}>🤝 Reservado</span>
+              {% if l.boost %}<span class="ml-pill ml-pill-pro">★ {% if l.boost.pro %}PRO{% else %}Destacado{% endif %}</span>{% endif %}
+              {% if l.boost.urgent %}<span class="ml-pill ml-pill-urgent">🔥 Urge</span>{% endif %}
+              {% if l.boost.home %}<span class="ml-pill ml-pill-home">🚀 Portada</span>{% endif %}
+              <span class="ml-cat">{{ l.category.icon }} {{ l.category.name }}</span>
+            </div>
+            <a class="ml-title" href="{{ l.get_absolute_url }}">{{ l.title }}</a>
+            <div class="ml-price">{{ l|cprice }}</div>
+            <ul class="ml-meta">
+              <li title="Vistas (personas distintas por día)"><i data-lucide="eye"></i> {{ l.views_count }}</li>
+              <li title="Guardado como favorito"><i data-lucide="heart"></i> {{ l.fav_n }}</li>
+              <li title="Conversaciones"><i data-lucide="message-circle"></i> {{ l.chat_n }}</li>
+              <li title="Publicado el {{ l.created_at|date:'j M Y' }}"><i data-lucide="clock"></i> {{ l.created_at|ago }}</li>
+              {% if l.city %}<li class="ml-hide-xs"><i data-lucide="map-pin"></i> {{ l.city.name }}</li>{% endif %}
+            </ul>
+            {% if l.boost %}
+            <div class="ml-boostbox">
+              {% if l.boost.pro %}
+              <span class="ml-boost-txt"><b>✦ Destacado siempre</b> por tu plan PRO</span>
+              {% else %}
+              <span class="ml-boost-txt"><b>✦ {{ l.boost.names|join:" + " }}</b> · quedan {{ l.boost.left }} · 👁 {{ l.boost.views }} vista{{ l.boost.views|pluralize }} desde el impulso</span>
+              <span class="ml-boost-bar" title="Hasta el {{ l.boost.until|date:'j \d\e F, H:i' }}"><i style="width: {{ l.boost.pct }}%"></i></span>
+              {% endif %}
+            </div>
+            {% endif %}
+            {% if l.tips %}
+            <a class="ml-quality" href="{% url 'edit_listing' l.id %}" title="Mejorar este anuncio">
+              <span class="ml-qbar"><i style="width: {{ l.quality }}%"></i></span>
+              <span class="ml-qtxt"><b>{{ l.quality }}%</b> · {{ l.tips|first }}{% if l.tips|length > 1 %} <em>+{{ l.tips|length|add:"-1" }}</em>{% endif %}</span>
             </a>
-            
-            <div style="padding: 0 20px 20px; display: grid; gap: 10px;">
-                <a href="{% url 'edit_listing' listing.id %}" class="cmp-btn" style="width: 100%; justify-content: center; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; display: flex; align-items: center; gap: 8px; font-weight: 700;">
-                    <i data-lucide="edit-3" style="width: 16px;"></i> Editar Anuncio
-                </a>
-                <button type="button" class="cmp-btn" style="width: 100%; justify-content: center; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #fecaca; display: flex; align-items: center; gap: 8px; font-weight: 700;" onclick="openDeleteModal('{{ listing.id }}', '{{ listing.title|escapejs }}')">
-                    <i data-lucide="trash-2" style="width: 16px;"></i> Eliminar Anuncio
-                </button>
+            {% endif %}
+          </div>
+
+          <div class="ml-actions">
+            <a class="ml-btn" href="{% url 'edit_listing' l.id %}"><i data-lucide="pencil"></i> <span>Editar</span></a>
+            <button type="button" class="ml-btn" data-act="paused"><i data-lucide="pause"></i> <span>Pausar</span></button>
+            <button type="button" class="ml-btn ml-btn-go" data-act="active"><i data-lucide="play"></i> <span data-active-label>Reactivar</span></button>
+            <button type="button" class="ml-btn ml-btn-reserve" data-act="reserved"><i data-lucide="handshake"></i> <span>Reservar</span></button>
+            <button type="button" class="ml-btn ml-btn-reserve is-on" data-act="available"><i data-lucide="undo-2"></i> <span>Quitar reserva</span></button>
+            <button type="button" class="ml-btn ml-btn-sold" data-act="sold"><i data-lucide="party-popper"></i> <span>Vendido</span></button>
+            {% if system_payments_enabled %}<button type="button" class="ml-btn ml-btn-boost" data-boost-open data-url="{% url 'boost_listing' l.id %}" data-title="{{ l.title }}" data-back="{% url 'my_listings' %}"><span class="ml-spark">✦</span> <span>{% if l.boost and not l.boost.pro %}Extender{% else %}Impulsar{% endif %}</span></button>{% endif %}
+            <div class="ml-more">
+              <button type="button" class="ml-btn ml-icon" data-ml-more aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones"><i data-lucide="more-vertical"></i></button>
+              <div class="ml-menu" role="menu" hidden>
+                <a role="menuitem" href="{{ l.get_absolute_url }}"><i data-lucide="eye"></i> Ver como comprador</a>
+                <a role="menuitem" href="{{ l|wa_share:site_url }}" target="_blank" rel="noopener"><i data-lucide="share-2"></i> Compartir por WhatsApp</a>
+                <button type="button" role="menuitem" data-copy="{{ l.get_absolute_url }}"><i data-lucide="link"></i> Copiar enlace</button>
+                <button type="button" role="menuitem" class="is-danger" data-del="{% url 'delete_listing' l.id %}" data-name="{{ l.title }}"><i data-lucide="trash-2"></i> Eliminar</button>
+              </div>
             </div>
-        </div>
-        {% empty %}
-        <div style="grid-column: 1/-1; text-align: center; padding: 100px 20px; background: rgba(255,255,255,0.02); border-radius: 30px; border: 2px dashed rgba(255,255,255,0.05);">
-            <div style="font-size: 4rem; margin-bottom: 20px;">📦</div>
-            <h3 style="font-size: 1.5rem; margin-bottom: 10px;">Aún no tienes publicaciones</h3>
-            <p style="color: var(--text-muted); margin-bottom: 30px;">Empieza a vender hoy mismo y llega a miles de personas.</p>
-            <a href="{% url 'create_listing' %}" class="cmp-btn cmp-btn-primary">Publicar mi primer anuncio</a>
-        </div>
+          </div>
+        </li>
         {% endfor %}
+      </ul>
+
+      <div class="ml-empty ml-empty--sm" data-ml-none hidden>
+        <span class="ml-empty-ic"><i data-lucide="search-x"></i></span>
+        <b data-ml-none-title>No hay anuncios aquí</b>
+        <p data-ml-none-text>Probá con otro filtro.</p>
+      </div>
+
+      {% else %}
+      <div class="ml-empty">
+        <div class="ml-empty-art" aria-hidden="true">
+          <span class="ml-empty-card ml-empty-card--1"></span>
+          <span class="ml-empty-card ml-empty-card--2"></span>
+          <span class="ml-empty-ic ml-empty-ic--big"><i data-lucide="package-plus"></i></span>
+        </div>
+        <h2>Todavía no publicaste nada</h2>
+        <p>Sacá unas fotos, poné un precio y en menos de 2 minutos tu anuncio está visible para todo Nicaragua. Es gratis.</p>
+        <a class="hx-btn hx-btn-primary" href="{% url 'create_listing' %}"><i data-lucide="plus"></i> Publicar mi primer anuncio</a>
+        <ul class="ml-steps">
+          <li><i data-lucide="camera"></i> Fotos con buena luz</li>
+          <li><i data-lucide="tag"></i> Precio justo</li>
+          <li><i data-lucide="message-circle"></i> Respondé rápido</li>
+        </ul>
+      </div>
+      {% endif %}
     </div>
+  </section>
+
+  {# ============================== ELIMINAR ============================== #}
+  <div class="ml-modal" id="mlDelete" hidden>
+    <div class="ml-modal-card" role="dialog" aria-modal="true" aria-labelledby="mlDeleteTitle">
+      <span class="ml-modal-ic"><i data-lucide="trash-2"></i></span>
+      <h3 id="mlDeleteTitle">¿Eliminar este anuncio?</h3>
+      <p>Vas a eliminar <b data-ml-del-name></b>. Se borran también sus fotos y no se puede deshacer.</p>
+      <p class="ml-modal-tip"><i data-lucide="lightbulb"></i> <span>Si solo querés ocultarlo un tiempo, mejor <b>pausalo</b>. Si ya lo vendiste, <b>marcalo como vendido</b>.</span></p>
+      <form method="post" action="" data-ml-del-form>
+        {% csrf_token %}
+        <button type="button" class="ml-btn" data-ml-close>Cancelar</button>
+        <button type="submit" class="ml-btn ml-btn-danger"><i data-lucide="trash-2"></i> Sí, eliminar</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="ml-toast" id="mlToast" role="status" aria-live="polite"><span></span><button type="button" data-ml-undo hidden>Deshacer</button></div>
 </div>
 
-<div id="delete-listing-modal" class="delete-modal-overlay" aria-hidden="true">
-    <div class="delete-modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-listing-title">
-        <button type="button" class="delete-modal-close" onclick="closeDeleteModal()">&times;</button>
-        <div style="font-size: 2.2rem; margin-bottom: 10px;">🗑️</div>
-        <h3 id="delete-listing-title" style="font-size: 1.4rem; margin-bottom: 10px; color: #fff;">Eliminar anuncio</h3>
-        <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 20px;" id="delete-listing-text">
-            Esta acción quitará el anuncio de la vista pública y borrará sus imágenes asociadas.
-        </p>
-        <form id="delete-listing-form" method="post" action="">
-            {% csrf_token %}
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="button" class="cmp-btn" style="flex: 1; min-width: 140px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff;" onclick="closeDeleteModal()">Cancelar</button>
-                <button type="submit" class="cmp-btn" style="flex: 1; min-width: 140px; background: #ef4444; color: #fff; border: 1px solid #ef4444;">Sí, eliminar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<style>
-    /* Reutilizamos estilos del grid */
-    .products-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-        gap: 30px;
-    }
-    
-    .product-card {
-        background: #111;
-        border-radius: 25px;
-        overflow: hidden;
-        border: 1px solid rgba(255,255,255,0.08);
-        transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    
-    .product-card:hover {
-        transform: translateY(-10px);
-        border-color: var(--primary);
-        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
-    }
-    
-    .product-img {
-        width: 100%;
-        aspect-ratio: 1;
-        object-fit: cover;
-    }
-    
-    .product-info {
-        padding: 20px;
-    }
-    
-    .product-price {
-        font-size: 1.4rem;
-        font-weight: 900;
-        color: var(--primary);
-        margin-bottom: 5px;
-    }
-    
-    .product-title {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: #fff;
-        margin-bottom: 15px;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-    
-    .product-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        color: var(--text-muted);
-        font-size: 0.85rem;
-        font-weight: 600;
-    }
-
-    .delete-modal-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.72);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        z-index: 1000;
-    }
-
-    .delete-modal-overlay.is-active {
-        display: flex;
-    }
-
-    .delete-modal-content {
-        width: min(100%, 520px);
-        background: #111;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 28px;
-        padding: 28px;
-        position: relative;
-        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-    }
-
-    .delete-modal-close {
-        position: absolute;
-        top: 14px;
-        right: 16px;
-        background: none;
-        border: none;
-        color: var(--text-muted);
-        font-size: 1.8rem;
-        cursor: pointer;
-    }
-
-    @media (max-width: 768px) {
-        .products-grid { grid-template-columns: 1fr; gap: 20px; }
-        h1 { font-size: 2.2rem !important; }
-    }
-</style>
-
-<script>
-    const deleteModal = document.getElementById('delete-listing-modal');
-    const deleteForm = document.getElementById('delete-listing-form');
-    const deleteText = document.getElementById('delete-listing-text');
-
-    function openDeleteModal(listingId, listingTitle) {
-        deleteForm.action = `{% url 'delete_listing' 0 %}`.replace('/0/', `/${listingId}/`);
-        deleteText.textContent = `Vas a eliminar "${listingTitle}". Esta acción lo quitará de la plataforma y borrará sus imágenes asociadas. No se puede deshacer.`;
-        deleteModal.classList.add('is-active');
-        deleteModal.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeDeleteModal() {
-        deleteModal.classList.remove('is-active');
-        deleteModal.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = 'auto';
-    }
-
-    deleteModal.addEventListener('click', function (event) {
-        if (event.target === deleteModal) {
-            closeDeleteModal();
-        }
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && deleteModal.classList.contains('is-active')) {
-            closeDeleteModal();
-        }
-    });
-</script>
+<script src="{% static 'js/my-listings.js' %}" defer></script>
+{% if system_payments_enabled %}
+{% include "core/partials/boost_modal.html" %}
+<script src="{% static 'js/boost.js' %}" defer></script>
+{% endif %}
 {% endblock %}

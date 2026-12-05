@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+{% block body_class %}page-home page-legal{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/legal.css' %}">
+{% endblock %}
+{% block content %}
+<div class="hx lg">
+  <header class="lg-hero">
+    <div class="hx-wrap lg-hero-inner">
+      <nav class="lg-tabs" aria-label="Documentos legales">
+        <a href="{% url 'terms' %}" class="{% if request.resolver_match.url_name == 'terms' %}is-on{% endif %}">Términos</a>
+        <a href="{% url 'privacy' %}" class="{% if request.resolver_match.url_name == 'privacy' %}is-on{% endif %}">Privacidad</a>
+        <a href="{% url 'cookies' %}" class="{% if request.resolver_match.url_name == 'cookies' %}is-on{% endif %}">Cookies</a>
+        <a href="{% url 'legal_notice' %}" class="{% if request.resolver_match.url_name == 'legal_notice' %}is-on{% endif %}">Aviso legal</a>
+      </nav>
+      <h1>{% block legal_title %}{% endblock %}</h1>
+      <p class="lg-meta">Última actualización: {% block legal_updated %}5 de diciembre de 2026{% endblock %}</p>
+    </div>
+  </header>
+
+  <div class="hx-wrap lg-layout">
+    <nav class="lg-toc-carousel" aria-label="Contenido">
+      <div class="lg-toc-top">
+        <p class="lg-toc-label"><i data-lucide="list"></i> Contenido</p>
+        <div class="lg-toc-navs">
+          <button type="button" class="lg-toc-nav" data-lg-toc-prev aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+          <button type="button" class="lg-toc-nav" data-lg-toc-next aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="lg-toc-track" data-lg-toc-track>
+        <ol class="lg-toc-pills" data-lg-toc-list></ol>
+      </div>
+    </nav>
+
+    <article class="lg-doc" data-lg-doc>
+      {% block legal_summary %}{% endblock %}
+      {% block legal_body %}{% endblock %}
+      <footer class="lg-end">
+        <p>¿Tenés dudas sobre este documento? Contactanos desde <a href="{% url 'support' %}">Soporte</a>.</p>
+      </footer>
+    </article>
+  </div>
+</div>
+<script>
+(function () {
+  var doc = document.querySelector("[data-lg-doc]"), list = document.querySelector("[data-lg-toc-list]");
+  if (!doc || !list) return;
+  var heads = Array.prototype.slice.call(doc.querySelectorAll("h2[id]"));
+  heads.forEach(function (h) {
+    var li = document.createElement("li"), a = document.createElement("a");
+    a.href = "#" + h.id; a.textContent = h.textContent.replace(/^\s*\d+\.\s*/, "");
+    li.appendChild(a); list.appendChild(li);
+  });
+
+  var track = document.querySelector("[data-lg-toc-track]");
+  var prev = document.querySelector("[data-lg-toc-prev]");
+  var next = document.querySelector("[data-lg-toc-next]");
+  function scrollByAmount(dir) {
+    if (!track) return;
+    var amount = Math.max(220, Math.floor(track.clientWidth * 0.7));
+    track.scrollBy({ left: dir * amount, behavior: "smooth" });
+  }
+  if (prev) prev.addEventListener("click", function () { scrollByAmount(-1); });
+  if (next) next.addEventListener("click", function () { scrollByAmount(1); });
+
+  if ("IntersectionObserver" in window) {
+    var links = Array.prototype.slice.call(list.querySelectorAll("a"));
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        links.forEach(function (l) {
+          var on = l.getAttribute("href") === "#" + en.target.id;
+          l.classList.toggle("is-on", on);
+          if (on && track) {
+            var li = l.parentElement;
+            var left = li.offsetLeft - (track.clientWidth / 2) + (li.clientWidth / 2);
+            track.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+          }
+        });
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    heads.forEach(function (h) { io.observe(h); });
+  }
+})();
+</script>
+{% endblock %}

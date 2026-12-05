@@ -1,0 +1,5 @@
+{% extends "admin/change_form.html" %}
+{% block object-tools-items %}
+  {% if boost_url %}<li><a href="{{ boost_url }}" style="background:#d4a017">✦ Impulsar este anuncio</a></li>{% endif %}
+  {{ block.super }}
+{% endblock %}

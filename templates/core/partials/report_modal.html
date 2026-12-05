@@ -1,0 +1,40 @@
+{# Ventana para reportar. Params: kind ('listing'|'profile'), target (id o usuario), name, reasons (lista de pares) #}
+<div class="rp-ov" id="rpModal" role="dialog" aria-modal="true" aria-labelledby="rp-title" hidden>
+  <div class="rp-card">
+    <button type="button" class="rp-x" data-rp-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+
+    <form class="rp-form" data-rp-form novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <input type="hidden" name="target" value="{{ target }}">
+      <div class="rp-head">
+        <span class="rp-ic"><i data-lucide="flag"></i></span>
+        <div>
+          <h3 id="rp-title">{% if kind == 'profile' %}Reportar a {{ name }}{% else %}Reportar este anuncio{% endif %}</h3>
+          <p>Tu reporte es anónimo: {% if kind == 'profile' %}{{ name }}{% else %}el vendedor{% endif %} no sabrá quién lo envió.</p>
+        </div>
+      </div>
+      <p class="rp-label">¿Qué está pasando?</p>
+      <div class="rp-reasons">
+        {% for value, label in reasons %}
+        <label><input type="radio" name="reason" value="{{ value }}" required><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+      <label class="rp-label" for="rp-desc">Contanos más <em data-rp-optional>(opcional)</em></label>
+      <textarea id="rp-desc" name="description" rows="3" maxlength="1000" placeholder="Ej.: me pidió pagar por adelantado y dejó de responder."></textarea>
+      <p class="rp-error" data-rp-error hidden></p>
+      <div class="rp-safety"><i data-lucide="shield-alert"></i><span>Si estás en peligro, llamá a la Policía al <b>118</b>. Nunca envíes dinero por adelantado.</span></div>
+      <div class="rp-actions">
+        <button type="button" class="rp-btn rp-btn-ghost" data-rp-close>Cancelar</button>
+        <button type="submit" class="rp-btn rp-btn-danger" data-rp-submit><i data-lucide="send"></i> Enviar reporte</button>
+      </div>
+    </form>
+
+    <div class="rp-done" data-rp-done hidden>
+      <span class="rp-done-ic"><i data-lucide="check"></i></span>
+      <h3>Gracias por avisarnos</h3>
+      <p data-rp-done-msg>Nuestro equipo lo va a revisar. Ayudás a que IGUALO sea un lugar más seguro.</p>
+      <button type="button" class="rp-btn rp-btn-ghost" data-rp-close>Cerrar</button>
+    </div>
+  </div>
+</div>

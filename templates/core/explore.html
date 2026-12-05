@@ -1,1442 +1,253 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static home_tags %}
 
-{% block title %}
-  {% if query %}"{{ query }}" en Nicaragua | IGUALO
-  {% elif current_category %}{{ current_category.name }} en Nicaragua | IGUALO
-  {% else %}Explorar anuncios en Nicaragua | IGUALO{% endif %}
-{% endblock %}
-
-{% block meta_description %}
-  {% if current_category %}Encontrá lo mejor de {{ current_category.name }} en Nicaragua. Comprá y vendé en IGUALO.{% else %}Explorá miles de anuncios en Nicaragua. Celulares, carros, motos, tecnología y más en IGUALO.{% endif %}
-{% endblock %}
-
+{% block title %}{% if query %}{{ query }} en Nicaragua{% elif current_subcategory %}{{ current_subcategory.name }}{% elif current_category %}{{ current_category.name }}{% else %}Explorar anuncios{% endif %} | Igualo{% endblock %}
+{% block meta_description %}{% if query %}Anuncios de {{ query }} en Nicaragua: compará precios y escribile directo al vendedor en IGUALO.{% else %}Explorá miles de anuncios en Nicaragua: celulares, vehículos, casas, empleo y más. Filtrá por precio, departamento y estado.{% endif %}{% endblock %}
 {% block canonical %}{{ site_url }}{% url 'explore' %}{% endblock %}
-
-{% block robots %}
-{% if query or min_price or max_price or loc or radius or current_category or current_subcategory or sort == 'price_asc' or sort == 'price_desc' %}
-noindex, follow
-{% else %}
-index, follow
-{% endif %}
-{% endblock %}
-
-{% block extra_head %}
-{% if has_results and not query and not min_price and not max_price and not loc and not radius and not current_subcategory %}
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org/",
-  "@type": "ItemList",
-  "name": "{% if current_category %}{{ current_category.name }} en Nicaragua{% else %}Anuncios en Nicaragua{% endif %}",
-  "itemListElement": [
-    {% for listing in listings %}
-    {
-      "@type": "ListItem",
-      "position": {{ forloop.counter }},
-      "name": "{{ listing.title|escapejs }}",
-      "url": "{{ site_url }}{{ listing.get_absolute_url }}"
-    }{% if not forloop.last %},{% endif %}
-    {% endfor %}
-  ]
-}
-</script>
-{% endif %}
-{% endblock %}
-
+{% block robots %}{% if is_filtered or page.number > 1 or sort != '-created_at' %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}
 {% block body_class %}page-home page-explore{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/explore.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="igualo-container">
-  <!-- Cabecera de Exploración Minimalista -->
-  <header class="explore-header-pro{% if nav_is_pro %} is-pro{% endif %}">
-    <div class="header-main-search">
-      <div class="search-label">🔍 Descubre lo mejor de Nicaragua</div>
-      <form action="{% url 'explore' %}" method="GET" class="search-box-explore" id="exploreForm">
-        <div class="input-focus-group">
-          <input type="text" name="q" placeholder="Buscar iPhone, Vehículos, Hogar..." value="{{ query|default:'' }}"
-            aria-label="Buscar productos">
+<div class="hx ex" id="hx" data-suggest-url="{% url 'explore_suggest' %}" data-base-qs="{{ base_qs }}"
+     data-next="{% if page.has_next %}{{ page.next_page_number }}{% endif %}">
 
-          <!-- Botón Cerca de Mí -->
-          <button type="button" class="btn-near-me" onclick="useMyLocation()" title="Buscar cosas cerca de mí">
-            <span class="loc-icon">📍</span>
-            <span class="loc-text">Cerca de mí</span>
-          </button>
-
-          <!-- Botón de Abrir Filtros -->
-          <button type="button" class="btn-toggle-filters" onclick="toggleFilters()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 3H2l8 9v6l4 2v-8l8-9z"></path>
-            </svg>
-            <span>FILTROS</span>
-          </button>
-
-          <button type="submit" class="btn-search-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Panel de Filtros Reconstruido -->
-        <div class="filter-panel-v4" id="filterPanel">
-          <div class="filter-top-grid">
-            <div class="filter-group-v4">
-              <label>Rango de Precio (córdobas)</label>
-              <div class="price-inputs-row">
-                <input type="number" name="min_price" placeholder="Mínimo" class="filter-input-pro"
-                  value="{{ min_price|default:'' }}">
-                <input type="number" name="max_price" placeholder="Máximo" class="filter-input-pro"
-                  value="{{ max_price|default:'' }}">
-              </div>
-            </div>
-
-            <div class="filter-group-v4">
-              <label>Ubicación General</label>
-              <select name="location" class="filter-input-pro">
-                <option value="">Todo Nicaragua</option>
-                <option value="Boaco" {% if loc == 'Boaco' %}selected{% endif %}>Boaco</option>
-                <option value="Carazo" {% if loc == 'Carazo' %}selected{% endif %}>Carazo</option>
-                <option value="Chinandega" {% if loc == 'Chinandega' %}selected{% endif %}>Chinandega</option>
-                <option value="Chontales" {% if loc == 'Chontales' %}selected{% endif %}>Chontales</option>
-                <option value="Esteli" {% if loc == 'Esteli' %}selected{% endif %}>Estelí</option>
-                <option value="Granada" {% if loc == 'Granada' %}selected{% endif %}>Granada</option>
-                <option value="Jinotega" {% if loc == 'Jinotega' %}selected{% endif %}>Jinotega</option>
-                <option value="Leon" {% if loc == 'Leon' %}selected{% endif %}>León</option>
-                <option value="Madriz" {% if loc == 'Madriz' %}selected{% endif %}>Madriz</option>
-                <option value="Managua" {% if loc == 'Managua' %}selected{% endif %}>Managua</option>
-                <option value="Masaya" {% if loc == 'Masaya' %}selected{% endif %}>Masaya</option>
-                <option value="Matagalpa" {% if loc == 'Matagalpa' %}selected{% endif %}>Matagalpa</option>
-                <option value="Nueva Segovia" {% if loc == 'Nueva Segovia' %}selected{% endif %}>Nueva Segovia</option>
-                <option value="Rivas" {% if loc == 'Rivas' %}selected{% endif %}>Rivas</option>
-                <option value="Rio San Juan" {% if loc == 'Rio San Juan' %}selected{% endif %}>Río San Juan</option>
-                <option value="RACCN" {% if loc == 'RACCN' %}selected{% endif %}>Costa Caribe Norte (RACCN)</option>
-                <option value="RACCS" {% if loc == 'RACCS' %}selected{% endif %}>Costa Caribe Sur (RACCS)</option>
-              </select>
-            </div>
-
-            <div class="filter-group-v4">
-              <label>Ordenar por</label>
-              <select name="sort" class="filter-input-pro">
-                <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>Más recientes</option>
-                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Precio: Menor a Mayor</option>
-                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Precio: Mayor a Menor</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Rango de Distancia -->
-          <div class="filter-distance-row">
-            <div class="distance-header">
-              <label>Radio de búsqueda: <span id="radiusVal" style="color:var(--primary); font-weight: 900;">{{ radius|default:'20' }}</span> km</label>
-              <span class="range-hint">Ajusta para ver cosas más cerca</span>
-            </div>
-            <input type="range" name="radius" min="0" max="100" step="5" class="distance-slider"
-              value="{{ radius|default:'0' }}" oninput="document.getElementById('radiusVal').innerText = this.value">
-            <input type="hidden" name="user_lat" id="userLat" value="{{ request.GET.user_lat }}">
-            <input type="hidden" name="user_lng" id="userLng" value="{{ request.GET.user_lng }}">
-          </div>
-
-          <div class="filter-actions-v4">
-            <a href="{% url 'explore' %}" class="btn-reset-v4">Restablecer</a>
-            <button type="submit" class="btn-apply-v4">APLICAR FILTROS</button>
-          </div>
-        </div>
-
-        {% if radius and radius != '0' %}
-        <div class="active-distance-tag">
-          📍 Buscando en un radio de {{ radius }} km a la redonda
-          <a href="{% url 'explore' %}?q={{ query|default:'' }}" title="Quitar filtro de distancia">✕</a>
-        </div>
-        {% endif %}
-
-        <!-- Preservar categoría actual al filtrar -->
+  {# ============================== BUSCADOR ============================== #}
+  <header class="ex-hero">
+    <div class="hx-wrap">
+      <h1>Explorá <span>IGUALO</span></h1>
+      <form class="ex-search" action="{% url 'explore' %}" method="get" role="search" data-ex-search autocomplete="off">
+        {% if current_category %}<input type="hidden" name="category" value="{{ current_category.slug }}" data-ex-scope>{% endif %}
+        <i data-lucide="search" class="ex-search-ic"></i>
+        <input type="search" name="q" value="{{ query }}" placeholder="¿Qué estás buscando?" aria-label="Buscar anuncios"
+               maxlength="100" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="exSug" aria-autocomplete="list" data-ex-q>
         {% if current_category %}
-        <input type="hidden" name="category" value="{{ current_category.slug }}">
+        <button type="button" class="ex-scope" data-ex-scope-clear title="Buscar en todas las categorías">en {{ current_category.name }} <i data-lucide="x"></i></button>
         {% endif %}
-        {% if current_subcategory %}
-        <input type="hidden" name="subcategory" value="{{ current_subcategory.slug }}">
-        {% endif %}
+        <button type="submit" class="hx-btn hx-btn-primary ex-search-btn"><span>Buscar</span><i data-lucide="arrow-right"></i></button>
+        <div class="ex-sug" id="exSug" role="listbox" data-ex-sug hidden></div>
       </form>
+      {% if not query %}
+      <div class="ex-trending">
+        <span><i data-lucide="trending-up"></i> Lo más buscado:</span>
+        {% for t in trending %}<a href="{% url 'explore' %}?q={{ t|urlencode }}">{{ t }}</a>{% endfor %}
+      </div>
+      {% endif %}
     </div>
-
-    <!-- Categorías Estilo Quick-Pills (Navegación Rápida) -->
-    <nav class="explore-categories-bar">
-      <div class="stories-scroll">
-        <a href="{% url 'explore' %}" class="story-btn {% if not current_category %}active{% endif %}">
-          <div class="story-circle-pro">⚡</div>
-          <p>Todo</p>
-        </a>
-
-        {% for cat in all_categories %}
-        <a href="{% url 'explore' %}?category={{ cat.slug }}"
-          class="story-btn {% if current_category.id == cat.id or parent_category.id == cat.id %}active{% endif %}">
-          <div class="story-circle-pro"><i data-category-icon="{{ cat.icon }}"></i></div>
-          <p>{{ cat.name }} </p>
-        </a>
-        {% endfor %}
-      </div>
-    </nav>
-
-    <!-- Subcategorías Dinámicas (Diseño igual al carrusel principal) -->
-    {% if subcategories and not hide_subcategories %}
-    <nav class="explore-subcategories-bar" style="border-top: 1px solid rgba(255,255,255,0.05); margin-top: 5px;">
-      <div class="stories-scroll">
-        <a href="{% url 'explore' %}?category={{ parent_category.slug }}&subcategory=all"
-          class="story-btn {% if current_category.id == parent_category.id and not current_subcategory %}active{% endif %}">
-          <div class="story-circle-pro"><i data-category-icon="🏠"></i></div>
-          <p>Ver Todo</p>
-        </a>
-        {% for sub in subcategories %}
-        <a href="{% url 'explore' %}?category={{ parent_category.slug }}&subcategory={{ sub.slug }}"
-          class="story-btn {% if current_subcategory.id == sub.id %}active{% endif %}">
-          <div class="story-circle-pro"><i data-category-icon="{{ sub.icon }}"></i></div>
-          <p>{{ sub.name }}</p>
-        </a>
-        {% endfor %}
-      </div>
-    </nav>
-    {% endif %}
   </header>
 
-  <style>
-    /* EXPLORE HEADER PRO */
-    .explore-header-pro {
-      padding: 60px 0 20px;
-      text-align: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .search-label {
-      font-size: 0.85rem;
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--primary);
-      margin-bottom: 25px;
-      opacity: 0.8;
-    }
-
-    .search-box-explore {
-      max-width: 950px;
-      margin: 0 auto 50px;
-    }
-
-    .input-focus-group {
-      display: flex;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 8px 15px;
-      border-radius: 28px;
-      transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    .input-focus-group:focus-within {
-      background: #fff;
-      border-color: var(--primary);
-      transform: translateY(-5px);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    }
-
-    .input-focus-group input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      padding: 15px 25px;
-      font-size: 1.2rem;
-      color: #fff;
-      outline: none;
-      font-weight: 500;
-    }
-
-    .input-focus-group:focus-within input {
-      color: #000;
-    }
-
-    .btn-search-icon {
-      background: var(--primary);
-      color: #000;
-      border: none;
-      padding: 0 25px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 900;
-      cursor: pointer;
-      transition: 0.2s;
-      margin-left: 15px;
-      height: 52px;
-      font-size: 0.8rem;
-    }
-
-    .btn-search-icon svg {
-      width: 18px;
-      height: 18px;
-    }
-
-    .btn-search-icon:hover {
-      transform: scale(0.96);
-      opacity: 0.9;
-    }
-
-    /* Detalles dorados cuando el usuario es PRO */
-    .explore-header-pro.is-pro .search-label { color: #D4AF37; }
-    .explore-header-pro.is-pro .input-focus-group:focus-within { border-color: #D4AF37; }
-    .explore-header-pro.is-pro .btn-search-icon { background: #D4AF37; }
-    .explore-header-pro.is-pro .btn-near-me:hover {
-      background: rgba(212, 175, 55, 0.1);
-      border-color: #D4AF37;
-      color: #D4AF37;
-    }
-    .explore-header-pro.is-pro .story-btn:hover .story-circle-pro,
-    .explore-header-pro.is-pro .story-btn.active .story-circle-pro {
-      border-color: #D4AF37;
-      background: rgba(212, 175, 55, 0.12);
-      box-shadow: 0 12px 28px rgba(212, 175, 55, 0.2), 0 0 0 1px rgba(212, 175, 55, 0.18);
-    }
-    .explore-header-pro.is-pro .filter-panel-v4 { border-color: rgba(212, 175, 55, 0.35); }
-    .explore-header-pro.is-pro .filter-input-pro:focus,
-    .explore-header-pro.is-pro select.filter-input-pro:focus {
-      border-color: #D4AF37;
-      background-color: rgba(212, 175, 55, 0.06);
-      box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.12);
-    }
-    .explore-header-pro.is-pro .btn-toggle-filters {
-      background: rgba(212, 175, 55, 0.1);
-      color: #D4AF37;
-      border-color: rgba(212, 175, 55, 0.35);
-    }
-    .explore-header-pro.is-pro .btn-toggle-filters:hover {
-      background: #D4AF37;
-      color: #000;
-    }
-    .explore-header-pro.is-pro .btn-apply-v4 { background: #D4AF37; }
-    .explore-header-pro.is-pro .btn-apply-v4:hover {
-      box-shadow: 0 15px 40px rgba(212, 175, 55, 0.4);
-    }
-
-    /* CATEGORIES BAR (HORIZONTAL SCROLL) */
-    .explore-categories-bar {
-      width: 100%;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    .stories-scroll {
-      display: flex;
-      gap: 25px;
-      overflow-x: auto;
-      padding: 20px 0 10px;
-      justify-content: flex-start;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      cursor: default;
-    }
-
-    /* Mostrar barra sutil solo en desktop para guiar al usuario */
-    @media (min-width: 769px) {
-      .stories-scroll::-webkit-scrollbar {
-        height: 4px;
-        display: block;
-      }
-
-      .stories-scroll::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.02);
-        border-radius: 10px;
-      }
-
-      .stories-scroll::-webkit-scrollbar-thumb {
-        background: rgba(34, 197, 94, 0.2);
-        border-radius: 10px;
-      }
-
-      .stories-scroll::-webkit-scrollbar-thumb:hover {
-        background: var(--primary);
-      }
-    }
-
-    /* En móvil seguimos ocultándola para limpieza */
-    @media (max-width: 768px) {
-      .stories-scroll::-webkit-scrollbar {
-        display: none;
-      }
-    }
-
-    .story-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      min-width: 88px;
-      flex-shrink: 0;
-      scroll-snap-align: start;
-      cursor: pointer;
-    }
-
-    .story-circle-pro {
-      width: 72px;
-      height: 72px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2rem;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .story-circle-pro::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 60%);
-      border-radius: inherit;
-      pointer-events: none;
-    }
-
-    .story-btn:hover .story-circle-pro,
-    .story-btn.active .story-circle-pro {
-      transform: translateY(-5px);
-      border-color: var(--primary);
-      background: rgba(34, 197, 94, 0.1);
-      box-shadow: 0 12px 28px rgba(34, 197, 94, 0.2), 0 0 0 1px rgba(34, 197, 94, 0.15);
-    }
-
-    .story-btn p {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: rgba(255, 255, 255, 0.45);
-      transition: 0.3s;
-      text-align: center;
-      line-height: 1.2;
-      max-width: 80px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .story-btn.active p,
-    .story-btn:hover p {
-      color: #fff;
-    }
-
-    .story-btn.active .story-circle-pro::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 24px;
-      height: 3px;
-      background: var(--primary);
-      border-radius: 2px 2px 0 0;
-    }
-
-    /* SUBCATEGORIES BAR */
-    .explore-subcategories-bar {
-      padding: 10px 20px 25px;
-      margin-top: -10px;
-    }
-
-    .sub-scroll {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .sub-scroll::-webkit-scrollbar {
-      display: none;
-    }
-
-    .sub-pill {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 10px 20px;
-      border-radius: 50px;
-      color: rgba(255, 255, 255, 0.75);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 700;
-      white-space: nowrap;
-      transition: 0.3s;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-
-    .sub-pill:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      transform: translateY(-2px);
-      border-color: rgba(34, 197, 94, 0.4);
-      box-shadow: 0 6px 16px rgba(34, 197, 94, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    }
-
-    .sub-pill.active {
-      background: var(--primary);
-      color: #000;
-      border-color: var(--primary);
-      box-shadow: 0 5px 15px rgba(34, 197, 94, 0.3);
-    }
-
-    .btn-toggle-filters {
-      background: rgba(34, 197, 94, 0.1);
-      color: var(--primary);
-      border: 1px solid rgba(34, 197, 94, 0.3);
-      padding: 0 25px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: 0.3s;
-      height: 52px;
-      margin-left: 10px;
-    }
-
-    .btn-toggle-filters:hover {
-      background: var(--primary);
-      color: #000;
-      box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
-    }
-
-    .btn-near-me {
-      background: rgba(255, 255, 255, 0.05);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 0 20px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: 0.3s;
-      height: 52px;
-      margin-left: 10px;
-      white-space: nowrap;
-    }
-
-    .btn-near-me:hover {
-      background: rgba(34, 197, 94, 0.1);
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
-    .btn-near-me.loading {
-      opacity: 0.5;
-      cursor: wait;
-    }
-
-    .active-distance-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.2);
-      color: var(--primary);
-      padding: 8px 20px;
-      border-radius: 100px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      margin-top: 25px;
-      animation: slideUp 0.4s ease;
-    }
-
-    .active-distance-tag a {
-      color: #fff;
-      text-decoration: none;
-      margin-left: 5px;
-      opacity: 0.5;
-      transition: 0.2s;
-    }
-
-    .active-distance-tag a:hover {
-      opacity: 1;
-      color: #ff4444;
-    }
-
-    /* FILTER PANEL V4 - LUXURY TECH RECONSTRUCTED */
-    .filter-panel-v4 {
-      overflow: hidden;
-      max-height: 0;
-      opacity: 0;
-      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-      background: #0d1117;
-      border-radius: 32px;
-      margin-top: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
-      display: flex;
-      flex-direction: column;
-      gap: 40px;
-    }
-
-    .filter-panel-v4.is-active {
-      max-height: 800px;
-      opacity: 1;
-      padding: 45px;
-      margin-top: 35px;
-    }
-
-    .filter-top-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 40px;
-    }
-
-    .filter-group-v4 {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-
-    .filter-group-v4 label {
-      font-size: 0.75rem;
-      font-weight: 900;
-      color: rgba(255, 255, 255, 0.4);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-
-    .price-inputs-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .filter-input-pro {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 16px 20px;
-      border-radius: 18px;
-      color: #fff;
-      font-weight: 600;
-      outline: none;
-      font-size: 1rem;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      width: 100%;
-      backdrop-filter: blur(10px);
-    }
-
-    select.filter-input-pro {
-      appearance: none;
-      -webkit-appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 15px center;
-      background-size: 18px;
-      padding-right: 45px;
-      cursor: pointer;
-    }
-
-    .filter-input-pro:focus, select.filter-input-pro:focus {
-      border-color: var(--primary);
-      background-color: rgba(34, 197, 94, 0.05);
-      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.1);
-    }
-
-    /* Fix para opciones invisibles (Blanco sobre Blanco) */
-    .filter-input-pro option {
-      background: #0f1219;
-      color: #fff;
-      padding: 15px;
-      font-weight: 600;
-      font-size: 1rem;
-    }
-
-    /* Distance Row */
-    .filter-distance-row {
-      background: rgba(255, 255, 255, 0.02);
-      padding: 30px;
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .distance-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-    }
-
-    .range-hint {
-      font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.3);
-      font-weight: 700;
-    }
-
-    .distance-slider {
-      appearance: none;
-      -webkit-appearance: none;
-      width: 100%;
-      height: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      outline: none;
-    }
-
-    .distance-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 28px;
-      height: 28px;
-      background: var(--primary);
-      border-radius: 50%;
-      cursor: pointer;
-      box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
-      border: 4px solid #fff;
-      transition: 0.3s;
-    }
-
-    .filter-actions-v4 {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 30px;
-      padding-top: 10px;
-    }
-
-    .btn-apply-v4 {
-      background: var(--primary);
-      color: #000;
-      border: none;
-      padding: 18px 45px;
-      border-radius: 20px;
-      font-weight: 900;
-      cursor: pointer;
-      transition: 0.3s;
-      font-size: 1rem;
-    }
-
-    .btn-apply-v4:hover {
-      transform: scale(1.02) translateY(-2px);
-      box-shadow: 0 15px 40px rgba(34, 197, 94, 0.4);
-    }
-
-    .btn-reset-v4 {
-      color: rgba(255, 255, 255, 0.4);
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.95rem;
-      transition: 0.2s;
-    }
-
-    .btn-reset-v4:hover {
-      color: #fff;
-    }
-
-    @media (min-width: 769px) {
-      .input-focus-group input {
-        flex: 1;
-      }
-    }
-
-    /* GLOBAL CAROUSEL FOR "SELECCIONADO PARA TI" */
-    .carousel-mobile-v4 {
-      display: flex !important;
-      flex-wrap: nowrap !important;
-      overflow-x: auto !important;
-      scroll-snap-type: x mandatory;
-      padding-bottom: 15px;
-      gap: 16px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .carousel-mobile-v4::-webkit-scrollbar {
-      display: none;
-    }
-    .carousel-mobile-v4 > .product-card {
-      flex: 0 0 auto !important;
-      width: 280px; /* Fixed width on desktop */
-      scroll-snap-align: start;
-    }
-
-    @media (max-width: 768px) {
-      .stories-scroll {
-        justify-content: flex-start;
-        padding-left: 20px;
-        gap: 20px;
-      }
-
-      .explore-header-pro {
-        padding: 30px 0 20px;
-      }
-
-      /* Search Mobile - Stacking Perfecto */
-      .input-focus-group {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 15px;
-        border-radius: 24px;
-        gap: 12px;
-      }
-
-      .input-focus-group input {
-        width: 100%;
-        border-bottom:
-          1px solid rgba(255, 255, 255, 0.08);
-        padding-bottom: 12px;
-        margin-bottom: 5px;
-        text-align: center;
-      }
-
-      .btn-toggle-filters,
-      .btn-search-icon,
-      .btn-near-me {
-        width: 100% !important;
-        margin-left: 0 !important;
-        height: 54px;
-        justify-content: center;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      /* Fix urgente para el icono gigante */
-      .btn-toggle-filters svg,
-      .btn-search-icon svg {
-        width: 18px !important;
-        height: 18px !important;
-        flex-shrink: 0;
-      }
-
-      /* Fix definitivo para selectores locos en movil */
-      .filter-panel-v4 {
-        backdrop-filter: none !important;
-        transition: none !important;
-      }
-
-      .filter-input-pro {
-        appearance: auto !important;
-        -webkit-appearance: auto !important;
-        background: #1a1d26 !important;
-        color: #fff !important;
-      }
-
-      .filter-panel-v4.is-active {
-        padding: 30px 20px;
-        gap: 30px;
-      }
-
-      .filter-top-grid {
-        grid-template-columns: 1fr;
-        gap: 25px;
-      }
-
-      .price-inputs-row {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .filter-actions-v4 {
-        flex-direction: column;
-        width: 100%;
-        gap: 20px;
-      }
-
-      .btn-apply-v4 {
-        width: 100%;
-        order: 1;
-      }
-
-      .btn-reset-v4 {
-        order: 2;
-        width: 100%;
-        justify-content: center;
-      }
-
-      .section-products {
-        padding: 52px 0 30px;
-      }
-
-      .section-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-        margin-bottom: 20px;
-      }
-
-      .section-header h2 {
-        font-size: 1.35rem;
-        line-height: 1.15;
-        margin: 0;
-      }
-
-      .products-grid {
-        gap: 12px;
-        grid-template-columns: repeat(2, 1fr) !important;
-      }
-      
-      .carousel-mobile-v4 > .product-card {
-        width: 80%; /* Takes 80% on mobile */
-        max-width: 320px;
-      }
-
-      .product-info {
-        padding: 12px;
-      }
-
-      .product-price {
-        font-size: 1.05rem;
-      }
-
-      .product-title {
-        font-size: 0.88rem;
-      }
-
-      .product-footer {
-        gap: 8px;
-        align-items: flex-start;
-      }
-
-      .product-location {
-        font-size: 0.78rem;
-      }
-
-      .btn-favorite {
-        width: 32px;
-        height: 32px;
-        flex: 0 0 auto;
-      }
-
-      .btn-favorite svg {
-        width: 18px;
-        height: 18px;
-      }
-    }
-
-    /* Evitar que los estilos de option rompan la seleccion nativa */
-    @media (max-width: 768px) {
-      .filter-input-pro option {
-        background: #fff !important;
-        color: #000 !important;
-      }
-    }
-
-    @media (max-width: 430px) {
-      .stories-scroll {
-        gap: 16px;
-        padding-left: 12px;
-      }
-
-      .story-btn {
-        min-width: 84px;
-      }
-
-      .story-circle-pro {
-        width: 56px;
-        height: 56px;
-        border-radius: 16px;
-      }
-
-      .input-focus-group {
-        padding: 12px;
-      }
-
-      .btn-toggle-filters,
-      .btn-search-icon,
-      .btn-near-me {
-        height: 50px;
-        font-size: 0.85rem;
-      }
-
-      .filter-panel-v4.is-active {
-        padding: 22px 16px;
-        gap: 24px;
-      }
-
-      .filter-distance-row {
-        padding: 20px;
-      }
-
-      .distance-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
-      }
-
-      .price-inputs-row {
-        grid-template-columns: 1fr;
-      }
-
-      .products-grid {
-        gap: 10px;
-      }
-    }
-
-    /* LUXURY EMPTY STATE */
-    .no-results-studio {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 65px 30px;
-      background: linear-gradient(180deg, rgba(20, 26, 38, 0.75) 0%, rgba(13, 17, 23, 0.95) 100%);
-      border-radius: 36px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      margin-bottom: 45px;
-      position: relative;
-      overflow: hidden;
-      backdrop-filter: blur(20px);
-      animation: fadeInLow 0.8s ease;
-    }
-
-    .no-results-studio::before {
-      content: '';
-      position: absolute;
-      top: -60px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 280px;
-      height: 280px;
-      background: radial-gradient(circle, rgba(34, 197, 94, 0.18) 0%, rgba(34, 197, 94, 0) 70%);
-      pointer-events: none;
-      border-radius: 50%;
-    }
-
-    .no-results-icon-wrap {
-      width: 88px;
-      height: 88px;
-      margin: 0 auto 24px;
-      border-radius: 28px;
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(34, 197, 94, 0.03) 100%);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--primary);
-      box-shadow: 0 0 30px rgba(34, 197, 94, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      animation: floatPulse 4s infinite ease-in-out;
-      position: relative;
-      z-index: 1;
-    }
-
-    @keyframes floatPulse {
-      0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 30px rgba(34, 197, 94, 0.25); }
-      50% { transform: translateY(-6px) scale(1.03); box-shadow: 0 12px 35px rgba(34, 197, 94, 0.4); }
-    }
-
-    .no-results-title {
-      font-size: 1.75rem;
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #ffffff;
-      margin-bottom: 10px;
-      position: relative;
-      z-index: 1;
-    }
-
-    .no-results-desc {
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 1rem;
-      max-width: 480px;
-      margin: 0 auto 28px;
-      line-height: 1.6;
-      position: relative;
-      z-index: 1;
-    }
-
-    .no-results-desc strong {
-      color: #ffffff;
-      font-weight: 700;
-    }
-
-    .no-results-actions {
-      display: flex;
-      gap: 14px;
-      justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      position: relative;
-      z-index: 1;
-    }
-
-    .btn-reset-empty {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      padding: 14px 28px;
-      border-radius: 16px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      text-decoration: none;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .btn-reset-empty:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.25);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-      color: #ffffff;
-    }
-
-    .btn-filter-empty {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: linear-gradient(135deg, var(--primary) 0%, #16a34a 100%);
-      border: none;
-      color: #000000;
-      padding: 14px 30px;
-      border-radius: 16px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.3);
-    }
-
-    .btn-filter-empty:hover {
-      transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 15px 35px rgba(34, 197, 94, 0.45);
-      background: linear-gradient(135deg, #25e26d 0%, #15803d 100%);
-    }
-
-    .no-results-tips {
-      margin-top: 32px;
-      padding-top: 24px;
-      border-top: 1px dashed rgba(255, 255, 255, 0.08);
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-      color: rgba(255, 255, 255, 0.45);
-      position: relative;
-      z-index: 1;
-    }
-
-    .no-results-tip-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* MINIMAL COMPACT FOOTER (INBOX STYLE) */
-    footer.footer {
-      background: #070b14 !important;
-      border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-      padding: 40px 20px 30px !important;
-      margin-top: 50px !important;
-    }
-    footer.footer .footer-column,
-    footer.footer .footer-bottom,
-    footer.footer .footer-links { 
-      display: none !important; 
-    }
-    footer.footer .footer-grid {
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: center !important;
-      align-items: center !important;
-      padding: 0 !important;
-      margin-bottom: 0 !important;
-      gap: 12px !important;
-    }
-    footer.footer .footer-brand {
-      text-align: center !important;
-      margin: 0 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-    }
-    footer.footer .footer-brand p {
-      display: block !important;
-      font-size: 0.85rem !important;
-      color: var(--text-muted) !important;
-      text-align: center !important;
-      max-width: 340px !important;
-    }
-  </style>
-
-  <!-- Catálogo de Productos -->
-  <section class="section-products">
-    <div class="igualo-container">
-      <div class="section-header">
-        <h2>
-          {% if current_category %}
-          Anuncios en {{ current_category.name }}
-          {% elif query %}
-          Resultados para "{{ query }}"
-          {% else %}
-          Productos Recientes
-          {% endif %}
-        </h2>
-        {% if current_category or query or min_price or max_price or loc %}
-        <a href="{% url 'explore' %}" style="color: var(--primary); font-weight: 600;">Limpiar filtros ✕</a>
-        {% endif %}
-      </div>
-
-      {% if personalized_recommendations and request.user.is_authenticated and not query and not current_category and not min_price and not max_price %}
-      <div class="personalized-section" style="margin-bottom: 60px; animation: fadeInLow 0.8s ease;">
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px;">
-          <div style="width: 32px; height: 32px; background: rgba(34, 197, 94, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary);">✨</div>
-          <h2 style="font-size: 1.5rem; font-weight: 900; letter-spacing: -1px; margin: 0;">Seleccionado para ti</h2>
-        </div>
-        <div class="products-grid carousel-mobile-v4" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px;">
-          {% for listing in personalized_recommendations|slice:":4" %}
-          <a href="{{ listing.get_absolute_url }}" class="product-card{% if listing.is_promoted %} promoted-card{% endif %}" style="border-radius: 18px;">
-            <div class="product-img-wrapper">
-              {% if listing.is_promoted %}
-              <div class="featured-badge-pro" title="Anuncio Priorizado">
-                  <span class="star-icon">★</span>
-              </div>
-              {% endif %}
-              {% if listing.image %}
-              <img src="{{ listing.get_thumb }}" alt="{{ listing.title }}" class="product-img" loading="lazy" decoding="async" width="400" height="400">
-              {% else %}
-              <img src="{% static 'img/hero_bg.png' %}" alt="Sin imagen" class="product-img" loading="lazy">
-              {% endif %}
-            </div>
-            <div class="product-info" style="padding: 15px;">
-              <div class="product-price" style="font-size: 1.1rem;">{{ listing.display_price }}</div>
-              <div class="product-title" style="font-size: 0.9rem; -webkit-line-clamp: 1;">{{ listing.title }}</div>
-            </div>
-          </a>
-          {% endfor %}
-        </div>
-        <div style="height: 1px; background: linear-gradient(to right, rgba(255,255,255,0.05), transparent); margin-top: 40px;"></div>
-      </div>
-      {% endif %}
-
-      <div class="products-grid">
-        {% for listing in listings %}
-        <a href="{{ listing.get_absolute_url }}" class="product-card{% if listing.is_promoted %} promoted-card{% endif %}">
-          <div class="product-img-wrapper">
-            {% if listing.is_promoted %}
-            <div class="featured-badge-pro" title="Anuncio Priorizado">
-                <span class="star-icon">★</span>
-            </div>
-            {% endif %}
-            {% if listing.image %}
-            <img src="{{ listing.get_thumb }}" alt="{{ listing.title }}" class="product-img" loading="lazy" decoding="async" width="400" height="400">
-            {% else %}
-            <img src="{% static 'img/hero_bg.png' %}" alt="Sin imagen" class="product-img" loading="lazy">
-            {% endif %}
-          </div>
-          <div class="product-info">
-            <div class="product-price">{{ listing.display_price }}</div>
-            <div class="product-title">{{ listing.title }}</div>
-            <div class="product-footer">
-              <span class="product-location">📍 {{ listing.location }}</span>
-              <button class="btn-favorite {% if listing.id in user_favorites %}active{% endif %}"
-                onclick="event.preventDefault(); toggleFav(this, {{ listing.id }});" aria-label="Añadir a favoritos">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path
-                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.84-8.84 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
-                  </path>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </a>
-      {% empty %}
-      <div class="no-results-studio">
-        <div class="no-results-icon-wrap">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            <line x1="8" y1="11" x2="14" y2="11"></line>
-          </svg>
-        </div>
-        <h3 class="no-results-title">No hay resultados exactos</h3>
-        {% if query %}
-        <p class="no-results-desc">No encontramos publicaciones que coincidan con "<strong>{{ query }}</strong>".</p>
-        {% elif current_category %}
-        <p class="no-results-desc">No se encontraron anuncios activos en la categoría <strong>{{ current_category.name }}</strong> con los filtros aplicados.</p>
+  {# ============================== CATEGORÍAS ============================== #}
+  <nav class="ex-cats" aria-label="Categorías">
+    <div class="hx-wrap">
+      <div class="ex-cats-row" data-ex-cats data-ex-scroll>
+        <a class="ex-cat{% if not current_category %} is-on{% endif %}" href="{% url 'explore' %}{% if query %}?q={{ query|urlencode }}{% endif %}"><span>✨</span>Todo</a>
+        {% for c in categories %}
+        {% if current_category and current_category.pk == c.pk %}
+        {# Seleccionada: al tocarla de nuevo se quita #}
+        <a class="ex-cat is-on" style="--c: {{ c|catcolor }}" title="Quitar «{{ c.name }}»" aria-pressed="true"
+           href="{% url 'explore' %}{% if query %}?q={{ query|urlencode }}{% endif %}"><span>{{ c.icon }}</span>{{ c.name }}<i class="ex-x-mini" aria-hidden="true">✕</i></a>
         {% else %}
-        <p class="no-results-desc">No encontramos anuncios que coincidan con tus criterios. Prueba ajustando los filtros de búsqueda.</p>
+        <a class="ex-cat" style="--c: {{ c|catcolor }}" aria-pressed="false"
+           href="{% url 'explore' %}?category={{ c.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}"><span>{{ c.icon }}</span>{{ c.name }}</a>
         {% endif %}
-        
-        <div class="no-results-actions">
-          <a href="{% url 'explore' %}" class="btn-reset-empty">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-              <path d="M3 3v5h5"></path>
-            </svg>
-            <span>Limpiar Filtros</span>
-          </a>
-          <button onclick="toggleFilters()" class="btn-filter-empty">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-            </svg>
-            <span>Ajustar Filtros</span>
-          </button>
-        </div>
-
-        <div class="no-results-tips">
-          <span class="no-results-tip-item">💡 Revisa la ortografía</span>
-          <span class="no-results-tip-item">🔍 Usa términos más generales</span>
-          <span class="no-results-tip-item">📍 Amplía la ubicación</span>
-        </div>
-      </div>
-
-      {% if recommended_listings %}
-      <div class="recommendations-container" id="recommendations-target" style="grid-column: 1/-1; margin-top: 20px; scroll-margin-top: 100px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
-            <h3 style="font-size: 1.4rem; font-weight: 900; letter-spacing: -0.5px;">Te recomendamos estos productos</h3>
-            <span style="background: var(--primary); color: #000; padding: 4px 10px; border-radius: 20px; font-weight: 800; font-size: 0.65rem; text-transform: uppercase;">Igualo Picks ✨</span>
-        </div>
-        <div class="products-grid">
-            {% for listing in recommended_listings %}
-                <a href="{{ listing.get_absolute_url }}" class="product-card{% if listing.is_promoted %} promoted-card{% endif %}">
-                  <div class="product-img-wrapper">
-                    {% if listing.is_promoted %}
-                    <div class="featured-badge-pro" title="Anuncio Priorizado">
-                        <span class="star-icon">★</span>
-                    </div>
-                    {% endif %}
-                    {% if listing.image %}
-                    <img src="{{ listing.get_thumb }}" alt="{{ listing.title }}" class="product-img" loading="lazy" decoding="async" width="400" height="400">
-                    {% else %}
-                    <img src="{% static 'img/hero_bg.png' %}" alt="Sin imagen" class="product-img" loading="lazy">
-                    {% endif %}
-                  </div>
-                  <div class="product-info">
-                    <div class="product-price">{{ listing.display_price }}</div>
-                    <div class="product-title">{{ listing.title }}</div>
-                    <div class="product-footer">
-                      <span class="product-location">📍 {{ listing.location }}</span>
-                    </div>
-                  </div>
-                </a>
-            {% endfor %}
-        </div>
-      </div>
-      <script>
-        // Efecto de bajada suave a las recomendaciones
-        document.addEventListener('DOMContentLoaded', () => {
-          setTimeout(() => {
-            const el = document.getElementById('recommendations-target');
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }, 500);
-        });
-      </script>
-      {% endif %}
-
-      {% if suggested_categories %}
-      <div class="suggested-cats-section" style="grid-column: 1/-1; margin-top: 80px; text-align: center; padding: 60px 0; border-top: 1px solid rgba(255,255,255,0.05);">
-        <h4 style="font-size: 1.2rem; font-weight: 800; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 30px;">Prueba explorando otras categorías</h4>
-        <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
-            {% for cat in suggested_categories %}
-                <a href="{% url 'explore' %}?category={{ cat.slug }}" class="sub-pill">
-                    <i data-category-icon="{{ cat.icon }}"></i> {{ cat.name }}
-                </a>
-            {% endfor %}
-        </div>
-      </div>
-      {% endif %}
         {% endfor %}
       </div>
-
-      {% if has_results %}
-      <div class="ver-mas-section" style="text-align: center; margin: 60px auto 30px; max-width: 640px; padding: 0 20px;">
-        <div style="height: 1px; background: linear-gradient(to right, transparent, rgba(255,255,255,0.12), transparent); margin-bottom: 28px;"></div>
-        <p style="color: rgba(255,255,255,0.45); font-size: 1rem; line-height: 1.6; margin-bottom: 24px;">
-          Cada hora se publican y renuevan cientos de anuncios en toda Nicaragua.<br>
-          Actualiza para descubrir más productos cerca de ti.
-        </p>
-        <button onclick="location.href = location.pathname + location.search + (location.search ? '&' : '?') + 'ref=' + Date.now();"
-          style="display: inline-flex; align-items: center; gap: 10px; background: var(--primary); color: #000; border: none; padding: 14px 36px; border-radius: 14px; font-weight: 800; font-size: 1rem; cursor: pointer; transition: all 0.25s ease; box-shadow: 0 4px 20px rgba(34, 197, 94, 0.25);"
-          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 30px rgba(34, 197, 94, 0.4)';"
-          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 20px rgba(34, 197, 94, 0.25)';">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-            <path d="M3 3v5h5"></path>
-          </svg>
-          Ver más anuncios
-        </button>
+      {% if subcategories %}
+      <div class="ex-subs" data-ex-scroll>
+        <a class="{% if not current_subcategory %}is-on{% endif %}" href="{% url 'explore' %}?category={{ current_category.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}">Todo en {{ current_category.name|lower }}</a>
+        {% for sc in subcategories %}
+        {% if current_subcategory and current_subcategory.pk == sc.pk %}
+        <a class="is-on" title="Quitar «{{ sc.name }}»" aria-pressed="true" href="{% url 'explore' %}?category={{ current_category.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ sc.icon }} {{ sc.name }}<i class="ex-x-mini" aria-hidden="true">✕</i></a>
+        {% else %}
+        <a aria-pressed="false" href="{% url 'explore' %}?category={{ current_category.slug }}&subcategory={{ sc.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}">{{ sc.icon }} {{ sc.name }}</a>
+        {% endif %}
+        {% endfor %}
       </div>
       {% endif %}
-  </section>
+    </div>
+  </nav>
+
+  <div class="hx-wrap ex-layout">
+
+    {# ============================== FILTROS ============================== #}
+    <aside class="ex-filters" id="exFilters" aria-label="Filtros" data-ex-sheet>
+      <form method="get" action="{% url 'explore' %}" data-ex-filters>
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        {% if current_category %}<input type="hidden" name="category" value="{{ current_category.slug }}">{% endif %}
+        {% if current_subcategory %}<input type="hidden" name="subcategory" value="{{ current_subcategory.slug }}">{% endif %}
+        {% if sort != '-created_at' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+        {% if loc %}<input type="hidden" name="location" value="{{ loc }}">{% endif %}
+
+        <div class="ex-sheet-head">
+          <b>Filtros</b>
+          <button type="button" class="ex-x" data-ex-close aria-label="Cerrar filtros"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="ex-sheet-body">
+          <fieldset class="ex-group ex-range" data-ex-range data-steps="{{ price_steps }}">
+            <legend>Precio <output data-ex-range-out>Cualquier precio</output></legend>
+            <div class="ex-hist" aria-hidden="true">{% for h in price_hist %}<i style="--h: {{ h }}"></i>{% endfor %}</div>
+            <div class="ex-slider">
+              <div class="ex-track"><span class="ex-fill" data-ex-fill></span></div>
+              <input type="range" min="0" step="1" data-ex-lo aria-label="Precio mínimo">
+              <input type="range" min="0" step="1" data-ex-hi aria-label="Precio máximo">
+            </div>
+            <div class="ex-price">
+              <label><span class="ex-sr">Mínimo</span><input type="number" name="min_price" inputmode="numeric" min="0" placeholder="Mínimo" value="{{ min_price|default_if_none:'' }}"></label>
+              <span class="ex-dash">–</span>
+              <label><span class="ex-sr">Máximo</span><input type="number" name="max_price" inputmode="numeric" min="0" placeholder="Sin límite" value="{{ max_price|default_if_none:'' }}"></label>
+              <button type="submit" class="ex-go" aria-label="Aplicar precio"><i data-lucide="arrow-right"></i></button>
+            </div>
+          </fieldset>
+
+          <fieldset class="ex-group">
+            <legend>Estado</legend>
+            <div class="ex-seg">
+              <label><input type="radio" name="condition" value="" {% if not condition %}checked{% endif %}><span>Todos</span></label>
+              <label><input type="radio" name="condition" value="new" {% if condition == 'new' %}checked{% endif %}><span>Nuevo</span></label>
+              <label><input type="radio" name="condition" value="used" {% if condition == 'used' %}checked{% endif %}><span>Usado</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="ex-group">
+            <legend>Departamento</legend>
+            <label class="ex-select"><i data-lucide="map-pin"></i>
+              <select name="dept" aria-label="Departamento">
+                <option value="">Toda Nicaragua</option>
+                {% for d in departments %}<option value="{{ d.slug }}" {% if department and department.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+              </select>
+              <i data-lucide="chevron-down" class="ex-chev"></i>
+            </label>
+          </fieldset>
+
+          <fieldset class="ex-group">
+            <legend>Publicado</legend>
+            <div class="ex-radios">
+              <label><input type="radio" name="days" value="" {% if not days %}checked{% endif %}><span>Cualquier fecha</span></label>
+              {% for k, label in days_options.items %}
+              <label><input type="radio" name="days" value="{{ k }}" {% if days == k %}checked{% endif %}><span>{{ label }}</span></label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <fieldset class="ex-group">
+            <legend>Más filtros</legend>
+            <label class="ex-switch"><span><i data-lucide="image"></i> Solo con fotos</span><input type="checkbox" name="photos" value="1" {% if with_photos %}checked{% endif %}><i class="ex-switch-ui"></i></label>
+            <label class="ex-switch"><span><i data-lucide="badge-check"></i> Vendedores verificados</span><input type="checkbox" name="verified" value="1" {% if verified %}checked{% endif %}><i class="ex-switch-ui"></i></label>
+            <label class="ex-switch"><span><i data-lucide="eye-off"></i> Ocultar reservados</span><input type="checkbox" name="hide_reserved" value="1" {% if hide_reserved %}checked{% endif %}><i class="ex-switch-ui"></i></label>
+          </fieldset>
+        </div>
+
+        <div class="ex-sheet-foot">
+          <a class="hx-btn hx-btn-ghost" href="{% url 'explore' %}{% if query %}?q={{ query|urlencode }}{% endif %}">Limpiar</a>
+          <button type="submit" class="hx-btn hx-btn-primary">Ver resultados</button>
+        </div>
+      </form>
+    </aside>
+    <div class="ex-backdrop" data-ex-close hidden></div>
+
+    {# ============================== RESULTADOS ============================== #}
+    <main class="ex-main" id="resultados">
+      <div class="ex-toolbar">
+        <p class="ex-count">{% if query %}Resultados para “{{ query }}”{% else %}Explorá anuncios{% endif %}</p>
+        <div class="ex-tools">
+          {% if is_filtered %}
+          {% if user.is_authenticated %}
+          <button type="button" class="ex-alert-btn" data-ex-alert data-url="{% url 'alert_create' %}" title="Te avisamos cuando publiquen algo así"><i data-lucide="bell-plus"></i> <span>Avisarme</span></button>
+          {% else %}
+          <a class="ex-alert-btn" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}" title="Iniciá sesión para crear alertas"><i data-lucide="bell-plus"></i> <span>Avisarme</span></a>
+          {% endif %}
+          {% endif %}
+          <button type="button" class="ex-filter-btn" data-ex-open aria-controls="exFilters"><i data-lucide="sliders-horizontal"></i> Filtros{% if filters_count %} <em>{{ filters_count }}</em>{% endif %}</button>
+          <label class="ex-sort"><i data-lucide="arrow-down-up"></i>
+            <select data-ex-sort aria-label="Ordenar">
+              {% for k, label in sorts.items %}<option value="{{ k }}" {% if sort == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {% if active_filters %}
+      <div class="ex-pills">
+        {% for label, url in active_filters %}<a href="{{ url }}" class="ex-pill" title="Quitar filtro">{{ label }} <i data-lucide="x"></i></a>{% endfor %}
+        {% if active_filters|length > 1 %}<a href="{% url 'explore' %}" class="ex-clear">Limpiar todo</a>{% endif %}
+      </div>
+      {% endif %}
+
+      {% if popular %}
+      <section class="ex-popular">
+        <div class="hx-head">
+          <div><div class="hx-eyebrow" style="color: var(--hx-coral)">❤ Lo más guardado</div><h2 class="hx-h2 ex-h2">Lo que todos están mirando</h2></div>
+          <div class="hx-arrows">
+            <button class="hx-arrow" type="button" data-rail-prev aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+            <button class="hx-arrow" type="button" data-rail-next aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="hx-rail" data-rail>
+          {% for l in popular %}{% include "core/partials/hx_card.html" with l=l big=True seller=True nofx=True %}{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if rails %}
+      {# Filas que se deslizan con el dedo (móvil y tablet) #}
+      <div class="ex-rails">
+        {% for r in rails %}
+        <section class="ex-railbox"{% if r.color %} style="--c: {{ r.color|catcolor }}"{% endif %}>
+          <div class="ex-rail-head">
+            <h2><span>{{ r.eyebrow }}</span> {{ r.title }}</h2>
+            <a href="{{ r.url }}">Ver todo <i data-lucide="chevron-right"></i></a>
+          </div>
+          <div class="ex-rail">
+            {% for l in r.items %}{% include "core/partials/hx_card.html" with l=l nofx=True %}{% endfor %}
+            <a class="ex-rail-more" href="{{ r.url }}"><span><i data-lucide="arrow-right"></i></span>Ver todo en<br>{{ r.title|lower }}</a>
+          </div>
+        </section>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if popular %}<h2 class="hx-h2 ex-h2 ex-all-title">Todos los anuncios</h2>{% endif %}
+
+      {% if has_results %}
+      <div class="hx-grid ex-grid" data-ex-grid>
+        {% include "core/partials/explore_cards.html" %}
+      </div>
+      {% if page.has_next %}
+      <div class="ex-more" data-ex-more>
+        <a class="hx-btn hx-btn-ghost" href="?{% if base_qs %}{{ base_qs }}&{% endif %}page={{ page.next_page_number }}" data-ex-more-btn>Ver más anuncios <i data-lucide="chevron-down"></i></a>
+      </div>
+      {% elif page.number > 1 %}
+      <p class="ex-end">Viste todos los anuncios 🎉</p>
+      {% endif %}
+
+      {% else %}
+      <div class="ex-empty">
+        <span class="ex-empty-ic"><i data-lucide="search-x"></i></span>
+        <h2>{% if query %}No encontramos “{{ query }}”{% else %}No hay anuncios con estos filtros{% endif %}</h2>
+        <p>Probá con otras palabras, revisá cómo lo escribiste o quitá algún filtro.</p>
+        <div class="ex-empty-actions">
+          {% if active_filters|length > 1 %}
+            {% for label, url in active_filters %}<a href="{{ url }}" class="ex-pill">Quitar {{ label }} <i data-lucide="x"></i></a>{% endfor %}
+          {% endif %}
+          <a class="hx-btn hx-btn-primary" href="{% url 'explore' %}"><i data-lucide="compass"></i> Ver todos los anuncios</a>
+        </div>
+        <p class="ex-empty-tip"><i data-lucide="bell"></i> ¿Lo vendés vos? <a href="{% if user.is_authenticated %}{% url 'create_listing' %}{% else %}{% url 'account_signup' %}{% endif %}">Publicalo gratis</a> y aparecé primero en esta búsqueda.</p>
+      </div>
+      {% if recommended %}
+      <section class="ex-reco">
+        <h2 class="hx-h2 ex-h2">Quizás te interese</h2>
+        <div class="hx-grid">{% for l in recommended %}{% include "core/partials/hx_card.html" with l=l seller=True nofx=True %}{% endfor %}</div>
+      </section>
+      {% endif %}
+      {% endif %}
+    </main>
+  </div>
 </div>
 
-<script>
-  function useMyLocation() {
-    const btn = document.querySelector('.btn-near-me');
-    const locIcon = btn.querySelector('.loc-icon');
-    const locText = btn.querySelector('.loc-text');
-
-    if (!navigator.geolocation) {
-      alert("Tu navegador no soporta geolocalización.");
-      return;
-    }
-
-    btn.classList.add('loading');
-    locIcon.textContent = '⏳';
-    locText.textContent = 'Localizando...';
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        document.getElementById('userLat').value = pos.coords.latitude;
-        document.getElementById('userLng').value = pos.coords.longitude;
-        const radiusInput = document.querySelector('input[name="radius"]');
-        if (!radiusInput.value || radiusInput.value === '0') { radiusInput.value = 20; }
-        document.getElementById('exploreForm').submit();
-      },
-      (err) => {
-        btn.classList.remove('loading');
-        locIcon.textContent = '📍';
-        locText.textContent = 'Cerca de mí';
-
-        let msg = "No pudimos obtener tu ubicación.";
-        if (err.code === 1) {
-          msg = "Permiso denegado. Por favor, haz clic en el candado 🔒 de la barra de direcciones y permite la 'Ubicación' para IGUALO.";
-        } else if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
-          msg = "La geolocalización requiere una conexión segura (HTTPS). Por ahora, usa el filtro de Ciudad.";
-        }
-        alert(msg);
-      },
-      { timeout: 10000 }
-    );
-  }
-
-  function toggleFilters() {
-    const panel = document.getElementById('filterPanel');
-    panel.classList.toggle('is-active');
-  }
-
-  function toggleFav(btn, id) {
-    fetch(`/favoritos/toggle/${id}/`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.is_favorite) btn.classList.add('active');
-        else btn.classList.remove('active');
-      })
-      .catch(() => { window.location.href = "{% url 'account_login' %}"; });
-  }
-</script>
-<!-- La geolocalización ahora solo se activa si el usuario pulsa el botón manualmente -->
-<script src="{% static 'js/category-icons.js' %}"></script>
-<script>
-  console.log("Modo de búsqueda: Global (Nicaragua completa)");
-
-  document.addEventListener("DOMContentLoaded", function() {
-      const iconMap = window.CATEGORY_ICON_MAP || {};
-
-      document.querySelectorAll('[data-category-icon]').forEach(el => {
-          const emoji = el.getAttribute('data-category-icon');
-          const iconName = iconMap[emoji] || 'tag';
-          el.setAttribute('data-lucide', iconName);
-          el.style.width = '24px';
-          el.style.height = '24px';
-      });
-
-      if (window.lucide) {
-          window.lucide.createIcons();
-      }
-  });
-</script>
+<script src="{% static 'js/home-v2.js' %}" defer></script>
+<script src="{% static 'js/explore.js' %}" defer></script>
 {% endblock %}

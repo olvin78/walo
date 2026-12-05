@@ -158,3 +158,61 @@ def refund_latest_subscription_payment(*, subscription_id: str, start_time: str,
         logger.error("PayPal refund capture failed: %s %s", refund_response.status_code, refund_response.text)
         raise PayPalError("No se pudo procesar el reembolso de PayPal.")
     return refund_response.json()
+
+
+# ---------------------------------------------------------------- Fichas ✦ (pago único)
+def create_order(*, purchase, return_url: str, cancel_url: str) -> dict:
+    """Orden de PayPal (intent CAPTURE) para un paquete de fichas."""
+    token = _get_access_token()
+    payload = {
+        "intent": "CAPTURE",
+        "purchase_units": [{
+            "reference_id": f"IGU-{purchase.pk}",
+            "custom_id": str(purchase.pk),
+            "invoice_id": f"IGU-{purchase.pk}",
+            "description": f"{purchase.credits} fichas IGUALO",
+            "amount": {"currency_code": purchase.currency, "value": f"{purchase.amount:.2f}"},
+        }],
+        "application_context": {
+            "brand_name": "IGUALO", "user_action": "PAY_NOW", "shipping_preference": "NO_SHIPPING",
+            "return_url": return_url, "cancel_url": cancel_url,
+        },
+    }
+    response = requests.post(f"{settings.PAYPAL_API_BASE}/v2/checkout/orders", json=payload, headers=_headers(token), timeout=15)
+    if not response.ok:
+        logger.error("PayPal create order failed: %s %s", response.status_code, response.text)
+        raise PayPalError("No pudimos abrir el pago con PayPal. Probá de nuevo en un momento.")
+    return response.json()
+
+
+def capture_order(*, order_id: str) -> dict:
+    token = _get_access_token()
+    response = requests.post(
+        f"{settings.PAYPAL_API_BASE}/v2/checkout/orders/{order_id}/capture", json={}, headers=_headers(token), timeout=20
+    )
+    if response.status_code == 422 and "ORDER_ALREADY_CAPTURED" in response.text:
+        response = requests.get(f"{settings.PAYPAL_API_BASE}/v2/checkout/orders/{order_id}", headers=_headers(token), timeout=15)
+    if not response.ok:
+        logger.error("PayPal capture failed: %s %s", response.status_code, response.text)
+        raise PayPalError("PayPal no confirmó el pago.")
+    return response.json()
+
+
+def verify_webhook(*, headers, event: dict) -> bool:
+    """Verifica un webhook con la API de PayPal (verify-webhook-signature)."""
+    if not settings.PAYPAL_WEBHOOK_ID:
+        return False
+    token = _get_access_token()
+    payload = {
+        "auth_algo": headers.get("PAYPAL-AUTH-ALGO", ""),
+        "cert_url": headers.get("PAYPAL-CERT-URL", ""),
+        "transmission_id": headers.get("PAYPAL-TRANSMISSION-ID", ""),
+        "transmission_sig": headers.get("PAYPAL-TRANSMISSION-SIG", ""),
+        "transmission_time": headers.get("PAYPAL-TRANSMISSION-TIME", ""),
+        "webhook_id": settings.PAYPAL_WEBHOOK_ID,
+        "webhook_event": event,
+    }
+    response = requests.post(
+        f"{settings.PAYPAL_API_BASE}/v1/notifications/verify-webhook-signature", json=payload, headers=_headers(token), timeout=15
+    )
+    return response.ok and response.json().get("verification_status") == "SUCCESS"

@@ -154,3 +154,54 @@ def refund_latest_invoice(*, subscription_id: str) -> dict | None:
         logger.error("Stripe refund failed: %s %s", response.status_code, response.text)
         raise StripeError("No se pudo procesar el reembolso de Stripe.")
     return response.json()
+
+
+# ---------------------------------------------------------------- Fichas ✦ (pago único)
+def create_payment_checkout_session(*, purchase, success_url: str, cancel_url: str) -> dict:
+    """Stripe Checkout de un solo pago para un paquete de fichas. El importe sale del
+    servidor (CreditPurchase), y la compra queda enlazada por metadata."""
+    payload = {
+        "mode": "payment",
+        "client_reference_id": str(purchase.user_id),
+        "success_url": success_url,
+        "cancel_url": cancel_url,
+        "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": purchase.currency.lower(),
+        "line_items[0][price_data][unit_amount]": str(int(round(purchase.amount * 100))),
+        "line_items[0][price_data][product_data][name]": f"{purchase.credits} fichas IGUALO",
+        "metadata[purchase_id]": str(purchase.pk),
+        "metadata[user_id]": str(purchase.user_id),
+        "payment_intent_data[metadata][purchase_id]": str(purchase.pk),
+        "managed_payments[enabled]": "false",
+    }
+    response = requests.post(f"{STRIPE_API_BASE}/checkout/sessions", data=payload, auth=_auth(), timeout=15)
+    if not response.ok:
+        logger.error("Stripe create payment session failed: %s %s", response.status_code, response.text)
+        raise StripeError("No pudimos abrir el pago con tarjeta. Probá de nuevo en un momento.")
+    return response.json()
+
+
+def verify_webhook(payload: bytes, signature_header: str, secret: str, tolerance: int = 300) -> dict:
+    """Verifica la firma `Stripe-Signature` (HMAC-SHA256) y devuelve el evento.
+    Lanza StripeError si la firma no es válida o es demasiado vieja."""
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    if not secret or not signature_header:
+        raise StripeError("Webhook sin firma.")
+    parts = dict()
+    for item in signature_header.split(","):
+        key, _, value = item.strip().partition("=")
+        parts.setdefault(key, []).append(value)
+    try:
+        timestamp = int(parts.get("t", ["0"])[0])
+    except ValueError:
+        raise StripeError("Firma mal formada.")
+    expected = hmac.new(secret.encode(), f"{timestamp}.".encode() + payload, hashlib.sha256).hexdigest()
+    if not any(hmac.compare_digest(expected, sig) for sig in parts.get("v1", [])):
+        raise StripeError("Firma inválida.")
+    if abs(time.time() - timestamp) > tolerance:
+        raise StripeError("Evento demasiado viejo.")
+    return json.loads(payload.decode())

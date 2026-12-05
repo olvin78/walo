@@ -1,0 +1,240 @@
+{% load static %}
+{# Novedades de IGUALO — formato «historias». Se enciende desde Admin → Alertas del sistema → «NovedadesIgualo». #}
+<link rel="stylesheet" href="{% static 'css/components/novedades.css' %}">
+<div class="nv" id="nv" hidden role="dialog" aria-modal="true" aria-labelledby="nvTitle" data-version="n{{ news_alert.pk }}" data-seen-url="{% url 'news_seen' %}"{% if user.is_authenticated %} data-auth{% endif %}>
+
+  <div class="nv-card" data-nv-card>
+    <div class="nv-bokeh" aria-hidden="true">{% for i in "123456789" %}<i></i>{% endfor %}</div>
+    <canvas class="nv-confetti" aria-hidden="true"></canvas>
+    <div class="nv-bars" aria-hidden="true">{% for i in "12345" %}<span><i></i></span>{% endfor %}</div>
+    <div class="nv-top">
+      <span class="nv-brand">IGUALO<b>✦</b> <small>Novedades</small></span>
+      <button type="button" class="nv-x" data-nv-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+    </div>
+
+    <div class="nv-track">
+      {# ---------- 1. Portada ---------- #}
+      <section class="nv-slide nv-s-intro" data-c="74,222,128">
+        <div class="nv-art nv-orbit" aria-hidden="true">
+          <span class="nv-halo"></span>
+          <img class="nv-core nv-mascot" src="{% static 'img/yuhuu_mascot_transparent.png' %}" alt="">
+          <span class="nv-o" style="--a:0deg">🔔</span><span class="nv-o" style="--a:72deg">🤝</span>
+          <span class="nv-o" style="--a:144deg">🔎</span><span class="nv-o" style="--a:216deg">⭐</span><span class="nv-o" style="--a:288deg">👁️</span>
+        </div>
+        <p class="nv-kicker">{% if user.is_authenticated %}¡Hola, {{ user.first_name|default:user.username }}! 👋{% else %}Nuevo en IGUALO{% endif %}</p>
+        <h2 id="nvTitle" class="nv-shine">{{ news_alert.title }}</h2>
+        <p class="nv-txt">{{ news_alert.message }}</p>
+        <p class="nv-hint"><span class="nv-tap">👆</span> Tocá para ver qué hay de nuevo</p>
+      </section>
+
+      {# ---------- 2. Avisos de precio ---------- #}
+      <section class="nv-slide" data-c="45,212,191">
+        <div class="nv-art" aria-hidden="true">
+          <div class="nv-push"><b>🔔 ¡Bajó de precio!</b><small>iPhone 13 · ahora C$ 10,500</small></div>
+          <div class="nv-mini">
+            <span class="nv-mini-img">📱</span>
+            <div><b>iPhone 13 128GB</b><span class="nv-old">C$ 12,000</span><span class="nv-new nv-new-live">C$ <span data-nv-drop="12000:10500">12,000</span> <em>−13 %</em></span></div>
+          </div>
+          <span class="nv-pill nv-pill-watch">🔔 Avisarme si baja de precio</span>
+        </div>
+        <p class="nv-kicker">Avisos de precio</p>
+        <h3>Te avisamos cuando baje</h3>
+        <p class="nv-txt">Entrá a un anuncio y tocá <b>«Avisarme si baja de precio»</b>. Podés elegir cualquier bajada o tu precio ideal.</p>
+        <a class="nv-cta" href="{% url 'explore' %}">Probalo en Explorar →</a>
+      </section>
+
+      {# ---------- 3. Reservado ---------- #}
+      <section class="nv-slide" data-c="56,189,248">
+        <div class="nv-art" aria-hidden="true">
+          <div class="nv-mini nv-mini-tall">
+            <span class="nv-mini-img nv-big">🚲</span>
+            <div><b>Bicicleta de ruta</b><span class="nv-new">C$ 12,000</span></div>
+            <span class="nv-stamp">🤝 Reservado</span>
+          </div>
+        </div>
+        <p class="nv-kicker">Reservar anuncios</p>
+        <h3>¿Cerrando un trato? Reservalo</h3>
+        <p class="nv-txt">Tu anuncio sigue visible con la etiqueta <b>«Reservado»</b>. Si la venta se cae, quitás la reserva y avisamos a los interesados.</p>
+        <a class="nv-cta" href="{% if user.is_authenticated %}{% url 'my_listings' %}{% else %}{% url 'account_login' %}?next={% url 'my_listings' %}{% endif %}">Ir a Mis anuncios →</a>
+      </section>
+
+      {# ---------- 4. Alertas de búsqueda ---------- #}
+      <section class="nv-slide" data-c="251,191,36">
+        <div class="nv-art" aria-hidden="true">
+          <div class="nv-search"><span>🔎</span><span class="nv-type">bicicleta hasta C$ 5,000</span></div>
+          <span class="nv-pill nv-pill-bell">🔔 Avisarme</span>
+          <div class="nv-push nv-push-late"><b>🔔 ¡Lo que buscabas!</b><small>Nuevo: Bicicleta Trek · C$ 4,800</small></div>
+        </div>
+        <p class="nv-kicker">Alertas de búsqueda</p>
+        <h3>Que lo nuevo te encuentre a vos</h3>
+        <p class="nv-txt">Buscá algo y tocá <b>«Avisarme»</b>. Te avisamos apenas alguien publique lo que querés.</p>
+        <a class="nv-cta" href="{% url 'explore' %}">Crear una alerta →</a>
+      </section>
+
+      {# ---------- 5. Confianza: visitas y opiniones ---------- #}
+      <section class="nv-slide nv-s-final" data-c="244,114,182">
+        <div class="nv-art nv-art-final" aria-hidden="true">
+          <img class="nv-mascot-mini" src="{% static 'img/yuhuu_mascot_transparent.png' %}" alt="">
+          <div class="nv-art-row">
+          <div class="nv-stat"><span>👁️</span><b data-nv-count="128">0</b><small>visitas</small></div>
+          <div class="nv-stat"><span class="nv-stars5"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></span><b>5,0</b><small>opiniones reales</small></div>
+          </div>
+        </div>
+        <p class="nv-kicker">Más confianza</p>
+        <h3>Visitas y opiniones verificadas</h3>
+        <p class="nv-txt">Mirá cuánta gente vio tu anuncio. Y solo puede opinar quien <b>chateó de verdad</b> con vos: nada de opiniones falsas.</p>
+        <button type="button" class="nv-cta nv-cta-final" data-nv-close>¡A disfrutarlo! 🎉</button>
+      </section>
+    </div>
+
+    <button type="button" class="nv-nav nv-prev" data-nv-prev aria-label="Anterior"><i data-lucide="chevron-left"></i></button>
+    <button type="button" class="nv-nav nv-next" data-nv-next aria-label="Siguiente"><i data-lucide="chevron-right"></i></button>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+<script>
+(function () {
+  var nv = document.getElementById("nv");
+  if (!nv) return;
+  var KEY = "igualo_novedades_visto", version = nv.getAttribute("data-version");
+  /* Una sola vez por persona: con cuenta se guarda en su perfil; sin cuenta, en el navegador.
+     ?novedades=1 lo muestra igual (para revisarlo). */
+  var force = /[?&]novedades=1\b/.test(location.search);
+  function markSeen() {
+    try { localStorage.setItem(KEY, version); } catch (e) {}
+    if (!nv.hasAttribute("data-auth")) return;
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    var fd = new FormData(); fd.append("v", version);
+    fetch(nv.getAttribute("data-seen-url"), { method: "POST", body: fd, credentials: "same-origin", keepalive: true,
+      headers: { "X-CSRFToken": m ? decodeURIComponent(m[1]) : "" } }).catch(function () {});
+  }
+  var seenHere = false;
+  try { seenHere = localStorage.getItem(KEY) === version; } catch (e) {}
+  if (!force && seenHere) { markSeen(); nv.remove(); return; }   /* lo vio antes sin cuenta: se pasa a su perfil */
+
+  var slides = nv.querySelectorAll(".nv-slide"), bars = nv.querySelectorAll(".nv-bars span");
+  var card = nv.querySelector("[data-nv-card]");
+  var DUR = 6500, i = 0, t0 = 0, left = DUR, timer = null, paused = false;
+
+  function count(el) {
+    var to = +el.getAttribute("data-nv-count"), s = null;
+    (function step(t) { s = s || t; var k = Math.min(1, (t - s) / 1400); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(performance.now());
+  }
+  var fx = null;
+  function burst(big) {
+    if (!window.confetti) return;
+    fx = fx || confetti.create(nv.querySelector(".nv-confetti"), { resize: true, useWorker: true });
+    var c = "rgb(" + slides[i].getAttribute("data-c") + ")";
+    var colors = [c, "#ffffff", "#facc15", "#4ade80", "#f472b6"];
+    fx({ particleCount: big ? 90 : 50, spread: 80, startVelocity: big ? 42 : 32, gravity: 1.1, scalar: .9, colors: colors, origin: { x: .5, y: .38 } });
+    if (big) setTimeout(function () {
+      fx({ particleCount: 35, angle: 60, spread: 55, startVelocity: 45, colors: colors, origin: { x: 0, y: .7 } });
+      fx({ particleCount: 35, angle: 120, spread: 55, startVelocity: 45, colors: colors, origin: { x: 1, y: .7 } });
+    }, 200);
+  }
+  /* Fuegos artificiales de la portada: cohetes que suben desde abajo y explotan */
+  var rocketTimers = [];
+  function rocket(xPct, yPct, delay) {
+    rocketTimers.push(setTimeout(function () {
+      if (i !== 0 || !nv.isConnected) return;
+      var colors = ["#4ade80", "#facc15", "#38bdf8", "#f472b6", "#a78bfa", "#fb923c"];
+      var c = colors[Math.floor(Math.random() * colors.length)];
+      var r = document.createElement("span");
+      r.className = "nv-rocket";
+      r.style.left = xPct + "%";
+      r.style.setProperty("--c", c);
+      r.style.setProperty("--rise", (card.clientHeight * (1 - yPct / 100)) + "px");
+      var burst = Math.random() < .5;   /* la mitad explota; la otra mitad solo sube como una luz y se apaga */
+      if (!burst) r.classList.add("is-glow");
+      card.appendChild(r);
+      setTimeout(function () {
+        r.remove();
+        if (!burst || !window.confetti) return;
+        fx = fx || confetti.create(nv.querySelector(".nv-confetti"), { resize: true, useWorker: true });
+        fx({ particleCount: 40, spread: 360, startVelocity: 20, gravity: .75, decay: .91, ticks: 140, scalar: .8,
+             shapes: ["circle", "star"], colors: [c, "#fef08a", "#ffffff"], origin: { x: xPct / 100, y: yPct / 100 } });
+      }, 750);
+    }, delay));
+  }
+  function fireworks() {
+    rocketTimers.forEach(clearTimeout); rocketTimers = [];
+    var shots = [[22, 20], [78, 16], [50, 12]];
+    [400, 3000].forEach(function (t) {
+      shots.forEach(function (sh, k) { rocket(sh[0] + (Math.random() - .5) * 10, sh[1] + (Math.random() - .5) * 6, t + k * 450); });
+    });
+  }
+  function drop(el) {
+    var p = el.getAttribute("data-nv-drop").split(":"), from = +p[0], to = +p[1];
+    el.textContent = from.toLocaleString("en-US");
+    setTimeout(function () {
+      var s0 = null;
+      (function step(t) { s0 = s0 || t; var k = Math.min(1, (t - s0) / 900); var v = Math.round((from - (from - to) * (1 - Math.pow(1 - k, 3))) / 10) * 10;
+        el.textContent = v.toLocaleString("en-US"); if (k < 1) requestAnimationFrame(step); })(performance.now());
+    }, 1300);
+  }
+  function go(n) {
+    if (n >= slides.length) { close(); return; }
+    var prev = i, dir = n >= i ? 1 : -1;
+    i = Math.max(0, n);
+    nv.style.setProperty("--dir", dir);
+    slides.forEach(function (s, k) {
+      s.classList.remove("is-on", "is-out");
+      if (k === prev && k !== i) { s.classList.add("is-out"); setTimeout(function () { s.classList.remove("is-out"); }, 500); }
+      if (k === i) { void s.offsetWidth; s.classList.add("is-on"); }
+    });
+    slides[i].querySelectorAll("[data-nv-drop]").forEach(drop);
+    if (i === 0) fireworks(); else { rocketTimers.forEach(clearTimeout); rocketTimers = []; card.querySelectorAll(".nv-rocket").forEach(function (r) { r.remove(); }); }
+    if (i === slides.length - 1) setTimeout(function () { burst(true); }, 350);
+    bars.forEach(function (b, k) { b.className = k < i ? "is-done" : ""; });
+    void bars[i].offsetWidth; bars[i].className = "is-run";
+    card.style.setProperty("--c", slides[i].getAttribute("data-c"));
+    slides[i].querySelectorAll("[data-nv-count]").forEach(count);
+    nv.querySelector("[data-nv-prev]").hidden = i === 0;
+    start(DUR);
+  }
+  function start(ms) {
+    clearTimeout(timer); left = ms; t0 = Date.now();
+    bars[i].style.setProperty("--d", ms + "ms");
+    if (!paused) timer = setTimeout(function () { go(i + 1); }, ms);
+  }
+  function pause(on) {
+    if (on === paused) return; paused = on; nv.classList.toggle("is-paused", on);
+    if (on) { clearTimeout(timer); left -= Date.now() - t0; } else { t0 = Date.now(); timer = setTimeout(function () { go(i + 1); }, Math.max(300, left)); }
+  }
+  function open() {
+    if (!force) markSeen();
+    nv.hidden = false; document.body.style.overflow = "hidden";
+    if (window.lucide) lucide.createIcons();
+    requestAnimationFrame(function () { nv.classList.add("is-open"); go(0); setTimeout(function () { burst(true); }, 450); });
+  }
+  function close() {
+    clearTimeout(timer); rocketTimers.forEach(clearTimeout); nv.classList.remove("is-open"); document.body.style.overflow = "";
+    setTimeout(function () { nv.remove(); }, 300);
+    document.removeEventListener("keydown", keys);
+  }
+  function keys(e) {
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowRight") go(i + 1);
+    else if (e.key === "ArrowLeft") go(i - 1);
+  }
+
+  nv.querySelectorAll("[data-nv-close]").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); close(); }); });
+  nv.querySelector("[data-nv-next]").addEventListener("click", function (e) { e.stopPropagation(); go(i + 1); });
+  nv.querySelector("[data-nv-prev]").addEventListener("click", function (e) { e.stopPropagation(); go(i - 1); });
+  nv.addEventListener("click", function (e) { if (e.target === nv) close(); });
+  /* Tocar a la izquierda / derecha de la historia, como en Instagram; mantener apretado pausa */
+  var downAt = 0, downX = 0;
+  card.addEventListener("pointerdown", function (e) { if (e.target.closest("a, button")) return; downAt = Date.now(); downX = e.clientX; pause(true); });
+  card.addEventListener("pointerup", function (e) {
+    if (e.target.closest("a, button") || !downAt) return;
+    var held = Date.now() - downAt, dx = e.clientX - downX; downAt = 0; pause(false);
+    if (Math.abs(dx) > 45) { go(dx < 0 ? i + 1 : i - 1); return; }   /* deslizar */
+    if (held < 250) { var r = card.getBoundingClientRect(); go(e.clientX - r.left < r.width * .3 ? i - 1 : i + 1); }
+  });
+  card.addEventListener("pointerleave", function () { if (downAt) { downAt = 0; pause(false); } });
+  document.addEventListener("keydown", keys);
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(open, 700); });
+  else setTimeout(open, 700);
+})();
+</script>

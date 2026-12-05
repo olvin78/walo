@@ -1,172 +1,78 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "core/legal/_layout.html" %}
+{% block title %}Política de Privacidad | IGUALO · Nicaragua{% endblock %}
+{% block meta_description %}Cómo trata IGUALO tus datos personales: qué recopilamos, para qué, cuánto tiempo los conservamos, con quién los compartimos y cómo ejercer tus derechos según la Ley 787 de Nicaragua.{% endblock %}
+{% block canonical %}{{ site_url }}{% url 'privacy' %}{% endblock %}
+{% block legal_kicker %}Tus datos{% endblock %}
+{% block legal_title %}Política de Privacidad{% endblock %}
 
-{% block title %}Política de Privacidad | IGUALO · NICARAGUA{% endblock %}
-{% block meta_description %}Política de privacidad de IGUALO Nicaragua: qué datos recopilamos, cómo los usamos, tus derechos y las medidas de seguridad que protegemos tu información.{% endblock %}
+{% block legal_summary %}{% endblock %}
 
-{% block content %}
-<div class="legal-fluid-wrapper">
-    <div class="legal-container">
-        <header class="legal-header">
-            <h1 class="legal-title">Privacidad</h1>
-            <p class="legal-meta">Tu seguridad es nuestra prioridad</p>
-        </header>
+{% block legal_body %}
+<h2 id="responsable">1. Quién trata tus datos</h2>
+<p>IGUALO es responsable del tratamiento de los datos personales recopilados a través de la Plataforma, conforme a la Ley N.º 787, de Protección de Datos Personales de la República de Nicaragua, y su Reglamento. Para consultas sobre privacidad, usá el canal de <a href="{% url 'support' %}">Soporte</a> dentro de la Plataforma.</p>
 
-        <article class="legal-content">
-            <section class="legal-section">
-                <h2>1. Introducción</h2>
-                <p>En IGUALO NICARAGUA respetamos tu privacidad y estamos comprometidos con la protección de tus datos personales. Esta Política de Privacidad explica de forma clara y transparente qué información recopilamos, para qué la utilizamos, cómo la protegemos y cuáles son tus derechos como usuario de la plataforma.</p>
-                <p>Al crear una cuenta o utilizar cualquiera de nuestros servicios, aceptas las prácticas descritas en este documento. Te recomendamos leerlo con atención y, si tienes cualquier duda, contactarnos a través de los canales indicados al final de esta política.</p>
-            </section>
+<h2 id="datos">2. Qué datos recopilamos</h2>
+<table class="lg-table">
+  <thead><tr><th>Tipo</th><th>Ejemplos</th><th>¿Quién lo ve?</th></tr></thead>
+  <tbody>
+    <tr><td>Cuenta</td><td>Usuario, correo, contraseña (cifrada), nombre y apellido</td><td>Nombre y usuario: público. Correo: solo IGUALO</td></tr>
+    <tr><td>Perfil</td><td>Foto, portada, descripción, ciudad, teléfono</td><td>Público, salvo el teléfono (ver sección 5)</td></tr>
+    <tr><td>Ubicación</td><td>Municipio y un punto en el mapa que elegís vos</td><td>Solo la ciudad es pública; el punto exacto no se muestra</td></tr>
+    <tr><td>Anuncios e historias</td><td>Fotos, títulos, descripciones, precios</td><td>Público</td></tr>
+    <tr><td>Mensajes</td><td>Textos, fotos, audios y ofertas del chat</td><td>Los participantes; IGUALO solo en los casos de la sección 6</td></tr>
+    <tr><td>Verificación</td><td>Una selfie</td><td>Solo el equipo de IGUALO</td></tr>
+    <tr><td>Pagos</td><td>Compras de fichas, plan PRO, comprobantes de transferencia</td><td>Solo IGUALO y el proveedor de pago</td></tr>
+    <tr><td>Uso y técnicos</td><td>Búsquedas, favoritos, dirección IP, navegador, dispositivo</td><td>Solo IGUALO</td></tr>
+  </tbody>
+</table>
 
-            <section class="legal-section">
-                <h2>2. Responsable del Tratamiento</h2>
-                <p>IGUALO NICARAGUA es el responsable del tratamiento de los datos personales recopilados a través de la plataforma. Para cualquier consulta relacionada con la protección de tus datos, puedes escribirnos a Euskodev@gmail.com.</p>
-                <p>Como responsable, nos comprometemos a cumplir con la legislación de protección de datos aplicable en la República de Nicaragua y a tratar tu información de manera lícita, leal y transparente.</p>
-            </section>
+<h2 id="finalidades">3. Para qué los usamos</h2>
+<ul>
+  <li>Prestar el servicio: cuentas, anuncios, chat, ofertas, favoritos e historias.</li>
+  <li>Mostrar anuncios cercanos y recomendaciones relevantes.</li>
+  <li>Procesar compras de fichas y del plan PRO.</li>
+  <li>Verificar identidades y dar más seguridad a la comunidad.</li>
+  <li>Prevenir, detectar e investigar fraudes, abusos y contenidos prohibidos (incluida la venta de animales).</li>
+  <li>Cumplir obligaciones legales y atender requerimientos de autoridades competentes.</li>
+  <li>Enviarte avisos del servicio y, solo si lo aceptaste, novedades y promociones.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>3. Datos que Recopilamos</h2>
-                <p>Durante tu uso de la plataforma podemos recopilar los siguientes tipos de información:</p>
-                <ul>
-                    <li><strong>Datos de registro:</strong> nombre de usuario, correo electrónico, número de teléfono y contraseña cifrada.</li>
-                    <li><strong>Datos de perfil:</strong> foto de perfil, biografía, ciudad de residencia y preferencias de búsqueda.</li>
-                    <li><strong>Datos de anuncios:</strong> las fotografías, títulos, descripciones, precios y categorías que publicas.</li>
-                    <li><strong>Datos de verificación:</strong> si activas la verificación de identidad, la información biométrica o documental que nos proporcionas para confirmar tu perfil.</li>
-                    <li><strong>Datos de uso:</strong> información sobre cómo interactúas con la plataforma, como páginas visitadas, anuncios vistos y búsquedas realizadas.</li>
-                    <li><strong>Datos técnicos:</strong> dirección IP, tipo de navegador, sistema operativo y tipo de dispositivo desde el que accedes.</li>
-                </ul>
-                <p>Solo recopilamos la información necesaria para el funcionamiento correcto de la plataforma y para brindarte una experiencia segura y personalizada.</p>
-            </section>
+<h2 id="verificacion">4. Verificación con selfie</h2>
+<p>La verificación es opcional. Mientras tomás la foto, la detección de la cara (luz, encuadre y distancia) se hace <b>dentro de tu navegador</b>: la imagen no se envía a IGUALO hasta que tocás «Enviar». La selfie enviada solo la revisa el equipo de IGUALO para otorgar el sello «Verificado», no se publica y se conserva mientras mantengas la verificación. Podés pedir que se borre en cualquier momento; en ese caso se retira el sello.</p>
 
-            <section class="legal-section">
-                <h2>4. Uso de la Información</h2>
-                <p>Tus datos se utilizan exclusivamente para las siguientes finalidades:</p>
-                <ul>
-                    <li>Conectar compradores con vendedores dentro de Nicaragua.</li>
-                    <li>Permitir la creación, publicación y gestión de anuncios.</li>
-                    <li>Facilitar la mensajería interna entre usuarios.</li>
-                    <li>Mejorar la seguridad mediante la verificación de identidad.</li>
-                    <li>Personalizar tu experiencia de navegación y recomendarte anuncios relevantes.</li>
-                    <li>Detectar, prevenir y combatir fraudes, estafas o contenidos ilícitos.</li>
-                    <li>Cumplir con obligaciones legales y normativas aplicables.</li>
-                    <li>Mejorar nuestros productos y servicios mediante análisis estadísticos anónimos.</li>
-                </ul>
-                <p>En ningún caso venderemos tus datos personales a terceros con fines publicitarios ni los utilizaremos para fines incompatibles con los descritos en esta política.</p>
-            </section>
+<h2 id="telefono">5. Tu teléfono</h2>
+<p>En la web, tu número <b>no se muestra</b>: los compradores te contactan por el chat de IGUALO. En la aplicación móvil de IGUALO, si lo cargaste, se puede usar para el botón de WhatsApp de tus anuncios. Si no querés que se use, dejalo vacío en Configuración.</p>
 
-            <section class="legal-section">
-                <h2>5. Protección de tus Fotos y Anuncios</h2>
-                <p>Las fotos que subes a IGUALO (de tus productos o de tu perfil) son almacenadas en servidores con medidas de seguridad adecuadas. Estas imágenes son visibles para otros usuarios de la plataforma según el propósito de tu anuncio y la configuración de tu perfil.</p>
-                <p>No utilizaremos tus fotografías personales fuera de la plataforma sin tu consentimiento expreso. Las imágenes de tus productos se utilizan exclusivamente para mostrar tu anuncio a los compradores.</p>
-                <p>Te recomendamos no incluir datos personales sensibles en las fotografías o descripciones de tus anuncios, como números de documentos de identidad, direcciones exactas o datos financieros.</p>
-            </section>
+<h2 id="conservacion">6. Cuánto tiempo los conservamos</h2>
+<ul>
+  <li><b>Cuenta, perfil y anuncios:</b> mientras tu cuenta exista. Si pedís cerrarla, borramos o anonimizamos tus datos en un plazo de 30 días, salvo lo que debamos conservar por ley.</li>
+  <li><b>Conversaciones:</b> mientras existan las cuentas que participan. Cuando eliminás un mensaje o un chat, deja de verse, pero <b>conservamos una copia interna —incluidos los mensajes eliminados y las versiones anteriores de los mensajes editados— hasta 12 meses</b>. Esa copia tiene acceso restringido, se usa <b>solo para atender requerimientos de autoridades judiciales, del Ministerio Público o de la Policía</b> formulados conforme a la ley, y para prevenir fraudes. Pasado el plazo se borra de forma definitiva, salvo que exista un requerimiento vigente.</li>
+  <li><b>Selfie de verificación:</b> mientras mantengas la verificación o hasta que pidas borrarla.</li>
+  <li><b>Pagos y comprobantes:</b> el tiempo que exijan las obligaciones contables y fiscales.</li>
+  <li><b>Reportes:</b> el tiempo necesario para resolverlos y prevenir reincidencias.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>6. Verificación de Identidad</h2>
-                <p>La verificación de identidad es un proceso opcional que aumenta la confianza dentro de la comunidad. Si decides activarla, podríamos solicitar una fotografía en tiempo real o un documento de identificación para confirmar que eres tú.</p>
-                <p>Esta información se utiliza únicamente con fines de verificación y seguridad. Los datos biométricos o documentales que proporcionas se procesan de forma segura y no se comparten con otros usuarios; solo se muestra un indicador de "perfil verificado" en tu cuenta.</p>
-                <p>Puedes solicitar la eliminación de estos datos de verificación en cualquier momento contactando con nuestro equipo de soporte.</p>
-            </section>
+<h2 id="terceros">7. Con quién compartimos datos</h2>
+<p>No vendemos ni alquilamos tus datos. Solo los compartimos:</p>
+<ul>
+  <li><b>Con otros usuarios</b>, lo que vos publicás (perfil público, anuncios, mensajes con quien chateás).</li>
+  <li><b>Con proveedores de pago:</b> Stripe (tarjetas, Apple Pay, Google Pay) y PayPal reciben los datos necesarios para cobrar, según sus propias políticas.</li>
+  <li><b>Con proveedores técnicos</b> que nos permiten operar: alojamiento de servidores, envío de correos, mapas (Esri, OpenStreetMap) y bibliotecas y fuentes web (por ejemplo, jsDelivr, Google Fonts). Al cargar estos recursos, tu navegador les comunica tu dirección IP.</li>
+  <li><b>Con autoridades competentes</b>, cuando exista un requerimiento válido conforme a la ley, o cuando sea necesario para proteger la vida, la integridad o los bienes de las personas.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>7. Conservación de los Datos</h2>
-                <p>Conservamos tus datos personales únicamente durante el tiempo necesario para cumplir con las finalidades descritas en esta política, o mientras la ley lo exija.</p>
-                <ul>
-                    <li>Los datos de tu cuenta se conservan mientras tu cuenta esté activa.</li>
-                    <li>Si eliminas tu cuenta, tus datos personales se eliminan o anonimizan en un plazo máximo de 30 días, excepto aquellos que debamos conservar por obligación legal.</li>
-                    <li>Los datos de verificación se conservan mientras mantengas la verificación activa.</li>
-                </ul>
-            </section>
+<h2 id="derechos">8. Tus derechos</h2>
+<p>Podés solicitar el <b>acceso</b>, la <b>rectificación</b>, la <b>cancelación</b> (eliminación) y la <b>oposición</b> al tratamiento de tus datos, así como retirar tu consentimiento para comunicaciones promocionales, desde <a href="{% url 'support' %}">Soporte</a>. Responderemos en un plazo máximo de 15 días hábiles. Podemos pedirte que acredites tu identidad. La eliminación no alcanza a los datos que la ley nos obliga a conservar ni a las copias del período de conservación de la sección 6 mientras esté vigente.</p>
 
-            <section class="legal-section">
-                <h2>8. Compartición con Terceros</h2>
-                <p>IGUALO no vende ni alquila tus datos personales. Podemos compartir información con terceros únicamente en los siguientes casos:</p>
-                <ul>
-                    <li>Con proveedores de servicios que nos ayudan a operar la plataforma (alojamiento de servidores, servicios de correo, análisis de datos), siempre bajo acuerdos de confidencialidad.</li>
-                    <li>Con autoridades competentes cuando sea requerido por ley, por orden judicial o para proteger los derechos y la seguridad de los usuarios.</li>
-                    <li>Con tu consentimiento expreso para cualquier finalidad específica.</li>
-                </ul>
-                <p>Los datos que compartes en tus anuncios y en tu perfil público son visibles para otros usuarios de la plataforma; esto es parte inherente del funcionamiento del servicio.</p>
-            </section>
+<h2 id="seguridad">9. Seguridad</h2>
+<p>Usamos conexiones cifradas (HTTPS), contraseñas cifradas, acceso restringido a la información y comprobantes de pago privados que solo ven su dueño y el equipo. Ningún sistema es 100 % seguro: usá una contraseña única y no la compartas.</p>
 
-            <section class="legal-section">
-                <h2>9. Tus Derechos</h2>
-                <p>Como usuario de IGUALO tienes los siguientes derechos, que puedes ejercer en cualquier momento desde tu panel de configuración o contactando con nosotros:</p>
-                <ul>
-                    <li><strong>Acceso:</strong> solicitar una copia de los datos personales que tenemos sobre ti.</li>
-                    <li><strong>Rectificación:</strong> corregir datos inexactos o incompletos.</li>
-                    <li><strong>Supresión:</strong> solicitar la eliminación de tus datos cuando ya no sean necesarios.</li>
-                    <li><strong>Oposición:</strong> oponerte al tratamiento de tus datos para fines de marketing.</li>
-                    <li><strong>Portabilidad:</strong> solicitar tus datos en un formato estructurado y de uso común.</li>
-                    <li><strong>Revocación del consentimiento:</strong> retirar el consentimiento otorgado para cualquier tratamiento específico.</li>
-                </ul>
-                <p>Para ejercer cualquiera de estos derechos, escríbenos a Euskodev@gmail.com. Responderemos a tu solicitud en un plazo máximo de 15 días hábiles.</p>
-            </section>
+<h2 id="menores">10. Personas menores de edad</h2>
+<p>IGUALO no está dirigido a menores de 15 años y no recopilamos conscientemente sus datos. Las personas de 15 a 17 años solo pueden usar la Plataforma con autorización de su madre, padre o tutor legal, quien consiente el tratamiento de sus datos. Si sabés de una cuenta de un menor de 15 años o sin autorización, escribinos y la revisaremos.</p>
 
-            <section class="legal-section">
-                <h2>10. Seguridad de los Datos</h2>
-                <p>Implementamos medidas técnicas y organizativas apropiadas para proteger tus datos personales contra accesos no autorizados, alteraciones, divulgación o destrucción:</p>
-                <ul>
-                    <li>Cifrado de contraseñas mediante algoritmos seguros de hash.</li>
-                    <li>Conexiones cifradas mediante protocolo HTTPS en toda la plataforma.</li>
-                    <li>Acceso restringido a los datos personales por parte de nuestro personal.</li>
-                    <li>Monitoreo constante de la plataforma para detectar actividades sospechosas.</li>
-                    <li>Respaldos periódicos de la información para evitar pérdidas.</li>
-                </ul>
-                <p>Sin embargo, ningún método de transmisión por internet es 100% seguro. Te recomendamos usar contraseñas robustas y no compartirlas con nadie.</p>
-            </section>
+<h2 id="cookies">11. Cookies</h2>
+<p>Consultá nuestra <a href="{% url 'cookies' %}">Política de Cookies</a> para saber qué guardamos en tu navegador y cómo gestionarlo.</p>
 
-            <section class="legal-section">
-                <h2>11. Menores de Edad</h2>
-                <p>La plataforma está dirigida a personas mayores de 18 años. No recopilamos conscientemente datos personales de menores de edad. Si detectamos que un usuario es menor de 18 años, su cuenta será suspendida y sus datos eliminados.</p>
-                <p>Si eres padre, madre o tutor y tienes conocimiento de que un menor está utilizando la plataforma, contacta con nosotros de inmediato para que podamos tomar las medidas necesarias.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>12. Cookies y Rastreo</h2>
-                <p>Utilizamos cookies y tecnologías similares para mantener tu sesión iniciada, recordar tus preferencias de búsqueda por ciudad o categoría, y analizar el uso de la plataforma. Puedes consultar nuestra <a href="{% url 'cookies' %}">Política de Cookies</a> para obtener información detallada sobre su uso y cómo gestionarlas.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>13. Cambios en esta Política</h2>
-                <p>Podemos actualizar esta Política de Privacidad periódicamente para reflejar cambios en nuestros servicios, en la tecnología o en la normativa aplicable. Cuando realicemos cambios significativos, te lo notificaremos a través de la plataforma o por correo electrónico.</p>
-                <p>La fecha de la última actualización aparecerá siempre al inicio de este documento. Te recomendamos revisar esta página periódicamente para mantenerte informado.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>14. Contacto</h2>
-                <p>Si tienes preguntas, inquietudes o solicitudes relacionadas con esta Política de Privacidad o con el tratamiento de tus datos personales, puedes contactarnos:</p>
-                <ul>
-                    <li><strong>Correo electrónico:</strong> Euskodev@gmail.com</li>
-                    <li><strong>Formulario de soporte:</strong> disponible dentro de la plataforma en el menú "Sugerencias".</li>
-                </ul>
-                <p>Haremos todo lo posible por responder y resolver tus inquietudes de manera oportuna.</p>
-            </section>
-        </article>
-
-        <footer class="legal-footer">
-            <p>Trabajamos para proteger a la comunidad de Nicaragua. <a href="{% url 'home' %}">Volver al inicio</a></p>
-        </footer>
-    </div>
-</div>
-
-<style>
-    /* Reutilizamos los estilos base definidos en terms.html */
-    .legal-fluid-wrapper { background: #0a0b10; min-height: 100vh; padding: 100px 20px; color: #fff; font-family: 'Space Grotesk', sans-serif; }
-    .legal-container { max-width: 800px; margin: 0 auto; }
-    .legal-header { text-align: center; margin-bottom: 80px; }
-    .legal-title { font-size: 3.5rem; font-weight: 800; letter-spacing: -2px; margin-bottom: 20px; background: linear-gradient(to right, #fff, #22c55e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .legal-meta { color: rgba(255,255,255,0.4); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px; }
-    .legal-content { line-height: 1.8; font-size: 1.1rem; color: rgba(255,255,255,0.8); text-align: justify; }
-    .legal-section { margin-bottom: 50px; }
-    .legal-section h2 { color: var(--primary); font-size: 1.5rem; margin-bottom: 20px; font-weight: 700; }
-    .legal-section p { margin-bottom: 20px; }
-    .legal-section ul { margin: 0 0 20px 20px; padding: 0; }
-    .legal-section li { margin-bottom: 10px; }
-    .legal-section a { color: var(--primary); text-decoration: none; font-weight: 600; }
-    .legal-footer { margin-top: 100px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; color: rgba(255,255,255,0.4); font-size: 0.95rem; }
-    .legal-footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
-    @media (max-width: 768px) { .legal-title { font-size: 2.5rem; } .legal-fluid-wrapper { padding: 60px 20px; } }
-</style>
+<h2 id="cambios">12. Cambios en esta política</h2>
+<p>Publicaremos cualquier cambio en esta página con su fecha de actualización y, si es importante, te lo avisaremos dentro de la Plataforma.</p>
 {% endblock %}

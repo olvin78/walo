@@ -1,312 +1,155 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "core/legal/_layout.html" %}
+{% block title %}Términos y Condiciones | IGUALO · Nicaragua{% endblock %}
+{% block meta_description %}Términos y Condiciones de IGUALO: uso de la plataforma, prohibición de animales, fichas y plan PRO opcionales, pagos con proveedores externos, conservación de conversaciones y limitación de responsabilidad.{% endblock %}
+{% block canonical %}{{ site_url }}{% url 'terms' %}{% endblock %}
+{% block legal_kicker %}Condiciones de uso{% endblock %}
+{% block legal_title %}Términos y Condiciones{% endblock %}
 
-{% block title %}Términos y Condiciones | IGUALO · NICARAGUA{% endblock %}
-{% block meta_description %}Términos y Condiciones de IGUALO Nicaragua: condiciones de uso de la plataforma, responsabilidades de los usuarios, prohibiciones y normas de la comunidad.{% endblock %}
+{% block legal_summary %}{% endblock %}
 
-{% block content %}
-<div class="legal-fluid-wrapper">
-    <div class="legal-container">
-        <header class="legal-header">
-            <h1 class="legal-title">Términos y Condiciones</h1>
-            <p class="legal-meta">Última actualización: 16 de Agosto, 2026</p>
-        </header>
+{% block legal_body %}
+<h2 id="aceptacion">1. Aceptación</h2>
+<p>Estos Términos y Condiciones (los «Términos») regulan el uso de IGUALO (la «Plataforma»), un servicio de anuncios clasificados dirigido al público de la República de Nicaragua. Al crear una cuenta, publicar un anuncio o usar la Plataforma de cualquier forma, usted declara haber leído y aceptado estos Términos, la <a href="{% url 'privacy' %}">Política de Privacidad</a>, la <a href="{% url 'cookies' %}">Política de Cookies</a> y el <a href="{% url 'legal_notice' %}">Aviso Legal</a>. Si no está de acuerdo, no debe usar la Plataforma.</p>
 
-        <article class="legal-content">
-            <section class="legal-section">
-                <h2>1. Aceptación del Servicio</h2>
-                <p>Al acceder o utilizar la plataforma IGUALO (en adelante, "la Plataforma"), usted acepta cumplir y estar sujeto a estos Términos y Condiciones. Si no está de acuerdo con alguna parte de estos términos, no podrá utilizar nuestros servicios.</p>
-                <p>El uso de la plataforma implica la aceptación plena de estas condiciones, así como de nuestra <a href="{% url 'privacy' %}">Política de Privacidad</a>, nuestra <a href="{% url 'cookies' %}">Política de Cookies</a> y nuestro <a href="{% url 'legal_notice' %}">Aviso Legal</a>. Le recomendamos leer todos estos documentos con atención antes de utilizar el servicio.</p>
-            </section>
+<h2 id="naturaleza">2. Qué es IGUALO y qué no es</h2>
+<p>IGUALO es un <b>intermediario tecnológico</b> que permite a personas publicar anuncios y comunicarse entre sí. En consecuencia:</p>
+<ul>
+  <li>IGUALO <b>no es propietario, vendedor ni comprador</b> de los artículos o servicios anunciados, y <b>no es parte</b> de los acuerdos que celebren los usuarios.</li>
+  <li>IGUALO <b>no recibe, custodia ni transfiere</b> el dinero de las compraventas entre usuarios, ni ofrece servicios de entrega, garantía, depósito o mediación de pagos.</li>
+  <li>IGUALO <b>no verifica</b> la existencia, calidad, legalidad, seguridad ni el estado de lo anunciado, ni la veracidad de los anuncios, más allá de las herramientas de moderación y reporte descritas en estos Términos.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>2. Naturaleza de IGUALO</h2>
-                <p>IGUALO es una plataforma de anuncios clasificados que facilita la conexión entre compradores y vendedores en Nicaragua. IGUALO no es dueño, no posee, ni vende los artículos listados en la plataforma. Las transacciones se realizan directamente entre los usuarios.</p>
-                <p>La plataforma actúa únicamente como un intermediario tecnológico. No gestionamos pagos, no ofrecemos servicios de entrega ni garantizamos la calidad, autenticidad o estado de los productos anunciados. Las negociaciones y acuerdos comerciales son responsabilidad exclusiva de los usuarios.</p>
-            </section>
+<h2 id="requisitos">3. Requisitos para usar IGUALO</h2>
+<ul>
+  <li>Tener <b>18 años o más</b>, o bien <b>entre 15 y 17 años con la autorización de su madre, padre o tutor legal</b>.</li>
+  <li><b>Menores de 15 años no pueden usar la Plataforma.</b> Si detectamos una cuenta de un menor de 15 años, la cerraremos.</li>
+  <li>Proporcionar información veraz y mantenerla actualizada.</li>
+  <li>Usar una sola cuenta personal. Están prohibidas las cuentas falsas, la suplantación de identidad y la creación de cuentas para evadir sanciones.</li>
+  <li>Mantener la confidencialidad de su contraseña. Usted es responsable de toda actividad realizada desde su cuenta.</li>
+</ul>
+<h3>Usuarios de 15 a 17 años</h3>
+<ul>
+  <li>Al permitir que una persona de 15 a 17 años use IGUALO, su madre, padre o tutor legal <b>acepta estos Términos en su nombre</b> y es <b>responsable</b> de su uso de la Plataforma y de los tratos que realice.</li>
+  <li>Las personas menores de edad <b>no pueden comprar fichas ni contratar el plan PRO</b> por su cuenta: cualquier pago debe hacerlo su madre, padre o tutor.</li>
+  <li>Recomendamos que los encuentros para comprar o vender se hagan <b>acompañados de una persona adulta</b> y en lugares públicos.</li>
+  <li>IGUALO puede pedir que se acredite la autorización y suspender la cuenta si no se presenta.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>3. Requisitos para ser Usuario</h2>
-                <p>Para utilizar la plataforma, usted declara y garantiza que:</p>
-                <ul>
-                    <li>Tiene al menos 18 años de edad.</li>
-                    <li>Posee capacidad legal para aceptar estos términos y celebrar contratos.</li>
-                    <li>Proporciona información veraz y actualizada en su registro.</li>
-                    <li>Reside en Nicaragua o en el extranjero, aceptando las condiciones aquí descritas.</li>
-                    <li>No ha sido suspendido o excluido previamente de la plataforma por incumplimiento de estas normas.</li>
-                </ul>
-                <p>El registro de cuentas falsas, múltiples cuentas con la intención de evadir sanciones, o el uso de identidades de terceros sin autorización está estrictamente prohibido.</p>
-            </section>
+<h2 id="anuncios">4. Publicación de anuncios</h2>
+<ul>
+  <li>Usted declara ser el propietario legítimo de lo que anuncia o estar autorizado para ofrecerlo.</li>
+  <li>Título, descripción, precio, estado y fotografías deben ser <b>reales, propios y no engañosos</b>.</li>
+  <li>Usted es el <b>único responsable</b> del contenido de sus anuncios y del cumplimiento de las leyes aplicables, incluidas las obligaciones fiscales derivadas de sus ventas.</li>
+  <li>Al publicar, otorga a IGUALO una licencia gratuita, no exclusiva y revocable para almacenar, mostrar, adaptar (por ejemplo, recortar o comprimir fotos) y difundir su anuncio dentro de la Plataforma y en sus canales de promoción.</li>
+  <li>IGUALO puede rechazar, editar la presentación, pausar o retirar cualquier anuncio que incumpla estos Términos, sin obligación de aviso previo ni de compensación.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>4. Responsabilidad del Usuario</h2>
-                <p>Usted es el único responsable de la veracidad de la información publicada en sus anuncios y de cualquier comunicación realizada a través de nuestra plataforma. Queda prohibida la publicación o envío de contenido ilegal, peligroso o que infrinja las leyes de la República de Nicaragua.</p>
-                <p>Al publicar un anuncio, usted garantiza que es el propietario legítimo de los productos anunciados o que tiene la autorización para venderlos, y que toda la información proporcionada (título, descripción, precio, estado, fotos) es precisa y no engañosa.</p>
-            </section>
+<h2 id="animales">5. Prohibición absoluta de animales</h2>
+<div class="lg-box lg-box-red">
+  <p><strong>En IGUALO está totalmente prohibido publicar, ofrecer, vender, comprar, intercambiar, regalar o dar en «adopción» —con o sin costo— cualquier animal vivo.</strong></p>
+</div>
+<p>La prohibición incluye, sin excepción:</p>
+<ul>
+  <li>Mascotas y animales domésticos (perros, gatos, aves, peces, roedores, reptiles, etc.).</li>
+  <li>Animales de granja o de producción (ganado, aves de corral, caballos, cerdos, etc.).</li>
+  <li>Fauna silvestre o exótica, y sus partes, pieles, huevos, crías o productos derivados.</li>
+  <li>Servicios de cruce, monta o reproducción de animales.</li>
+  <li>Anuncios disfrazados: por ejemplo, ofrecer «una jaula con regalo», «un acuario con peces incluidos» o remitir al chat para «negociar el animal».</li>
+</ul>
+<p>Sí se permite anunciar <b>productos para el cuidado de animales</b> (alimento, juguetes, camas, jaulas o acuarios <b>vacíos</b>, accesorios), siempre que no incluyan animales.</p>
+<p>Los anuncios que incumplan esta norma serán retirados y la cuenta podrá ser suspendida de forma inmediata y definitiva. Cuando existan indicios de tráfico de fauna silvestre o maltrato animal, IGUALO podrá poner los hechos en conocimiento de las autoridades competentes. Cualquier usuario puede reportar estos anuncios con el motivo «Venta de animales».</p>
 
-            <section class="legal-section">
-                <h2>5. Conductas Prohibidas</h2>
-                <p>Queda expresamente prohibido el uso de la plataforma para:</p>
-                <ul>
-                    <li>Publicar contenido ilegal, incluyendo armas, municiones, drogas, sustancias controladas o productos cuya venta esté prohibida por la ley.</li>
-                    <li>Publicar artículos falsificados o réplicas que infrinjan derechos de propiedad intelectual.</li>
-                    <li>Publicar anuncios de contenido sexual, explícito o para adultos.</li>
-                    <li>Publicar anuncios que promuevan la violencia, el odio, la discriminación o el acoso.</li>
-                    <li>Participar en esquemas piramidales, estafas o cualquier actividad fraudulenta.</li>
-                    <li>Suplantar la identidad de otras personas o crear perfiles falsos.</li>
-                    <li>Recolectar datos personales de otros usuarios con fines no autorizados.</li>
-                    <li>Publicar anuncios duplicados o spam con la intención de manipular las búsquedas.</li>
-                    <li>Realizar cualquier actividad que dañe, interfiera o sobrecargue la infraestructura de la plataforma.</li>
-                </ul>
-                <p>El incumplimiento de estas prohibiciones dará lugar a la eliminación del contenido y a la suspensión o cancelación definitiva de la cuenta.</p>
-            </section>
+<h2 id="prohibido">6. Otros contenidos y conductas prohibidas</h2>
+<ul>
+  <li>Armas, municiones, explosivos, drogas, medicamentos que requieren receta, sustancias controladas y cualquier producto cuya venta esté prohibida o restringida por la ley.</li>
+  <li>Artículos robados, falsificados o que infrinjan derechos de propiedad intelectual.</li>
+  <li>Contenido sexual, de explotación o que involucre a menores de edad.</li>
+  <li>Documentos de identidad, cuentas bancarias, datos personales de terceros o servicios para obtenerlos.</li>
+  <li>Estafas, esquemas piramidales, pedidos de pago por adelantado engañosos o cualquier fraude.</li>
+  <li>Acoso, amenazas, discriminación, discursos de odio o lenguaje ofensivo.</li>
+  <li>Spam, anuncios duplicados o manipulación de búsquedas, reportes u opiniones.</li>
+  <li>Usar robots, extraer datos de forma masiva o intentar vulnerar la seguridad de la Plataforma.</li>
+</ul>
 
-            <section class="legal-section">
-                <h2>6. Anuncios Publicados</h2>
-                <p>Al publicar un anuncio, usted otorga a IGUALO una licencia limitada, no exclusiva y revocable para almacenar, mostrar y procesar el contenido del anuncio (incluyendo fotos y descripciones) con el único propósito de operar la plataforma y mostrar el anuncio a otros usuarios.</p>
-                <ul>
-                    <li>Los anuncios deben contener información veraz, clara y completa.</li>
-                    <li>Las fotos deben ser reales y representar fielmente el producto anunciado.</li>
-                    <li>El precio debe expresarse en la moneda correspondiente y reflejar la intención real de venta.</li>
-                    <li>IGUALO se reserva el derecho de eliminar cualquier anuncio que considere fraudulento, engañoso o que infrinja estas condiciones.</li>
-                    <li>Un anuncio publicado no genera ningún derecho de permanencia: puede ser retirado en cualquier momento conforme a estas normas.</li>
-                </ul>
-            </section>
+<h2 id="transacciones">7. Tratos entre usuarios</h2>
+<p>Los acuerdos de compraventa o intercambio son <b>exclusivamente entre los usuarios</b>, quienes deciden el precio, la forma de pago y la entrega, y asumen los riesgos correspondientes. IGUALO recomienda revisar el artículo antes de pagar, encontrarse en lugares públicos y no enviar dinero por adelantado a desconocidos, pero <b>no garantiza</b> el resultado de ningún trato ni responde por incumplimientos, defectos, daños, pérdidas o fraudes cometidos por otros usuarios.</p>
 
-            <section class="legal-section legal-section-pro">
-                <span class="legal-pro-badge">★ PRO</span>
-                <h2>7. Cuenta Pro y Suscripción</h2>
-                <p>IGUALO ofrece un nivel de cuenta denominado "Pro", que otorga beneficios visuales y de visibilidad dentro de la plataforma, tales como una insignia distintiva en el perfil y la promoción de los anuncios del usuario, siempre que esta función se encuentre activa en la plataforma.</p>
-                <ul>
-                    <li><strong>Suscripción y renovación automática:</strong> al activar su cuenta Pro, usted acepta que el pago correspondiente se renovará automáticamente cada mes, hasta que cancele la suscripción desde la configuración de su cuenta.</li>
-                    <li><strong>Política de Cancelación:</strong> al cancelar su plan Pro, este no se renovará para el próximo ciclo. No se realizarán devoluciones de dinero por el período actual ya pagado, a menos que la cancelación ocurra dentro de las primeras 12 horas desde la activación y el pago sea anulado antes de nuestro período de facturación (días 23 al 25 de cada mes).</li>
-                    <li>Puede cancelar su suscripción Pro en cualquier momento desde la configuración de su cuenta; la cancelación no genera reembolsos salvo en el supuesto descrito en el punto anterior.</li>
-                    <li>IGUALO puede otorgar, suspender o revocar el estatus Pro de una cuenta en cualquier momento, especialmente en casos de incumplimiento de estas condiciones o de uso indebido de la plataforma, sin que ello genere derecho a reembolso.</li>
-                    <li>Al pasar de la cuenta Pro al plan Básico (gratuito) —ya sea por cancelación, vencimiento del ciclo pagado, o decisión de IGUALO— el usuario perderá de inmediato los beneficios asociados (insignia Pro y promoción de sus anuncios), sin que ello afecte la existencia ni el contenido de sus anuncios activos, los cuales permanecerán visibles bajo las condiciones normales del plan Básico.</li>
-                    <li>El estatus Pro no constituye una garantía de ventas, de un nivel mínimo de visibilidad ni de ningún resultado comercial.</li>
-                </ul>
-            </section>
-
-            <section class="legal-section">
-                <h2>8. Seguridad y Verificación</h2>
-                <p>Aunque IGUALO ofrece herramientas de verificación de identidad para aumentar la confianza entre usuarios, debe entenderse que:</p>
-                <ul>
-                    <li>La verificación no constituye una garantía absoluta de la identidad o las intenciones de un usuario.</li>
-                    <li>Los usuarios deben actuar con precaución y aplicar el sentido común en todas sus negociaciones.</li>
-                    <li>Recomendamos siempre realizar transacciones en lugares públicos y seguros.</li>
-                    <li>Nunca realice pagos por adelantado a desconocidos ni comparta información sensible.</li>
-                </ul>
-            </section>
-
-            <section class="legal-section">
-                <h2>9. Transacciones entre Usuarios</h2>
-                <p>IGUALO no participa en las transacciones entre usuarios y no es parte de los acuerdos comerciales. Los usuarios son los únicos responsables de:</p>
-                <ul>
-                    <li>Acordar los términos de la venta, incluyendo precio, forma de pago y entrega.</li>
-                    <li>Verificar la autenticidad y el estado del producto antes de pagar.</li>
-                    <li>Coordinar encuentros en lugares seguros.</li>
-                    <li>Cumplir con las obligaciones fiscales y legales derivadas de sus ventas.</li>
-                </ul>
-                <p>IGUALO no ofrece servicios de garantía, mediación de pagos ni resolución de disputas comerciales, aunque puede colaborar con las autoridades en caso de conductas ilícitas.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>10. Mensajería y Contenido Efímero</h2>
-                <p>IGUALO proporciona herramientas de mensajería privada, incluyendo funciones de contenido efímero (fotos de un solo uso). El usuario reconoce y acepta que:</p>
-                <ul>
-                    <li>El uso de estas herramientas es bajo su propia y exclusiva responsabilidad.</li>
-                    <li>IGUALO no supervisa, modera ni ejerce control editorial sobre el contenido compartido en chats privados.</li>
-                    <li>No nos hacemos responsables por el mal uso, acoso, envío de contenido inapropiado o cualquier daño derivado de la comunicación entre usuarios.</li>
-                    <li>La función de "un solo uso" es una medida de privacidad técnica, pero no garantiza que el destinatario no pueda capturar el contenido por otros medios (como fotografías externas).</li>
-                    <li>El envío de contenido ilegal, amenazante o difamatorio a través de la mensajería está prohibido y puede conllevar la suspensión de la cuenta.</li>
-                </ul>
-            </section>
-
-            <section class="legal-section">
-                <h2>11. Suspensión y Cancelación de Cuentas</h2>
-                <p>IGUALO se reserva el derecho de suspender o cancelar cuentas, de forma temporal o definitiva, cuando se detecte o se informe de un incumplimiento de estas condiciones, incluyendo:</p>
-                <ul>
-                    <li>Publicación de contenido prohibido o ilegal.</li>
-                    <li>Conducta fraudulenta o engañosa.</li>
-                    <li>Recepción de múltiples reportes fundados de otros usuarios.</li>
-                    <li>Uso de la plataforma para actividades delictivas.</li>
-                    <li>Cualquier otro comportamiento que ponga en riesgo la comunidad.</li>
-                </ul>
-                <p>El usuario también puede cancelar su cuenta en cualquier momento desde la configuración de su perfil o contactando con nuestro equipo de soporte.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>12. Limitación de Responsabilidad</h2>
-                <p>En la máxima medida permitida por la ley de la República de Nicaragua, IGUALO no será responsable por:</p>
-                <ul>
-                    <li>Las estafas, engaños o incumplimientos cometidos por otros usuarios.</li>
-                    <li>Los artículos defectuosos, dañados o que no coincidan con la descripción.</li>
-                    <li>Las pérdidas económicas o de oportunidad derivadas de transacciones entre usuarios.</li>
-                    <li>Los daños directos o indirectos causados por el uso o la imposibilidad de uso de la plataforma.</li>
-                    <li>El contenido compartido por los usuarios en anuncios o mensajería.</li>
-                </ul>
-                <p>La Plataforma únicamente actúa como intermediario tecnológico y no ofrece ninguna garantía expresa o implícita sobre los productos anunciados.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>13. Propiedad Intelectual</h2>
-                <p>El nombre "IGUALO", su logotipo, diseño de interfaz y todos los contenidos propios de la plataforma están protegidos por las leyes de propiedad intelectual. Queda prohibido el uso de estos elementos sin autorización previa por escrito.</p>
-                <p>Los contenidos publicados por los usuarios (fotos, descripciones, comentarios) pertenecen a sus respectivos autores, quienes otorgan a IGUALO una licencia de uso limitada para operar la plataforma.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>14. Modificaciones de los Términos</h2>
-                <p>IGUALO puede modificar estos Términos y Condiciones en cualquier momento. Las modificaciones se publicarán en esta página y entrarán en vigor desde su publicación.</p>
-                <p>El uso continuado de la plataforma tras la publicación de cambios implica la aceptación de los nuevos términos. Si no está de acuerdo con los cambios, deberá dejar de utilizar el servicio.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>15. Legislación Aplicable</h2>
-                <p>Estos Términos y Condiciones se rigen por las leyes de la República de Nicaragua, país para el cual el servicio está destinado. Para cualquier controversia derivada de su uso, se aplicará la normativa vigente de Nicaragua, incluyendo de manera enunciativa y no limitativa:</p>
-                <ul>
-                    <li><strong>Ley N.º 787, Ley de Protección de Datos Personales</strong>, y su Reglamento, en cuanto al tratamiento de los datos personales de los usuarios de la Plataforma.</li>
-                    <li><strong>Ley N.º 842, Ley de Protección de los Derechos de las Personas Consumidoras y Usuarias</strong>, en cuanto a las relaciones de consumo derivadas del uso de la cuenta Pro y demás servicios ofrecidos.</li>
-                    <li><strong>Código de Comercio de la República de Nicaragua</strong>, respecto de los actos y transacciones de naturaleza comercial realizados a través de la Plataforma.</li>
-                    <li><strong>Código Civil de la República de Nicaragua</strong>, en lo relativo a la formación, validez e interpretación de los contratos derivados de la aceptación de estos Términos.</li>
-                    <li><strong>Código Penal de la República de Nicaragua (Ley N.º 641)</strong>, respecto de las conductas ilícitas descritas en la Sección 5 de este documento.</li>
-                </ul>
-                <p>Cualquier controversia, reclamo o disputa relacionada con estos Términos y Condiciones o con el uso de la Plataforma será sometida a la jurisdicción de los tribunales competentes de la República de Nicaragua.</p>
-            </section>
-
-            <section class="legal-section">
-                <h2>16. Contacto</h2>
-                <p>Si tiene preguntas sobre estos Términos y Condiciones, puede contactarnos:</p>
-                <ul>
-                    <li><strong>Correo electrónico:</strong> Euskodev@gmail.com</li>
-                    <li><strong>Formulario de soporte:</strong> dentro de la plataforma, en el menú "Sugerencias".</li>
-                </ul>
-                <p>Estamos para ayudarte a resolver cualquier duda sobre el funcionamiento y las normas de la plataforma.</p>
-            </section>
-        </article>
-
-        <footer class="legal-footer">
-            <p>¿Tienes dudas sobre estos términos? <a href="mailto:Euskodev@gmail.com">Contacta con nuestro equipo legal</a></p>
-        </footer>
-    </div>
+<h2 id="pagos">8. Servicios opcionales de pago: fichas y plan PRO</h2>
+<div class="lg-box lg-box-teal">
+  <p><b>Publicar y usar IGUALO es gratis.</b> Las fichas y el plan PRO son servicios <b>totalmente opcionales</b>. IGUALO no exige a nadie comprar fichas ni suscribirse, y no condiciona el uso básico de la Plataforma a ningún pago.</p>
 </div>
 
-<style>
-    .legal-fluid-wrapper {
-        background: #0a0b10;
-        min-height: 100vh;
-        padding: 100px 20px;
-        color: #fff;
-        font-family: 'Space Grotesk', sans-serif;
-    }
+<h3>8.1 Fichas ✦</h3>
+<ul>
+  <li>Las fichas se compran con un <b>pago único</b>: no son una suscripción ni generan cobros recurrentes.</li>
+  <li>Sirven para activar «impulsos» de visibilidad (destacado, subir al inicio, portada, etiqueta «Urge»). Un impulso <b>no garantiza</b> ventas, mensajes ni una cantidad determinada de visitas.</li>
+  <li>Las fichas <b>no tienen valor monetario</b>, no son dinero electrónico, no se canjean por efectivo, son personales e intransferibles y no vencen mientras la cuenta exista.</li>
+  <li>Las fichas usadas y los impulsos activados no son reembolsables. Las compras solo se reembolsan cuando la ley lo exija o en caso de cobro duplicado o erróneo comprobado.</li>
+  <li>Si un anuncio impulsado se retira por incumplir estos Términos, el impulso se pierde sin derecho a devolución.</li>
+  <li>IGUALO puede regalar fichas en promociones (por ejemplo, al registrarse o verificar la identidad) y modificar o terminar esas promociones en cualquier momento.</li>
+</ul>
 
-    .legal-container {
-        max-width: 800px;
-        margin: 0 auto;
-    }
+<h3>8.2 Plan PRO</h3>
+<ul>
+  <li>Es una <b>suscripción mensual voluntaria</b> que se renueva automáticamente hasta que usted la cancele.</li>
+  <li>Puede <b>cancelarla en cualquier momento</b> desde Configuración → Plan y fichas, o directamente desde su cuenta de PayPal o el recibo de Stripe. Al cancelar, el plan no se renueva y conserva los beneficios hasta el final del período ya pagado.</li>
+  <li>No se reembolsa el período en curso, salvo que la cancelación ocurra dentro de las primeras 12 horas desde la activación, o cuando la ley lo exija.</li>
+  <li>El plan PRO no garantiza resultados comerciales. IGUALO puede retirar el estatus PRO por incumplimiento de estos Términos, sin reembolso.</li>
+</ul>
 
-    .legal-header {
-        text-align: center;
-        margin-bottom: 80px;
-    }
+<h3>8.3 Proveedores de pago externos</h3>
+<p>Los pagos con tarjeta, <b>Apple Pay</b> y <b>Google Pay</b> los procesa <b>Stripe</b>, y los pagos con cuenta PayPal los procesa <b>PayPal</b>. El pago se realiza en las páginas de esos proveedores, sujeto a sus propios términos y políticas de privacidad. IGUALO <b>no recibe ni almacena</b> números de tarjeta, códigos de seguridad ni credenciales bancarias, y <b>no es responsable</b> de fallos, demoras, rechazos, retenciones, comisiones o decisiones de dichos proveedores ni de su banco emisor.</p>
 
-    .legal-title {
-        font-size: 3.5rem;
-        font-weight: 800;
-        letter-spacing: -2px;
-        margin-bottom: 20px;
-        background: linear-gradient(to right, #fff, #22c55e);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
+<h3>8.4 Transferencias bancarias</h3>
+<ul>
+  <li>Las únicas cuentas válidas para pagar fichas son las que se muestran <b>en la página de su pedido dentro de IGUALO</b>.</li>
+  <li><b>IGUALO nunca le pedirá</b> que transfiera a una cuenta personal, ni que pague por chat, por WhatsApp de terceros o por enlaces enviados por otros usuarios. Tampoco le pedirá contraseñas, PIN ni códigos de su banco.</li>
+  <li>IGUALO no es responsable de transferencias hechas a cuentas distintas de las publicadas en su pedido, de errores en el número de cuenta o el monto ingresados por usted, de comisiones de su banco, ni de pagos a personas que se hagan pasar por IGUALO.</li>
+  <li>Las fichas se acreditan cuando IGUALO confirma la recepción del pago. Enviar un comprobante no equivale a la confirmación.</li>
+</ul>
 
-    .legal-meta {
-        color: rgba(255,255,255,0.4);
-        font-size: 0.9rem;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-    }
+<h3>8.5 Precios</h3>
+<p>Los precios de las fichas y del plan PRO se cobran en dólares estadounidenses (US$). El monto en córdobas que se muestra es una referencia aproximada. IGUALO puede cambiar los precios en cualquier momento; los cambios no afectan a compras ya realizadas.</p>
 
-    .legal-content {
-        line-height: 1.8;
-        font-size: 1.1rem;
-        color: rgba(255,255,255,0.8);
-        text-align: justify;
-    }
+<h2 id="mensajes">9. Mensajería y conservación de conversaciones</h2>
+<ul>
+  <li>Las conversaciones son privadas entre sus participantes. IGUALO <b>no las lee ni las modera de forma rutinaria</b>, pero puede revisarlas cuando un usuario las reporte, para investigar fraudes o abusos, o para cumplir con la ley.</li>
+  <li>Cuando usted elimina un mensaje o una conversación, deja de verse en la Plataforma. Sin embargo, <b>IGUALO conserva internamente una copia</b> de las conversaciones, incluidos los mensajes eliminados y las versiones anteriores de los mensajes editados, durante <b>hasta 12 meses</b>. Vencido ese plazo, las copias se eliminan de forma definitiva, salvo que exista un requerimiento vigente de una autoridad.</li>
+  <li>Esta conservación tiene como única finalidad <b>atender requerimientos de autoridades judiciales, del Ministerio Público o de la Policía</b> formulados conforme a la ley, y prevenir o investigar fraudes. El acceso está restringido al personal autorizado de IGUALO.</li>
+  <li>IGUALO <b>colaborará con las autoridades competentes</b> cuando reciba un requerimiento válido, y podrá entregar la información que la ley le permita o le obligue a entregar.</li>
+  <li>La función de fotos «de un solo uso» es una medida técnica de privacidad dentro de la Plataforma, pero no impide que el destinatario capture el contenido por otros medios.</li>
+</ul>
 
-    .legal-section {
-        margin-bottom: 50px;
-    }
+<h2 id="verificacion">10. Verificación de identidad</h2>
+<p>La verificación es opcional. El sello «Verificado» indica que IGUALO revisó una selfie del usuario. <b>No es una garantía</b> de su identidad, solvencia, honestidad ni de la calidad de lo que ofrece. Siga actuando con precaución en todos sus tratos.</p>
 
-    .legal-section h2 {
-        color: var(--primary);
-        font-size: 1.5rem;
-        margin-bottom: 20px;
-        font-weight: 700;
-    }
+<h2 id="moderacion">11. Reportes, moderación y suspensión</h2>
+<p>Cualquier usuario puede reportar anuncios y perfiles. IGUALO puede, a su criterio y sin aviso previo, retirar contenido, limitar funciones, retirar impulsos o el plan PRO, y suspender o cancelar cuentas que incumplan estos Términos o pongan en riesgo a la comunidad, sin que ello genere derecho a compensación o reembolso. Usted puede solicitar el cierre de su cuenta en cualquier momento escribiendo a Soporte.</p>
 
-    .legal-section p {
-        margin-bottom: 20px;
-    }
+<h2 id="responsabilidad">12. Limitación de responsabilidad</h2>
+<p>En la <b>máxima medida permitida por la legislación de la República de Nicaragua</b>, IGUALO, sus titulares, colaboradores y proveedores <b>no serán responsables, civil ni administrativamente</b>, por:</p>
+<ul>
+  <li>Los tratos entre usuarios y sus consecuencias: incumplimientos, estafas, artículos defectuosos, falsos, ilegales o distintos a lo anunciado, daños, lesiones o pérdidas.</li>
+  <li>El contenido publicado o enviado por los usuarios en anuncios, perfiles, historias o mensajes.</li>
+  <li>Los pagos entre usuarios y los pagos procesados por proveedores externos (Stripe, PayPal, Apple Pay, Google Pay, bancos).</li>
+  <li>Las transferencias realizadas a cuentas distintas de las publicadas en el pedido, o con datos incorrectos.</li>
+  <li>Las interrupciones, errores, pérdidas de datos o la falta de disponibilidad de la Plataforma.</li>
+  <li>Las ganancias, ventas u oportunidades que usted deje de obtener.</li>
+</ul>
+<p>En cualquier caso, si una autoridad competente determinara alguna responsabilidad de IGUALO, esta se limitará al monto efectivamente pagado por usted a IGUALO durante los 3 meses anteriores al hecho que la origine. Nada en estos Términos limita los derechos que la ley reconoce de forma irrenunciable a las personas consumidoras.</p>
 
-    .legal-section-pro {
-        position: relative;
-        background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(245, 158, 11, 0.02));
-        border: 1px solid rgba(245, 158, 11, 0.35);
-        border-radius: 16px;
-        padding: 30px 30px 10px;
-    }
+<h2 id="indemnidad">13. Indemnidad</h2>
+<p>Usted se compromete a mantener indemne a IGUALO frente a cualquier reclamo, sanción, daño o gasto (incluidos honorarios legales razonables) que se derive de sus anuncios, de sus mensajes, de sus tratos con otros usuarios o del incumplimiento de estos Términos o de la ley.</p>
 
-    .legal-section-pro h2 {
-        color: #F59E0B;
-    }
+<h2 id="propiedad">14. Propiedad intelectual</h2>
+<p>La marca IGUALO, su logotipo, su diseño y su código son propiedad de sus titulares. Los contenidos que publican los usuarios les pertenecen, sin perjuicio de la licencia otorgada en la sección 4.</p>
 
-    .legal-pro-badge {
-        position: absolute;
-        top: -14px;
-        right: 24px;
-        background: linear-gradient(135deg, #FDE047, #F59E0B);
-        color: #1F2937;
-        font-size: 0.75rem;
-        font-weight: 900;
-        letter-spacing: 1px;
-        padding: 5px 14px;
-        border-radius: 999px;
-        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
-    }
+<h2 id="cambios">15. Cambios en estos Términos</h2>
+<p>IGUALO puede modificar estos Términos. Los cambios se publicarán en esta página con su fecha de actualización y, si son importantes, se informarán dentro de la Plataforma. El uso continuado después de la publicación implica su aceptación.</p>
 
-    .legal-section ul {
-        margin: 0 0 20px 20px;
-        padding: 0;
-    }
+<h2 id="ley">16. Ley aplicable y jurisdicción</h2>
+<p>Estos Términos se rigen por las leyes de la República de Nicaragua, entre ellas la Ley N.º 787, de Protección de Datos Personales; la Ley N.º 842, de Protección de los Derechos de las Personas Consumidoras y Usuarias; el Código de Comercio, el Código Civil y el Código Penal (Ley N.º 641). Cualquier controversia se someterá a los tribunales competentes de la República de Nicaragua.</p>
 
-    .legal-section li {
-        margin-bottom: 10px;
-    }
-
-    .legal-section a {
-        color: var(--primary);
-        text-decoration: none;
-        font-weight: 600;
-    }
-
-    .legal-footer {
-        margin-top: 100px;
-        padding-top: 40px;
-        border-top: 1px solid rgba(255,255,255,0.1);
-        text-align: center;
-        color: rgba(255,255,255,0.4);
-        font-size: 0.95rem;
-    }
-
-    .legal-footer a {
-        color: var(--primary);
-        text-decoration: none;
-        font-weight: 600;
-    }
-
-    @media (max-width: 768px) {
-        .legal-title { font-size: 2.5rem; }
-        .legal-fluid-wrapper { padding: 60px 20px; }
-    }
-</style>
+<h2 id="contacto">17. Contacto</h2>
+<p>Dentro de la Plataforma: <a href="{% url 'support' %}">Soporte</a>.</p>
 {% endblock %}

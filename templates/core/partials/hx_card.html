@@ -1,0 +1,43 @@
+{% load static home_tags %}{# Tarjeta de anuncio de la home. Params: l (Listing), seller (bool), big (bool) #}
+<article class="hx-card{% if l.is_reserved %} is-reserved{% endif %}{% if system_payments_enabled and l.is_featured_paid or system_payments_enabled and l.user.profile.is_pro %} is-promoted{% endif %}" data-cat="{{ l.category.slug }}" style="--c: {{ l.category|catcolor }}"{% if not nofx %} data-reveal{% endif %}>
+  <a class="hx-card-link" href="{{ l.get_absolute_url }}" aria-label="{{ l.title }}"></a>
+  <div class="hx-card-media">
+    {% if l.image %}
+      <img src="{% if big %}{{ l.get_medium }}{% else %}{{ l.get_thumb }}{% endif %}" alt="{{ l.title }}" loading="lazy" decoding="async">
+    {% else %}
+      <div class="hx-ph" aria-hidden="true">{{ l.category.icon }}</div>
+    {% endif %}
+    {% if l.is_reserved %}<span class="hx-reserved" title="El vendedor está cerrando el trato con alguien">🤝 Reservado</span>{% endif %}
+    <div class="hx-badges">
+      {% if system_payments_enabled and l.is_featured_paid or system_payments_enabled and l.user.profile.is_pro %}<span class="hx-badge hx-badge-feat">★ Destacado</span>
+      {% elif l.created_at|is_recent %}<span class="hx-badge hx-badge-new">Reciente</span>{% endif %}
+      {% if system_payments_enabled and l.urgent_until|still_active %}<span class="hx-badge hx-badge-urgent">🔥 Urge</span>
+      {% elif l.condition %}<span class="hx-badge hx-badge-cond">{{ l.get_condition_display }}</span>{% endif %}
+    </div>
+    {% if l.photo_n and l.photo_n > 1 %}<span class="hx-photos"><i data-lucide="camera"></i>{{ l.photo_n }}</span>{% endif %}
+  </div>
+  {% if user.is_authenticated %}
+    <button type="button" class="hx-fav{% if l.id in fav_ids %} is-on{% endif %}" data-fav="{% url 'toggle_favorite' l.id %}" aria-pressed="{% if l.id in fav_ids %}true{% else %}false{% endif %}" aria-label="Guardar en favoritos"><i data-lucide="heart"></i></button>
+  {% else %}
+    <a class="hx-fav" href="{% url 'account_login' %}?next=/" aria-label="Inicia sesión para guardar"><i data-lucide="heart"></i></a>
+  {% endif %}
+  <a class="hx-share" href="{{ l|wa_share:site_url }}" target="_blank" rel="noopener" aria-label="Compartir por WhatsApp" title="Compartir por WhatsApp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.2h.01c5.46 0 9.91-4.45 9.91-9.91A9.85 9.85 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 8.24 8.25c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.15.16-.29.18-.54.06-.25-.12-1.04-.38-1.99-1.22-.73-.66-1.23-1.46-1.37-1.71-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.42h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
+  </a>
+  <div class="hx-card-body">
+    <div class="hx-price{% if l.is_negotiable or not l.price %} is-neg{% endif %}">{{ l|cprice }}</div>
+    <h3 class="hx-title">{{ l.title }}</h3>
+    <div class="hx-meta">
+      <span><i data-lucide="map-pin"></i>{% if l.city %}{{ l.city.name }}{% else %}{{ l.location|truncatechars:18 }}{% endif %}</span>
+      <span class="hx-hide-xs">{{ l.created_at|ago }}</span>
+    </div>
+    {% if seller %}
+    <div class="hx-seller">
+      <span class="hx-avatar">{% if l.user.profile.has_avatar_file %}<img src="{{ l.user.profile.avatar.url }}" alt="" loading="lazy">{% else %}{{ l.user|initials }}{% endif %}</span>
+      <span>{{ l.user.first_name|default:l.user.username|truncatechars:14 }}</span>
+      {% if l.user.profile.is_verified %}<i data-lucide="badge-check" class="hx-verified"></i>{% endif %}
+      {% if l.user.profile.reviews_count %}<span class="hx-rating" title="{{ l.user.profile.reviews_count }} opinión{{ l.user.profile.reviews_count|pluralize:'es' }}"><i data-lucide="star"></i>{{ l.user.profile.rating|floatformat:1 }}</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</article>

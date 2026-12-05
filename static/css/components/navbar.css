@@ -220,6 +220,11 @@
         left: 0;
     }
 
+    /* Hamburguesa -> X al abrir */
+    .cmp-navbar-toggle.is-active span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
+    .cmp-navbar-toggle.is-active span:nth-child(2) { opacity: 0; }
+    .cmp-navbar-toggle.is-active span:nth-child(3) { transform: translateY(-7.5px) rotate(-45deg); }
+
     .cmp-navbar-menu a,
     .dropdown-trigger,
     .report-bug-trigger {

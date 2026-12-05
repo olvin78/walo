@@ -201,6 +201,7 @@ class ListingSummarySerializer(serializers.ModelSerializer):
             "subcategory",
             "location",
             "is_promoted",
+            "is_reserved",
             "is_negotiable",
             "city",
             "department",
@@ -281,7 +282,23 @@ class ListingDetailSerializer(ListingSummarySerializer):
             "payment_methods",
             "latitude",
             "longitude",
+            "views_count",
+            "favorites_count",
+            "featured_until",
+            "is_urgent",
         )
+
+    views_count = serializers.IntegerField(read_only=True)
+    favorites_count = serializers.SerializerMethodField()
+    featured_until = serializers.DateTimeField(read_only=True)
+    is_urgent = serializers.SerializerMethodField()
+
+    def get_favorites_count(self, obj):
+        return obj.favorites.count()
+
+    def get_is_urgent(self, obj):
+        from django.utils import timezone
+        return bool(obj.urgent_until and obj.urgent_until > timezone.now())
 
     def get_images(self, obj):
         images = list(obj.images.all())
@@ -321,6 +338,7 @@ class ListingWriteSerializer(serializers.ModelSerializer):
             "location",
             "is_active",
             "status",
+            "is_reserved",
             "is_negotiable",
             "payment_methods",
             "latitude",

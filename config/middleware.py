@@ -1,5 +1,5 @@
 import logging
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from django.conf import settings
 from django.shortcuts import redirect
@@ -49,6 +49,34 @@ class HostRedirectMiddleware:
             protocol = getattr(settings, "ACCOUNT_DEFAULT_HTTP_PROTOCOL", "http")
             target = f"{protocol}://localhost:8000{request.get_full_path()}"
             return redirect(target)
+        return self.get_response(request)
+
+
+class CanonicalHostMiddleware:
+    """SEO: force canonical scheme/host (https + apex domain) in production."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if settings.DEBUG:
+            return self.get_response(request)
+
+        canonical = urlparse(getattr(settings, "PUBLIC_BASE_URL", "https://igualo.com"))
+        canonical_host = canonical.hostname
+        if not canonical_host:
+            return self.get_response(request)
+
+        request_host = request.get_host().split(":")[0].lower()
+        canonical_scheme = canonical.scheme or "https"
+        needs_host = request_host != canonical_host
+        forwarded_proto = request.META.get("HTTP_X_FORWARDED_PROTO", "").split(",")[0].strip().lower()
+        current_scheme = forwarded_proto or request.scheme
+        needs_scheme = current_scheme != canonical_scheme
+
+        if needs_host or needs_scheme:
+            return redirect(f"{canonical_scheme}://{canonical_host}{request.get_full_path()}", permanent=True)
+
         return self.get_response(request)
 
 

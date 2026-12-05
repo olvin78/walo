@@ -1,341 +1,271 @@
 {% extends "base.html" %}
-{% load static %}
-{% load system_alert_tags %}
+{% load static home_tags %}
 
-{% block title %}Perfil de {{ profile_user.username }} | Igualo Fluido{% endblock %}
-
-{% block og_title %}{{ profile_user.username }} en Igualo{% endblock %}
+{% block title %}{{ profile_user|display_name }} (@{{ profile_user.username }}) | Igualo{% endblock %}
+{% block meta_description %}{% if profile.bio %}{{ profile.bio|truncatechars:150 }}{% else %}Anuncios y opiniones de {{ profile_user|display_name }} en IGUALO, el marketplace de Nicaragua.{% endif %}{% endblock %}
+{% block robots %}{% if seo_noindex %}noindex, follow{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_title %}{{ profile_user|display_name }} en Igualo{% endblock %}
 {% block og_type %}profile{% endblock %}
-{% block og_description %}{% if profile_user.profile.bio %}{{ profile_user.profile.bio|truncatechars:140 }}{% else %}Perfil de {{ profile_user.username }} en Igualo. Ver sus anuncios, opiniones y valoraciones.{% endif %}{% endblock %}
-{% block og_image %}{% if profile_user.profile.has_avatar_file %}{{ request.scheme }}://{{ request.get_host }}{{ profile_user.profile.avatar.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
-{% block og_image_alt %}Perfil de {{ profile_user.username }} en Igualo{% endblock %}
+{% block og_description %}{% if profile.bio %}{{ profile.bio|truncatechars:140 }}{% else %}Perfil de {{ profile_user|display_name }} en Igualo. Ver sus anuncios, opiniones y valoraciones.{% endif %}{% endblock %}
+{% block og_image %}{% if profile.has_avatar_file %}{{ request.scheme }}://{{ request.get_host }}{{ profile.avatar.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block og_image_alt %}Perfil de {{ profile_user|display_name }} en Igualo{% endblock %}
+{% block body_class %}page-home page-profile-v2{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/pages/profile.css' %}">
+<link rel="stylesheet" href="{% static 'css/components/report.css' %}">
+{% endblock %}
 
 {% block content %}
-<div class="pro-fluid-wrapper" style="padding-bottom: 80px;">
-    <!-- Hero Stage (Simple Gradient) -->
-    <div class="pro-fluid-hero">
-        <div class="pro-fluid-bg"></div>
+{% with name=profile_user|display_name %}
+<div class="hx pf" id="hx">
+
+  {# ============================== CABECERA ============================== #}
+  <header class="pf-hero">
+    <div class="pf-cover{% if profile.has_cover_file %} has-img{% endif %}">
+      {% if profile.has_cover_file %}<img src="{{ profile.cover_image.url }}" alt="">{% endif %}
     </div>
+    <div class="hx-wrap">
+      <div class="pf-id">
+        <span class="pf-avatar{% if profile.is_verified %} is-verified{% endif %}">
+          {% if profile.has_avatar_file %}<img src="{{ profile.avatar.url }}" alt="Foto de {{ name }}">{% else %}{{ name|first|upper }}{% endif %}
+        </span>
 
-    <div class="pro-fluid-content">
-        <!-- HEADER FLUIDO: Todo en una sola sección sin cajas -->
-        <div class="pro-fluid-header">
-            <div class="pro-fluid-avatar-zone">
-                <div class="fluid-avatar">
-                    {% if profile_user.profile.has_avatar_file %}
-                        <img src="{{ profile_user.profile.avatar.url }}" alt="{{ profile_user.username }}" loading="lazy" decoding="async">
-                    {% else %}
-                        <div class="fluid-avatar-abbr">{{ profile_user.username|slice:":1"|upper }}</div>
-                    {% endif %}
-                    {% if profile_user.is_active %}<div class="fluid-online"></div>{% endif %}
-                </div>
-            </div>
-
-            <div class="pro-fluid-info-zone">
-                <div class="fluid-name-row">
-                    <h1 class="fluid-name">{{ profile_user.username }}</h1>
-                    {% if profile_user.profile.is_verified %}
-                        <span class="fluid-verified">✓ Verificado</span>
-                    {% endif %}
-                    {% if system_payments_enabled and profile_user.profile.is_pro %}
-                        <span class="fluid-pro-badge">Pro</span>
-                    {% endif %}
-                </div>
-                
-                <div class="fluid-meta">
-                    <span class="fluid-loc">📍 {{ profile_user.profile.location|default:"Nicaragua" }}</span>
-                    {% if profile_user.profile.phone %}
-                        <span class="fluid-sep">•</span>
-                        <span class="fluid-phone">📱 {{ profile_user.profile.phone|format_phone }}</span>
-                    {% endif %}
-                    <span class="fluid-sep">•</span>
-                    <span class="fluid-date">Miembro desde {{ profile_user.date_joined|date:"Y" }}</span>
-                </div>
-
-                <div class="fluid-rating-zone">
-                    <div class="fluid-stars" id="starsContainer">
-                        {% for i in "12345" %}
-                            <span class="f-star {% if forloop.counter <= avg_rating %}active{% endif %}" 
-                                  onclick="setRating({{ forloop.counter }})"
-                                  onmouseover="hoverStars({{ forloop.counter }})"
-                                  onmouseout="resetStars()">★</span>
-                        {% endfor %}
-                    </div>
-                    <span class="f-rating-label"><b id="avgRating">{{ avg_rating }}</b> (<span id="countReviews">{{ reviews_count }}</span> opiniones)</span>
-                </div>
-
-                <div class="fluid-bio">
-                    <p>{{ profile_user.profile.bio|default:"Este vendedor prefiere la discreción. Contacta para más detalles." }}</p>
-                </div>
-
-                <div class="fluid-actions">
-                    {% if request.user.is_authenticated and request.user != profile_user %}
-                        {% if request.user in profile_user.profile.followers.all %}
-                            <button id="btnFollow" class="f-btn ghost" onclick="handleFollowToggle()">Siguiendo</button>
-                        {% else %}
-                            <button id="btnFollow" class="f-btn solid" onclick="handleFollowToggle()">Seguir</button>
-                        {% endif %}
-                        <a href="{% url 'start_direct_chat' profile_user.username %}" class="f-btn outline">Mensaje</a>
-                    {% elif request.user == profile_user %}
-                        <a href="{% url 'edit_profile' %}" class="f-btn outline">Editar mi perfil</a>
-                        {% if system_payments_enabled and not profile_user.profile.is_pro %}
-                        <a href="{% url 'home' %}#soluciones-pro" class="f-btn pro-cta pro-cta-hidden-check">Hazme Pro <span class="pro-cta-badge">★</span></a>
-                        {% endif %}
-                    {% endif %}
-                </div>
-            </div>
+        <div class="pf-main">
+          <h1>{{ name }}
+            {% if profile.is_verified %}<span class="pf-badge pf-badge--ok" title="Identidad verificada"><i data-lucide="badge-check"></i> Verificado</span>{% endif %}
+            {% if system_payments_enabled and profile.is_pro %}<span class="pf-badge pf-badge--pro">★ PRO</span>{% endif %}
+          </h1>
+          <p class="pf-handle">@{{ profile_user.username }}</p>
+          <ul class="pf-facts">
+            {% if profile.location %}<li><i data-lucide="map-pin"></i> {{ profile.location }}</li>{% endif %}
+            <li><i data-lucide="calendar"></i> En IGUALO desde {{ profile_user.date_joined|date:"F Y"|lower }}</li>
+            {% if reviews_count %}<li><i data-lucide="star"></i> {{ avg_rating }} · {{ reviews_count }} {% if reviews_count == 1 %}opinión{% else %}opiniones{% endif %}</li>{% endif %}
+          </ul>
+          {% if profile.bio %}<p class="pf-bio">{{ profile.bio }}</p>{% elif is_owner %}<p class="pf-bio pf-bio--empty">Contale a los compradores quién sos y qué vendés. <a href="{% url 'edit_profile' %}">Agregar descripción</a></p>{% endif %}
         </div>
 
-        <!-- STATS FLUIDAS -->
-        <div class="pro-fluid-stats">
-            <div class="f-stat"><b>{{ listings.count }}</b><span>Publicaciones</span></div>
-            <div class="f-stat"><b id="followersCount">{{ profile_user.profile.followers.count }}</b><span>Seguidores</span></div>
-            <div class="f-stat"><b>{{ profile_user.following.count }}</b><span>Siguiendo</span></div>
-        </div>
-
-        <div class="fluid-divider"></div>
-
-        <!-- LISTADO (MISMO FORMATO HOME) -->
-        <div class="pro-fluid-listings">
-            <h2 class="fluid-section-title">Publicaciones recientes</h2>
-            <div class="products-grid">
-                {% for list in listings %}
-                <a href="{{ list.get_absolute_url }}" class="product-card{% if list.is_promoted %} promoted-card{% endif %}" style="position: relative; display: block;">
-                    <div class="product-img-wrapper">
-                        {% if list.is_promoted %}
-                        <div class="featured-badge-pro" title="Anuncio Priorizado">
-                            <span class="star-icon">★</span>
-                        </div>
-                        {% endif %}
-                        {% if list.image %}
-                        <img src="{{ list.get_thumb }}" alt="{{ list.title }} en {{ list.location }}" class="product-img" loading="lazy" decoding="async" width="400" height="400">
-                        {% else %}
-                        <img src="{% static 'img/hero_bg.png' %}" alt="Sin imagen" class="product-img" loading="lazy">
-                        {% endif %}
-                    </div>
-                    <div class="product-info">
-                        <div class="product-price">{{ list.display_price }}</div>
-                        <div class="product-title">{{ list.title }}</div>
-                        <div class="product-footer">
-                            <span class="product-location">📍 {{ list.location }}</span>
-                        </div>
-                    </div>
-                </a>
-                {% empty %}
-                <p class="f-empty">Aún no hay anuncios publicados.</p>
-                {% endfor %}
+        <div class="pf-actions">
+          {% if is_owner %}
+            <a class="pf-btn pf-btn-primary" href="{% url 'edit_profile' %}"><i data-lucide="pencil"></i> Editar perfil</a>
+            <a class="pf-btn" href="{% url 'my_listings' %}"><i data-lucide="package"></i> Mis anuncios</a>
+            <button type="button" class="pf-btn pf-icon" data-pf-share aria-label="Compartir perfil"><i data-lucide="share-2"></i></button>
+          {% elif user.is_authenticated %}
+            <a class="pf-btn pf-btn-primary" href="{% url 'start_direct_chat' profile_user.username %}"><i data-lucide="message-circle"></i> Mensaje</a>
+            <button type="button" class="pf-btn{% if is_following %} is-on{% endif %}" data-pf-follow aria-pressed="{% if is_following %}true{% else %}false{% endif %}">
+              <i data-lucide="{% if is_following %}user-check{% else %}user-plus{% endif %}"></i> <span>{% if is_following %}Siguiendo{% else %}Seguir{% endif %}</span>
+            </button>
+            <div class="pf-more">
+              <button type="button" class="pf-btn pf-icon" data-pf-more aria-label="Más opciones" aria-haspopup="true"><i data-lucide="more-horizontal"></i></button>
+              <div class="pf-menu" data-pf-menu hidden>
+                <button type="button" data-pf-share><i data-lucide="share-2"></i> Compartir perfil</button>
+                {% if can_review %}<button type="button" data-pf-rate-open><i data-lucide="star"></i> {% if my_review %}Cambiar mi opinión{% else %}Calificar{% endif %}</button>{% endif %}
+                <button type="button" class="is-danger" data-report-open><i data-lucide="flag"></i> Reportar perfil</button>
+              </div>
             </div>
+          {% else %}
+            <a class="pf-btn pf-btn-primary" href="{% url 'account_login' %}?next={{ request.path|urlencode }}"><i data-lucide="message-circle"></i> Mensaje</a>
+            <a class="pf-btn" href="{% url 'account_login' %}?next={{ request.path|urlencode }}"><i data-lucide="user-plus"></i> Seguir</a>
+          {% endif %}
         </div>
+      </div>
+
     </div>
+  </header>
+
+  {# ============================== CONTENIDO ============================== #}
+  <div class="hx-wrap pf-body">
+
+    {# ---- Anuncios ---- #}
+    <section class="pf-pane" data-pf-pane="ads">
+      {% if listings %}
+        {% if listing_categories|length > 1 %}
+        <div class="hx-tabs">
+          <button class="hx-tab is-active" type="button" data-tab="">Todo</button>
+          {% for c in listing_categories %}<button class="hx-tab" type="button" data-tab="{{ c.slug }}">{{ c.icon }} {{ c.name }}</button>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="hx-grid" data-feed>
+          {% for l in listings %}{% include "core/partials/hx_card.html" with l=l nofx=True %}{% endfor %}
+        </div>
+      {% else %}
+        <div class="pf-empty">
+          <span class="pf-empty-ic"><i data-lucide="package-open"></i></span>
+          {% if is_owner %}
+            <b>Todavía no publicaste nada</b><p>Publicar es gratis y toma menos de un minuto.</p>
+            <a class="pf-btn pf-btn-primary" href="{% url 'create_listing' %}"><i data-lucide="plus"></i> Publicar anuncio</a>
+          {% else %}
+            <b>{{ name }} no tiene anuncios activos</b><p>Seguilo para enterarte cuando publique algo nuevo.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    {# ---- Opiniones (solo de gente que chateó de verdad) ---- #}
+    <section class="pf-reviews" id="opiniones">
+      <div class="pf-reviews-head">
+        <div>
+          <h2>Opiniones</h2>
+          {% if reviews_count %}
+          <p><span class="pf-stars pf-stars--sm" style="--v: {{ avg_rating|stringformat:'.1f' }}"></span> <b>{{ avg_rating }}</b> · {{ reviews_count }} {% if reviews_count == 1 %}opinión{% else %}opiniones{% endif %}</p>
+          {% endif %}
+        </div>
+        {% if can_review %}
+        <button type="button" class="pf-btn pf-btn-rate-open" data-pf-rate-open><i data-lucide="star"></i> {% if my_review %}Cambiar mi opinión{% else %}Calificar a {{ name }}{% endif %}</button>
+        {% elif user.is_authenticated and not is_owner %}
+        <a class="pf-review-hint" href="{% url 'start_direct_chat' profile_user.username %}"><i data-lucide="message-circle"></i> Para opinar, primero chateá con {{ name }}</a>
+        {% endif %}
+      </div>
+      <p class="pf-review-rule"><i data-lucide="shield-check"></i> Solo pueden opinar personas que conversaron con {{ name }} por el chat de IGUALO.</p>
+      {% if reviews %}
+      <div class="pf-rev-list">
+        {% for r in reviews %}
+        <article class="pf-rev">
+          <a class="pf-rev-av" href="{% url 'user_profile' r.reviewer.username %}">{% if r.reviewer.profile.has_avatar_file %}<img src="{{ r.reviewer.profile.avatar.url }}" alt="">{% else %}{{ r.reviewer|display_name|first|upper }}{% endif %}</a>
+          <div>
+            <div class="pf-rev-top">
+              <a href="{% url 'user_profile' r.reviewer.username %}"><b>{{ r.reviewer|display_name }}</b></a>
+              <span class="pf-stars pf-stars--sm" style="--v: {{ r.rating }}"></span>
+              {% if r.conversation_id %}<span class="pf-verified-rev" title="Esta persona chateó con {{ name }} en IGUALO">✓ Conversación real</span>{% endif %}
+              <time>{{ r.created_at|ago }}</time>
+            </div>
+            {% if r.comment %}<p>{{ r.comment }}</p>{% else %}<p class="pf-muted">Sin comentario.</p>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="pf-empty pf-empty--sm"><span class="pf-empty-ic"><i data-lucide="star"></i></span><b>Todavía no hay opiniones</b><p>Las opiniones aparecen cuando alguien que chateó con {{ name }} lo califica.</p></div>
+      {% endif %}
+    </section>
+
+    {# ---- Seguridad ---- #}
+    {% if not is_owner %}
+    <div class="pf-safety">
+      <span class="pf-safety-ic"><i data-lucide="shield-check"></i></span>
+      <div><b>Comprá con seguridad</b><p>Encontrate en lugares públicos, revisá el producto antes de pagar y nunca envíes dinero por adelantado.</p></div>
+      <a href="{% url 'safety_rules' %}">Reglas de seguridad</a>
+      {% if user.is_authenticated %}<button type="button" data-report-open><i data-lucide="flag"></i> Reportar</button>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {# ============================ CALIFICAR ============================ #}
+  {% if user.is_authenticated and not is_owner %}
+  <div class="rp-ov" id="pfRate" role="dialog" aria-modal="true" aria-labelledby="pf-rate-title" hidden>
+    <div class="rp-card">
+      <button type="button" class="rp-x" data-pf-rate-close aria-label="Cerrar"><i data-lucide="x"></i></button>
+      <form data-pf-rate-form>
+        {% csrf_token %}
+        <div class="rp-head">
+          <span class="rp-ic pf-rate-ic"><i data-lucide="star"></i></span>
+          <div><h3 id="pf-rate-title">¿Cómo fue tu experiencia con {{ name }}?</h3><p>Tu opinión es pública y ayuda a otros compradores.</p></div>
+        </div>
+        <div class="pf-rate-stars" role="radiogroup" aria-label="Calificación">
+          {# En orden inverso + row-reverse: así el "hover ilumina las anteriores" funciona con CSS #}
+          {% for i in "54321" %}<label><input type="radio" name="rating" value="{{ i }}" {% if user_rating|stringformat:"s" == i %}checked{% endif %}><span aria-label="{{ i }} estrellas">★</span></label>{% endfor %}
+        </div>
+        <p class="pf-rate-label" data-pf-rate-label>{% if user_rating %}{% else %}Tocá las estrellas{% endif %}</p>
+        <label class="rp-label" for="pf-comment">Comentario <em>(opcional)</em></label>
+        <textarea id="pf-comment" name="comment" rows="3" maxlength="600" placeholder="Ej.: Muy puntual y el producto era tal cual las fotos.">{{ my_review.comment|default:'' }}</textarea>
+        <p class="rp-error" data-pf-rate-error hidden></p>
+        <div class="rp-actions">
+          <button type="button" class="rp-btn rp-btn-ghost" data-pf-rate-close>Cancelar</button>
+          <button type="submit" class="rp-btn pf-btn-rate"><i data-lucide="send"></i> Publicar opinión</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% include "core/partials/report_modal.html" with kind="profile" target=profile_user.username name=name reasons=profile_reasons %}
+  {% endif %}
+
+  <div class="pf-toast" data-pf-toast></div>
 </div>
+{% endwith %}
 
-<style>
-/* CARDS ESTILO HOME */
-.products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 28px; }
-.product-card { background: var(--bg-main); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; transition: all 0.3s; text-decoration: none; color: inherit; }
-.product-card:hover { transform: translateY(-6px); border-color: #22c55e; }
-.product-info { padding: 18px; }
-.product-price { font-size: 1.3rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
-.product-title { font-size: 1.05rem; font-weight: 700; color: #fff; }
-.product-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
-.product-location { font-size: 0.85rem; color: var(--text-muted); }
-
-.pro-fluid-hero { height: 280px; position: relative; overflow: hidden; }
-.pro-fluid-bg { position: absolute; inset: 0; background: radial-gradient(circle at 20% 50%, rgba(34, 197, 94, 0.15), transparent 50%), radial-gradient(circle at 80% 80%, rgba(233, 30, 99, 0.1), transparent 50%); }
-
-.pro-fluid-content { max-width: 1300px; margin: -100px auto 0; padding: 0 40px; position: relative; }
-
-.pro-fluid-header { display: grid; grid-template-columns: 240px 1fr; gap: 60px; align-items: flex-start; }
-
-/* Avatar Section */
-.fluid-avatar { 
-    width: 240px; height: 240px; border-radius: 40px; background: #111; position: relative; 
-    overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05);
-}
-.fluid-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.fluid-avatar-abbr { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 5rem; font-weight: 900; background: linear-gradient(135deg, #222, #000); }
-.fluid-online { position: absolute; top: 15px; right: 15px; width: 15px; height: 15px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 15px #22c55e; }
-
-/* Info Section */
-.fluid-name-row { display: flex; align-items: center; gap: 20px; margin-bottom: 10px; }
-.fluid-name { font-size: 3rem; font-weight: 800; margin: 0; letter-spacing: -2px; }
-.fluid-verified { color: #22c55e; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 5px; }
-.fluid-pro-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(251, 191, 36, 0.12);
-    border: 1px solid rgba(251, 191, 36, 0.22);
-    color: #fbbf24;
-    font-size: 0.75rem;
-    font-weight: 900;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-}
-
-.fluid-meta { display: flex; align-items: center; gap: 15px; color: rgba(255,255,255,0.4); font-size: 0.95rem; margin-bottom: 25px; }
-.fluid-sep { opacity: 0.3; }
-
-.fluid-rating-zone { display: flex; align-items: center; gap: 20px; margin-bottom: 30px; background: rgba(255,255,255,0.03); width: fit-content; padding: 10px 20px; border-radius: 50px; }
-.fluid-stars { display: flex; gap: 5px; }
-.f-star { font-size: 1.4rem; color: rgba(255,255,255,0.1); cursor: pointer; transition: 0.2s; }
-.f-star.active { color: #fbbf24; }
-.f-star.hover { color: #fff; transform: scale(1.2); }
-.f-rating-label { font-size: 0.9rem; color: rgba(255,255,255,0.6); }
-
-.fluid-bio { max-width: 700px; margin-bottom: 40px; }
-.fluid-bio p { font-size: 1.15rem; line-height: 1.6; color: rgba(255,255,255,0.8); margin: 0; font-weight: 300; }
-
-.fluid-actions { display: flex; gap: 20px; flex-wrap: wrap; }
-.f-btn { padding: 14px 35px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.3s; text-decoration: none; border: none; font-size: 1rem; }
-.f-btn.solid { background: #fff; color: #000; }
-.f-btn.outline { border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #fff; }
-.f-btn.ghost { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.6); }
-.f-btn.pro-cta {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    background: #111827;
-    color: #fbbf24;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
-    border: 1px solid rgba(251, 191, 36, 0.22);
-}
-.f-btn.pro-cta:hover {
-    background: #0f172a;
-    color: #fcd34d;
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34);
-}
-.pro-cta-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    background: rgba(251, 191, 36, 0.12);
-    color: #fbbf24;
-    font-size: 0.75rem;
-    font-weight: 900;
-    border-radius: 999px;
-    border: 1px solid rgba(251, 191, 36, 0.22);
-    transform: translateY(-1px);
-}
-.f-btn:hover { transform: translateY(-3px); }
-
-/* Stats Section */
-.pro-fluid-stats { display: flex; gap: 80px; margin: 60px 0; }
-.f-stat { display: flex; flex-direction: column; gap: 5px; }
-.f-stat b { font-size: 2.2rem; font-weight: 800; }
-.f-stat span { color: rgba(255,255,255,0.3); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; }
-
-.fluid-divider { height: 1px; background: linear-gradient(to right, rgba(255,255,255,0.1), transparent); margin-bottom: 60px; }
-
-/* Listings Section */
-.fluid-section-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 40px; }
-.fluid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 30px; }
-
-.f-item { text-decoration: none; color: inherit; }
-.f-item-media { position: relative; border-radius: 30px; overflow: hidden; aspect-ratio: 1; margin-bottom: 20px; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid rgba(255,255,255,0.05); }
-.f-item:hover .f-item-media { transform: scale(1.03); border-color: #22c55e; }
-.f-item-media img { width: 100%; height: 100%; object-fit: cover; }
-.f-price { position: absolute; bottom: 20px; left: 20px; background: #fff; color: #000; padding: 10px 20px; border-radius: 15px; font-weight: 900; font-size: 1.1rem; }
-.f-item-body h3 { font-size: 1.3rem; margin: 0 0 8px; font-weight: 700; transition: 0.3s; }
-.f-item:hover h3 { color: #22c55e; }
-.f-item-body span { color: rgba(255,255,255,0.3); font-size: 0.85rem; }
-
-@media (max-width: 850px) {
-    .pro-fluid-hero { height: 180px; }
-    .pro-fluid-content { margin: -60px auto 0; padding: 0 16px; width: 100%; box-sizing: border-box; overflow: hidden; }
-    .pro-fluid-header { grid-template-columns: 1fr; text-align: center; justify-items: center; gap: 20px; width: 100%; }
-    .fluid-avatar { width: 130px; height: 130px; border-radius: 32px; }
-    .fluid-avatar-abbr { font-size: 3.2rem; }
-    .fluid-name-row { flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; flex-wrap: wrap; }
-    .fluid-name { font-size: 1.85rem; letter-spacing: -0.5px; text-align: center; word-break: break-word; }
-    .fluid-meta { flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 0.85rem; margin-bottom: 15px; }
-    .fluid-rating-zone { justify-self: center; margin-bottom: 20px; padding: 8px 16px; }
-    .fluid-bio { margin-bottom: 25px; text-align: center; }
-    .fluid-bio p { font-size: 0.98rem; }
-    .fluid-actions { justify-content: center; width: 100%; gap: 10px; }
-    .f-btn { padding: 12px 20px; font-size: 0.9rem; flex: 1; min-width: 120px; max-width: 200px; text-align: center; justify-content: center; }
-    .pro-fluid-stats { justify-content: space-around; gap: 15px; margin: 30px 0; width: 100%; }
-    .f-stat b { font-size: 1.6rem; }
-    .f-stat span { font-size: 0.72rem; letter-spacing: 1px; }
-    .products-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .product-info { padding: 12px; }
-    .product-price { font-size: 1.1rem; }
-    .product-title { font-size: 0.9rem; }
-}
-
-/* MINIMAL COMPACT FOOTER (IGUALO INBOX STYLE) */
-footer.footer {
-  background: #070b14 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-  padding: 40px 20px 30px !important;
-  margin-top: 50px !important;
-}
-footer.footer .footer-column,
-footer.footer .footer-bottom,
-footer.footer .footer-links { 
-  display: none !important; 
-}
-footer.footer .footer-grid {
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: center !important;
-  align-items: center !important;
-  padding: 0 !important;
-  margin-bottom: 0 !important;
-  gap: 12px !important;
-}
-footer.footer .footer-brand {
-  text-align: center !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-}
-footer.footer .footer-brand p {
-  display: block !important;
-  font-size: 0.85rem !important;
-  color: var(--text-muted) !important;
-  text-align: center !important;
-  max-width: 340px !important;
-}
-</style>
-
+<script src="{% static 'js/home-v2.js' %}" defer></script>
+<script src="{% static 'js/report.js' %}" defer></script>
 <script>
-let currentRating = {{ user_rating|default:0 }};
-const profileUsername = "{{ profile_user.username }}";
-function hoverStars(n) { document.querySelectorAll('.f-star').forEach((s, i) => { if(i<n) s.classList.add('hover'); else s.classList.remove('hover'); }); }
-function resetStars() { document.querySelectorAll('.f-star').forEach(s => s.classList.remove('hover')); }
-async function setRating(n) {
-{% if not request.user.is_authenticated %} window.location.href="{% url 'account_login' %}"; return; {% endif %}
-    if (profileUsername === "{{ request.user.username }}") { alert("No puedes calificarte a ti mismo."); return; }
-    const fd = new FormData(); fd.append('rating', n); fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
-    try {
-        const r = await fetch(`/perfil/${profileUsername}/calificar/`, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-        const d = await r.json();
-        if (d.status === 'success') { currentRating = n; updateStarsUI(n); document.getElementById('avgRating').innerText = d.average_rating; document.getElementById('countReviews').innerText = d.reviews_count; }
-    } catch(e) { console.error(e); }
-}
-function updateStarsUI(n) { document.querySelectorAll('.f-star').forEach((s, i) => { if(i<n) s.classList.add('active'); else s.classList.remove('active'); }); }
-updateStarsUI(currentRating);
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+  function toast(msg) { var t = $("[data-pf-toast]"); t.textContent = msg; t.classList.add("is-on"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("is-on"); }, 2600); }
+  function icons() { if (window.lucide) window.lucide.createIcons(); }
 
-// Follow logic simplified
-async function handleFollowToggle() {
-    const btn = document.getElementById('btnFollow');
-    const countSpan = document.getElementById('followersCount');
-    try {
-        const r = await fetch('{% url "toggle_follow" profile_user.username %}');
-        const d = await r.json();
-        if (d.status === 'success') {
-            if (d.following) { btn.innerText = 'Siguiendo'; btn.classList.add('ghost'); btn.classList.remove('solid'); }
-            else { btn.innerText = 'Seguir'; btn.classList.add('solid'); btn.classList.remove('ghost'); }
-            countSpan.innerText = d.followers_count;
-        }
-    } catch(e) { console.error(e); }
-}
+  // Pestañas Anuncios / Opiniones
+  $$("[data-pf-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $$("[data-pf-tab]").forEach(function (x) { var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+      $$("[data-pf-pane]").forEach(function (p) { p.hidden = p.dataset.pfPane !== b.dataset.pfTab; });
+    });
+  });
+  if (location.hash === "#opiniones") { var rt = $('[data-pf-tab="reviews"]'); if (rt) rt.click(); }
+
+  // Menú ⋯
+  var more = $("[data-pf-more]"), menu = $("[data-pf-menu]");
+  if (more) {
+    more.addEventListener("click", function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; });
+    document.addEventListener("click", function (e) { if (!e.target.closest(".pf-more")) menu.hidden = true; });
+    menu.addEventListener("click", function () { menu.hidden = true; });
+  }
+
+  // Seguir / dejar de seguir
+  var follow = $("[data-pf-follow]");
+  if (follow) follow.addEventListener("click", function () {
+    follow.disabled = true;
+    fetch("{% url 'toggle_follow' profile_user.username %}", { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        follow.disabled = false;
+        if (d.status !== "success") return toast(d.message || "No se pudo actualizar");
+        follow.classList.toggle("is-on", d.following);
+        follow.setAttribute("aria-pressed", d.following ? "true" : "false");
+        follow.innerHTML = '<i data-lucide="' + (d.following ? "user-check" : "user-plus") + '"></i> <span>' + (d.following ? "Siguiendo" : "Seguir") + "</span>";
+        var fc = $("[data-pf-followers]"); if (fc) fc.textContent = d.followers_count;
+        icons();
+        toast(d.following ? "Ahora seguís a {{ profile_user|display_name|escapejs }}" : "Dejaste de seguirlo");
+      })
+      .catch(function () { follow.disabled = false; toast("No se pudo actualizar"); });
+  });
+
+  // Compartir perfil
+  $$("[data-pf-share]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var url = "{{ site_url|escapejs }}{% url 'user_profile' profile_user.username %}";
+      var data = { title: "{{ profile_user|display_name|escapejs }} en IGUALO", text: "Mirá los anuncios de {{ profile_user|display_name|escapejs }} en IGUALO", url: url };
+      if (navigator.share) navigator.share(data).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast("Enlace del perfil copiado"); });
+    });
+  });
+
+  // Calificar
+  var rate = document.getElementById("pfRate");
+  if (rate) {
+    var labels = { 1: "Muy mala", 2: "Mala", 3: "Regular", 4: "Buena", 5: "¡Excelente!" };
+    var open = function () { rate.hidden = false; requestAnimationFrame(function () { rate.classList.add("is-open"); }); icons(); };
+    var close = function () { rate.classList.remove("is-open"); setTimeout(function () { rate.hidden = true; }, 180); };
+    $$("[data-pf-rate-open]").forEach(function (b) { b.addEventListener("click", open); });
+    rate.addEventListener("click", function (e) { if (e.target === rate || e.target.closest("[data-pf-rate-close]")) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !rate.hidden) close(); });
+    var form = rate.querySelector("[data-pf-rate-form]");
+    form.addEventListener("change", function () { var r = form.querySelector("input[name=rating]:checked"); if (r) rate.querySelector("[data-pf-rate-label]").textContent = labels[r.value]; });
+    var pre = form.querySelector("input[name=rating]:checked"); if (pre) rate.querySelector("[data-pf-rate-label]").textContent = labels[pre.value];
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = rate.querySelector("[data-pf-rate-error]");
+      if (!form.querySelector("input[name=rating]:checked")) { err.textContent = "Elegí de 1 a 5 estrellas."; err.hidden = false; return; }
+      fetch("{% url 'rate_profile' profile_user.username %}", { method: "POST", credentials: "same-origin", body: new FormData(form), headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.status !== "success") { err.textContent = d.message || "No se pudo guardar"; err.hidden = false; return; }
+          location.hash = "opiniones"; location.reload();
+        })
+        .catch(function () { err.textContent = "No se pudo guardar. Revisá tu conexión."; err.hidden = false; });
+    });
+  }
+})();
 </script>
 {% endblock %}

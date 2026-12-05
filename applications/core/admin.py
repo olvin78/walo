@@ -5,10 +5,11 @@ from django.urls import path, reverse
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from .models import (
     Category, Subcategory, Listing, Profile, ProfileReview, BugReport,
-    SearchHistory, SystemPaymentSetting, ListingReport,
+    SearchHistory, SystemPaymentSetting, ListingReport, ProfileReport,
     Department, City, Brand, Model, Conversation, Message, SystemAlert,
 )
 from django.utils.safestring import mark_safe
+from django.urls import reverse
 
 admin.site.site_header = "Administración de IGUALO"
 admin.site.site_title = "IGUALO Admin"
@@ -18,10 +19,53 @@ User = get_user_model()
 admin.site.unregister(User)
 
 
+class CreditTransactionInline(admin.TabularInline):
+    """Últimos movimientos de fichas, de solo lectura, dentro de la ficha del usuario."""
+    from .models import CreditTransaction as _CT
+    model = _CT
+    fk_name = "user"
+    extra = 0
+    max_num = 0
+    can_delete = False
+    fields = ("created_at", "amount", "kind", "description")
+    readonly_fields = fields
+    ordering = ("-created_at",)
+    verbose_name = "movimiento de fichas"
+    verbose_name_plural = "✦ Últimos movimientos de fichas"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).order_by("-created_at")
+
+
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
-    list_display = DjangoUserAdmin.list_display + ("date_joined",)
+    list_display = DjangoUserAdmin.list_display + ("date_joined", "fichas")
     list_filter = DjangoUserAdmin.list_filter + ("date_joined",)
+    readonly_fields = ("fichas_panel",)
+    inlines = [CreditTransactionInline]
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = list(super().get_fieldsets(request, obj))
+        if obj:
+            fieldsets.insert(1, ("✦ Fichas", {"fields": ("fichas_panel",)}))
+        return fieldsets
+
+    @admin.display(description="fichas")
+    def fichas(self, obj):
+        from .credits import balance
+        return f"{balance(obj)} ✦"
+
+    @admin.display(description="Saldo")
+    def fichas_panel(self, obj):
+        from django.utils.html import format_html
+        from .credits import balance
+        url = reverse("admin:core_credittransaction_add") + f"?user={obj.pk}&kind=admin"
+        return format_html(
+            '<b style="font-size:1.4em">{} ✦</b> &nbsp; '
+            '<a class="button" href="{}" style="padding:6px 12px">➕ Dar o quitar fichas</a>'
+            '<p class="help">Para quitar, escribí un número negativo (ej.: -5). Cada cambio queda registrado.</p>',
+            balance(obj), url,
+        )
 
 
 @admin.register(BugReport)
@@ -92,14 +136,131 @@ class ModelAdmin(admin.ModelAdmin):
 
 @admin.register(Listing)
 class ListingAdmin(admin.ModelAdmin):
-    list_display = ("id", "title", "price", "category", "subcategory", "status", "condition", "brand", "model", "year", "city", "is_active", "user", "created_at")
     list_editable = ("status",)
     list_filter = ("status", "condition", "is_featured_paid", "category", "subcategory", "brand", "model", "year", "department", "city", "created_at")
-    search_fields = ("title", "description", "address_text")
+    search_fields = ("title", "description", "address_text", "user__username", "user__email", "user__first_name", "user__last_name")
     autocomplete_fields = ("category", "subcategory", "brand", "model", "department", "city", "user")
-    readonly_fields = ("is_active", "location")
+    readonly_fields = ("is_active", "location", "creador_panel")
+    list_select_related = ("user", "user__profile", "category", "city")
+
+    def get_fieldsets(self, request, obj=None):
+        # El creador va primero, bien visible; el resto de campos debajo, como siempre
+        fields = [f for f in self.get_fields(request, obj) if f not in ("user", "creador_panel")]
+        return [
+            ("👤 Creador del anuncio", {"fields": (("creador_panel",) if obj else ()) + ("user",)}),
+            ("Anuncio", {"fields": fields}),
+        ]
+
+    @admin.display(description="creador", ordering="user__username")
+    def creador(self, obj):
+        from django.utils.html import format_html
+        u = obj.user
+        name = u.get_full_name() or u.username
+        badges = ("✔" if getattr(u.profile, "is_verified", False) else "") + (" ★PRO" if getattr(u.profile, "is_pro", False) else "")
+        return format_html('<a href="{}"><b>{}</b></a> <span style="opacity:.7">@{}</span> <span style="color:#0d9488">{}</span>',
+                           reverse("admin:auth_user_change", args=[u.pk]), name, u.username, badges)
+
+    @admin.display(description="Datos del creador")
+    def creador_panel(self, obj):
+        from django.utils.html import format_html
+        from .credits import balance
+        u = obj.user
+        p = getattr(u, "profile", None)
+        others = Listing.objects.filter(user=u).exclude(pk=obj.pk).count()
+        return format_html(
+            '<div style="line-height:1.7">'
+            '<b style="font-size:1.15em">{name}</b> &nbsp;@{username} {ver}{pro}<br>'
+            '✉️ {email} &nbsp;·&nbsp; 📞 {phone} &nbsp;·&nbsp; 📍 {loc}<br>'
+            '📅 En IGUALO desde {joined} &nbsp;·&nbsp; 📦 {others} anuncio(s) más &nbsp;·&nbsp; ✦ {credits} fichas<br>'
+            '<a class="button" href="{admin_url}">Ver usuario en el admin</a> '
+            '<a class="button" href="{profile_url}" target="_blank">Ver perfil público</a> '
+            '<a class="button" href="{listings_url}">Todos sus anuncios</a>'
+            '</div>',
+            name=u.get_full_name() or u.username, username=u.username,
+            ver=" ✔ verificado" if p and p.is_verified else "", pro=" ★ PRO" if p and p.is_pro else "",
+            email=u.email or "sin correo", phone=(p.phone if p and p.phone else "sin teléfono"),
+            loc=(p.location if p and p.location else "—"), joined=u.date_joined.strftime("%d/%m/%Y"),
+            others=others, credits=balance(u),
+            admin_url=reverse("admin:auth_user_change", args=[u.pk]),
+            profile_url=reverse("user_profile", args=[u.username]),
+            listings_url=reverse("admin:core_listing_changelist") + f"?user__id__exact={u.pk}",
+        )
     date_hierarchy = "created_at"
-    actions = ("mark_active", "mark_paused", "mark_sold")
+    actions = ("boost_selected", "mark_active", "mark_paused", "mark_sold")
+    list_display = ("id", "title", "creador", "price", "category", "status", "impulso", "city", "created_at")
+
+    # ---------------------------------------------------------- impulsar desde el admin
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        return [path("impulsar/", self.admin_site.admin_view(self.boost_view), name="core_listing_boost")] + urls
+
+    @admin.display(description="impulso")
+    def impulso(self, obj):
+        from django.utils import timezone
+        from django.utils.html import format_html
+        now = timezone.now()
+        if obj.featured_until and obj.featured_until > now:
+            extra = (" 🔥" if obj.urgent_until and obj.urgent_until > now else "") + (" 🚀" if obj.home_until and obj.home_until > now else "")
+            return format_html('<b style="color:#b7791f">★ hasta {}</b>{}', timezone.localtime(obj.featured_until).strftime("%d/%m %H:%M"), extra)
+        return "—"
+
+    @admin.action(description="✦ Impulsar los anuncios seleccionados…")
+    def boost_selected(self, request, queryset):
+        from django.http import HttpResponseRedirect
+        ids = ",".join(str(pk) for pk in queryset.values_list("pk", flat=True))
+        return HttpResponseRedirect(reverse("admin:core_listing_boost") + f"?ids={ids}")
+
+    def boost_view(self, request):
+        from django.contrib import messages as dj_messages
+        from django.http import HttpResponseRedirect
+        from django.template.response import TemplateResponse
+        from . import credits
+
+        raw = request.POST.get("ids") or request.GET.get("ids") or ""
+        ids = [int(x) for x in raw.split(",") if x.strip().isdigit()][:200]
+        listings = list(Listing.objects.filter(pk__in=ids).select_related("user"))
+        if not listings:
+            self.message_user(request, "Elegí al menos un anuncio.", dj_messages.WARNING)
+            return HttpResponseRedirect(reverse("admin:core_listing_changelist"))
+
+        if request.method == "POST" and request.POST.get("apply"):
+            code = request.POST.get("option", "")
+            free = request.POST.get("pay") == "free"
+            ok, fail = [], []
+            for l in listings:
+                try:
+                    credits.apply_boost(l.user, l, code, admin=request.user, free=free)
+                    ok.append(l.title)
+                except credits.CreditError as exc:
+                    fail.append(f"«{l.title}»: {exc}")
+            if ok:
+                title = credits.BOOSTS_BY_CODE.get(code, {}).get("title", code)
+                how = "como cortesía de IGUALO" if free else "con las fichas del dueño"
+                self.message_user(request, f"✦ {title} aplicado a {len(ok)} anuncio(s) {how}.", dj_messages.SUCCESS)
+            for f in fail:
+                self.message_user(request, f, dj_messages.ERROR)
+            if len(listings) == 1:
+                return HttpResponseRedirect(reverse("admin:core_listing_change", args=[listings[0].pk]))
+            return HttpResponseRedirect(reverse("admin:core_listing_changelist"))
+
+        for l in listings:
+            l.owner_balance = credits.balance(l.user)
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "✦ Impulsar anuncios",
+            "opts": self.model._meta,
+            "listings": listings,
+            "ids": ",".join(str(l.pk) for l in listings),
+            "boosts": credits.BOOSTS,
+            "payments_enabled": credits.payments_enabled(),
+        }
+        return TemplateResponse(request, "admin/core/listing/boost.html", context)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        extra_context = extra_context or {}
+        extra_context["boost_url"] = reverse("admin:core_listing_boost") + f"?ids={object_id}"
+        return super().change_view(request, object_id, form_url, extra_context)
 
     @admin.action(description="Marcar como activo")
     def mark_active(self, request, queryset):
@@ -231,12 +392,58 @@ class SearchHistoryAdmin(admin.ModelAdmin):
     search_fields = ('query', 'normalized_query', 'user__username')
     readonly_fields = ('created_at', 'updated_at')
     date_hierarchy = 'updated_at'
+@admin.action(description="Marcar como revisado")
+def mark_reviewed(modeladmin, request, queryset):
+    queryset.update(status="reviewed")
+
+
+@admin.action(description="Descartar (no hubo problema)")
+def mark_dismissed(modeladmin, request, queryset):
+    queryset.update(status="dismissed")
+
+
 @admin.register(ListingReport)
 class ListingReportAdmin(admin.ModelAdmin):
-    list_display = ("listing", "user", "reason", "created_at")
-    list_filter = ("reason", "created_at")
-    search_fields = ("listing__title", "user__username", "description")
+    list_display = ("listing", "listing_owner", "user", "reason", "status", "total_reports", "created_at")
+    list_editable = ("status",)
+    list_filter = ("status", "reason", "created_at")
+    search_fields = ("listing__title", "listing__user__username", "user__username", "description")
     readonly_fields = ("listing", "user", "reason", "description", "created_at")
+    list_select_related = ("listing", "listing__user", "user")
+    actions = [mark_reviewed, mark_dismissed, "pause_listings"]
+
+    @admin.display(description="Dueño del anuncio")
+    def listing_owner(self, obj):
+        return obj.listing.user.username
+
+    @admin.display(description="Reportes del anuncio")
+    def total_reports(self, obj):
+        return obj.listing.reports.count()
+
+    @admin.action(description="Pausar los anuncios reportados (y marcar 'Se tomó acción')")
+    def pause_listings(self, request, queryset):
+        from .models import Listing
+        ids = list(queryset.values_list("listing_id", flat=True))
+        for listing in Listing.objects.filter(id__in=ids):
+            listing.status = Listing.STATUS_PAUSED
+            listing.save()
+        queryset.update(status="actioned")
+        self.message_user(request, f"{len(set(ids))} anuncio(s) pausado(s).")
+
+
+@admin.register(ProfileReport)
+class ProfileReportAdmin(admin.ModelAdmin):
+    list_display = ("reported_user", "reporter", "reason", "status", "total_reports", "created_at")
+    list_editable = ("status",)
+    list_filter = ("status", "reason", "created_at")
+    search_fields = ("reported_user__username", "reporter__username", "description")
+    readonly_fields = ("reported_user", "reporter", "reason", "description", "created_at")
+    list_select_related = ("reported_user", "reporter")
+    actions = [mark_reviewed, mark_dismissed]
+
+    @admin.display(description="Reportes del perfil")
+    def total_reports(self, obj):
+        return obj.reported_user.reports_received.count()
 
 
 class MessageInline(admin.TabularInline):
@@ -322,3 +529,133 @@ class MessageAdmin(admin.ModelAdmin):
         other = others.first()
         listing = obj.conversation.listing.title if obj.conversation.listing else "consulta"
         return f"con {other.username if other else '?'} · {listing}"
+
+
+# ============================================================ Fichas ✦
+from .models import CreditTransaction, CreditPurchase, ListingBoost, PaymentAccount  # noqa: E402
+
+
+@admin.register(PaymentAccount)
+class PaymentAccountAdmin(admin.ModelAdmin):
+    list_display = ("name", "kind", "currency", "holder", "number", "active", "order")
+    list_editable = ("active", "order")
+
+
+@admin.register(CreditTransaction)
+class CreditTransactionAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "user", "amount", "kind", "description", "listing")
+    list_filter = ("kind", "created_at")
+    search_fields = ("user__username", "user__email", "description", "reference")
+    autocomplete_fields = ("user",)
+    raw_id_fields = ("listing",)
+    readonly_fields = ("created_at",)
+    date_hierarchy = "created_at"
+
+    def get_readonly_fields(self, request, obj=None):
+        # El libro no se edita: los movimientos existentes son de solo lectura
+        if obj:
+            return [f.name for f in self.model._meta.fields]
+        return self.readonly_fields
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_changeform_initial_data(self, request):
+        data = super().get_changeform_initial_data(request)
+        data.setdefault("kind", "admin")
+        return data
+
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.description:
+            obj.description = ("Regalo del equipo de IGUALO ✦" if obj.amount > 0 else "Ajuste del equipo de IGUALO")
+        super().save_model(request, obj, form, change)
+
+    def response_add(self, request, obj, post_url_continue=None):
+        # Volver a la ficha del usuario después de dar/quitar fichas
+        from django.http import HttpResponseRedirect
+        from .credits import balance
+        self.message_user(request, f"Listo: {obj.amount:+d} fichas para {obj.user}. Saldo actual: {balance(obj.user)} ✦")
+        return HttpResponseRedirect(reverse("admin:auth_user_change", args=[obj.user_id]))
+
+
+@admin.register(CreditPurchase)
+class CreditPurchaseAdmin(admin.ModelAdmin):
+    list_display = ("id", "code", "user", "credits", "amount", "currency", "provider", "status", "review", "created_at", "paid_at")
+    list_filter = ("status", "provider", "created_at")
+
+    @admin.display(description="comprobante")
+    def review(self, obj):
+        if not obj.proof:
+            return "—"
+        url = reverse("payment_proof", args=[obj.pk])
+        label = "📎 Ver comprobante" + (" · ⏳ revisar" if obj.status == "pending" else "")
+        return mark_safe(f'<a href="{url}" target="_blank" rel="noopener">{label}</a>')
+    search_fields = ("id", "user__username", "user__email", "provider_ref", "payment_ref")
+    readonly_fields = [f.name for f in CreditPurchase._meta.fields]
+    actions = ("confirm_manual_payment",)
+    date_hierarchy = "created_at"
+
+    @admin.display(description="código")
+    def code(self, obj):
+        return f"IGU-{obj.pk}"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description="✓ Transferencia confirmada: sumar las fichas")
+    def confirm_manual_payment(self, request, queryset):
+        from . import credits
+        done = 0
+        for purchase in queryset.filter(provider="manual", status="pending"):
+            if credits.fulfill_purchase(purchase.pk, provider_ref=f"admin:{request.user.username}"):
+                done += 1
+        skipped = queryset.count() - done
+        self.message_user(request, f"Se acreditaron {done} pedido(s)." + (f" {skipped} no eran pedidos manuales pendientes." if skipped else ""))
+
+
+@admin.register(ListingBoost)
+class ListingBoostAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "listing", "user", "option", "credits", "ends_at")
+    list_filter = ("option", "created_at")
+    search_fields = ("listing__title", "user__username")
+    readonly_fields = [f.name for f in ListingBoost._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+
+# ============================================================ Conservación legal
+from .models import RetainedMessage  # noqa: E402
+
+
+@admin.register(RetainedMessage)
+class RetainedMessageAdmin(admin.ModelAdmin):
+    """Solo superusuarios: copias de mensajes eliminados/editados para responder
+    a requerimientos de autoridades. No se pueden editar."""
+    list_display = ("retained_at", "reason", "sender", "participants", "short_text", "purge_after")
+    list_filter = ("reason", "retained_at")
+    search_fields = ("sender__username", "participants", "text", "original_id")
+    readonly_fields = [f.name for f in RetainedMessage._meta.fields]
+    date_hierarchy = "retained_at"
+
+    @admin.display(description="texto")
+    def short_text(self, obj):
+        return (obj.text[:80] + "…") if len(obj.text) > 80 else (obj.text or "—")
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
