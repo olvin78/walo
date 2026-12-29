@@ -1338,7 +1338,7 @@
   </script>
   {% push_public_key as push_key %}
   {% if push_key %}
-  <script defer src="{% static 'js/push.js' %}" id="igualo-push" data-key="{{ push_key }}" data-worker="{% url 'push_worker' %}"{% if user.is_authenticated %}
+  <script defer src="{% static 'js/push.js' %}?v=2" id="igualo-push" data-key="{{ push_key }}" data-worker="{% url 'push_worker' %}"{% if user.is_authenticated %}
     data-user="{{ user.pk }}" data-csrf="{{ csrf_token }}" data-on="{% url 'push_subscribe' %}" data-off="{% url 'push_unsubscribe' %}"{% endif %}></script>
   {% endif %}
 </body>

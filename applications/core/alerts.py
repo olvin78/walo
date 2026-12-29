@@ -118,6 +118,41 @@ def notify_new_listing(listing_id):
     return sent
 
 
+NEWS_EVERY_HOURS = 3        # como mucho un aviso de publicaciones nuevas cada tantas horas por persona
+NEWS_FROM, NEWS_TO = 8, 21  # solo de día, hora de Nicaragua
+
+
+def push_new_listing(listing_id):
+    """Publicaron algo: aviso push a quienes tienen las notificaciones activadas y no apagaron este tipo.
+    No va a la campana. Lo publicado entre un aviso y otro se cuenta en el siguiente («y 4 más»)."""
+    from datetime import timedelta
+    from . import push
+    from .models import Listing, Notification, Profile
+    now = timezone.now()
+    if not push.public_key() or not NEWS_FROM <= timezone.localtime(now).hour < NEWS_TO:
+        return 0
+    recent = Listing.objects.filter(status=Listing.STATUS_ACTIVE, created_at__gte=now - timedelta(days=1))
+    listing = recent.filter(pk=listing_id).first()
+    if not listing:  # los anuncios viejos que se reactivan no son nuevos
+        return 0
+    due = Q(push_news_at__isnull=True) | Q(push_news_at__lte=now - timedelta(hours=NEWS_EVERY_HOURS))
+    alerted = Notification.objects.filter(notification_type="alert", related_listing=listing).values("user_id")
+    people = (Profile.objects.filter(due, push_news=True, user__is_active=True, user__push_subscriptions__isnull=False)
+              .exclude(user_id=listing.user_id).exclude(user_id__in=alerted).distinct())
+    price = "Precio a convenir" if (listing.is_negotiable or not listing.price) else f"C$ {int(listing.price):,}"
+    sent = 0
+    for pk, user_id, last in list(people.values_list("pk", "user_id", "push_news_at")):
+        if not Profile.objects.filter(due, pk=pk).update(push_news_at=now):
+            continue  # otro anuncio publicado a la vez ya le avisó
+        more = recent.filter(created_at__gt=last).exclude(user_id=user_id).exclude(pk=listing.pk).count() if last else 0
+        push.send_to_user(user_id, {
+            "title": push._hide_emails(f"🆕 {listing.title[:60]}"),
+            "body": price + (f" · y {more} publicaciones nuevas más" if more > 1 else " · y otra publicación nueva" if more else " · recién publicado"),
+            "url": reverse("explore") if more else listing.get_absolute_url(), "tag": "nuevos"})
+        sent += 1
+    return sent
+
+
 def notify_price_drop(listing, old_price):
     """Bajó el precio: avisa a quienes lo vigilan («Avisame») y a quienes lo tienen en favoritos.
     Con precio objetivo, solo avisa cuando el precio llega a ese monto o menos."""

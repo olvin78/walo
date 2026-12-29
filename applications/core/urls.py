@@ -77,6 +77,7 @@ urlpatterns = [
     path("anuncio/<int:listing_id>/avisame/quitar/", vn.price_watch_delete, name="price_watch_delete"),
     path("notificaciones/activar/", vp.push_subscribe, name="push_subscribe"),
     path("notificaciones/desactivar/", vp.push_unsubscribe, name="push_unsubscribe"),
+    path("notificaciones/publicaciones-nuevas/", vp.push_news, name="push_news"),
     path("avisos-worker/", vp.push_worker, name="push_worker"),  # sin .js: así Cloudflare no lo guarda
     path("manifest.webmanifest", vp.web_manifest, name="web_manifest"),
     path("notificaciones/feed/", vn.notifications_feed, name="notifications_feed"),

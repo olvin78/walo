@@ -184,6 +184,11 @@
               <div class="cf-row-txt"><b>Notificaciones en este aparato</b><p data-push-text></p></div>
               <button type="button" class="cf-btn" data-push-btn></button>
             </div>
+            <div class="cf-row" data-push-news="{% url 'push_news' %}" hidden>
+              <span class="cf-row-ic cf-ic-green"><i data-lucide="sparkles"></i></span>
+              <div class="cf-row-txt"><b>Publicaciones nuevas</b><p data-news-text>Te avisamos cuando publiquen algo, como mucho cada 3 horas y solo de día.</p></div>
+              <button type="button" class="cf-btn" data-news-btn data-on="{{ profile.push_news|yesno:'1,0' }}">{{ profile.push_news|yesno:"Desactivar,Activar" }}</button>
+            </div>
             <div class="cf-row">
               <span class="cf-row-ic cf-ic-violet"><i data-lucide="calendar-check"></i></span>
               <div class="cf-row-txt"><b>Miembro desde</b><p>{{ user.date_joined|date:"j \d\e F \d\e Y" }}</p></div>

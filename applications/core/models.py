@@ -548,6 +548,8 @@ class Profile(models.Model):
     # Sistema de Verificación Biométrico
     verification_photo = models.ImageField(upload_to='verification_docs/', blank=True, null=True)
     is_verified = models.BooleanField(default=False, verbose_name="verificado")
+    push_news = models.BooleanField(default=True, verbose_name="avisos de publicaciones nuevas")
+    push_news_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name="último aviso de publicaciones nuevas")
     news_seen = models.CharField(max_length=40, blank=True, default="", verbose_name="novedades vistas",
                                  help_text="Qué aviso de «Novedades de IGUALO» ya vio (se muestra una sola vez por persona).")
     deleted_at = models.DateTimeField(null=True, blank=True, verbose_name="cuenta eliminada el",
@@ -1312,6 +1314,7 @@ def _listing_alerts(sender, instance, created, **kwargs):
     from . import alerts
     if instance.status == Listing.STATUS_ACTIVE and (created or not getattr(instance, "_was_active", True)):
         _tx.on_commit(lambda: alerts.notify_new_listing(instance.pk))
+        _tx.on_commit(lambda: alerts.push_new_listing(instance.pk))
     old = getattr(instance, "_old_price", None)
     if not created and old and instance.price and instance.price < old:
         _tx.on_commit(lambda: alerts.notify_price_drop(instance, old))

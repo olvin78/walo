@@ -1,12 +1,14 @@
 import json
+from datetime import datetime
 from unittest.mock import Mock, patch
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from . import push
-from .models import Notification, PushSubscription
+from . import alerts, push
+from .models import Category, Listing, Notification, PushSubscription
 
 KEY = push.new_private_key()
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc"
@@ -94,3 +96,46 @@ class PushTests(TestCase):
     def test_apple_proximamente(self):
         self.client.logout()
         self.assertContains(self.client.get(reverse("account_login")), "Próximamente")
+
+
+@override_settings(VAPID_PRIVATE_KEY=KEY)
+class PushNewsTests(TestCase):
+    def setUp(self):
+        self.ana = User.objects.create_user("ana", password="x")
+        self.leo = User.objects.create_user("leo", password="x")
+        for i, u in enumerate((self.ana, self.leo)):
+            PushSubscription.objects.create(user=u, endpoint=f"{ENDPOINT}{i}", **KEYS)
+        self.category = Category.objects.create(name="Cosas", slug="cosas")
+
+    def publish(self, hour=12, minutes=0, day=5):
+        """Leo publica a esa hora de Nicaragua; devuelve a quién se avisó."""
+        now = datetime(2027, 3, day, hour, minutes, tzinfo=ZoneInfo("America/Managua"))
+        with patch("django.utils.timezone.now", return_value=now), patch.object(push, "send_to_user") as send, \
+                self.captureOnCommitCallbacks(execute=True):
+            self.listing = Listing.objects.create(user=self.leo, title="Bici", description="x", price=500, category=self.category)
+        return [(c.args[0], c.args[1]["body"]) for c in send.call_args_list]
+
+    def test_avisa_a_los_demas_y_no_a_quien_publica(self):
+        self.assertEqual(self.publish(), [(self.ana.pk, "C$ 500 · recién publicado")])
+
+    def test_como_mucho_cada_tres_horas_y_agrupa(self):
+        self.publish(9)
+        self.assertEqual(self.publish(10), [])
+        self.assertEqual(self.publish(11), [])
+        self.assertEqual(self.publish(12, 5), [(self.ana.pk, "C$ 500 · y 2 publicaciones nuevas más")])
+
+    def test_de_noche_no(self):
+        self.assertEqual(self.publish(23) + self.publish(7), [])
+
+    def test_se_apaga_en_configuracion(self):
+        self.client.force_login(self.ana)
+        self.client.post(reverse("push_news"), '{"on": false}', content_type="application/json")
+        self.assertContains(self.client.get(reverse("edit_profile")), 'data-on="0"')
+        self.assertEqual(self.publish(), [])
+
+    def test_reactivar_un_anuncio_viejo_no_avisa(self):
+        self.publish(9, day=1)
+        with patch("django.utils.timezone.now", return_value=datetime(2027, 3, 5, 12, tzinfo=ZoneInfo("America/Managua"))), \
+                patch.object(push, "send_to_user") as send:
+            self.assertEqual(alerts.push_new_listing(self.listing.pk), 0)
+        send.assert_not_called()

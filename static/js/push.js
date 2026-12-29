@@ -43,8 +43,10 @@
   if (!cfg.user) { current().then(function (s) { if (s) s.unsubscribe(); }).catch(function () {}); return; }
 
   var boxes = [].slice.call(document.querySelectorAll('[data-push]'));
+  var news = document.querySelector('[data-push-news]');
   function paint(state, note) {
-    var text = { on: 'Activadas: te avisamos aunque la página esté cerrada.', off: 'Mensajes, ofertas y bajadas de precio, aunque la página esté cerrada.',
+    if (news) news.hidden = state !== 'on';
+    var text = { on: 'Activadas: te avisamos aunque la página esté cerrada.', off: 'Mensajes, ofertas, bajadas de precio y publicaciones nuevas, aunque la página esté cerrada.',
       ios: 'En iPhone: tocá Compartir → «Agregar a inicio», abrí IGUALO desde ese icono y activalas ahí.',
       denied: 'Están bloqueadas. Permitilas en los ajustes de tu navegador para igualo.com.',
       none: 'Este navegador no las permite. Probá con Chrome, Edge o Firefox.' }[state];
@@ -76,6 +78,16 @@
     });
     var x = b.querySelector('[data-push-close]');
     if (x) x.addEventListener('click', function () { set(LATER, String(Date.now() + 14 * 864e5)); b.hidden = true; });
+  });
+  if (news) news.querySelector('[data-news-btn]').addEventListener('click', async function () {
+    var on = this.dataset.on !== '1';
+    this.disabled = true;
+    try {
+      await post(news.dataset.pushNews, { on: on });
+      this.dataset.on = on ? '1' : '0';
+      this.textContent = on ? 'Desactivar' : 'Activar';
+    } catch (e) { news.querySelector('[data-news-text]').textContent = 'No se pudo cambiar. Revisá tu conexión y probá otra vez.'; }
+    this.disabled = false;
   });
   (async function () {
     // Una vez por visita: renueva el alta (los navegadores la cambian) si la persona las tenía activadas

@@ -8,7 +8,7 @@ from django.templatetags.static import static
 from django.views.decorators.http import require_GET, require_POST
 
 from . import push
-from .models import PushSubscription
+from .models import Profile, PushSubscription
 
 
 def _key_ok(value, size):
@@ -53,6 +53,15 @@ def push_subscribe(request):
 def push_unsubscribe(request):
     PushSubscription.objects.filter(user=request.user, endpoint=str(_body(request).get("endpoint", ""))).delete()
     return JsonResponse({"ok": True})
+
+
+@login_required
+@require_POST
+def push_news(request):
+    """Interruptor de «Publicaciones nuevas» en Configuración."""
+    on = _body(request).get("on") is True
+    Profile.objects.filter(user=request.user).update(push_news=on)
+    return JsonResponse({"ok": True, "on": on})
 
 
 SW = """/* IGUALO: recibe los avisos con la página cerrada. No guarda páginas ni datos. */
