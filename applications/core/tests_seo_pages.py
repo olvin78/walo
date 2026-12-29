@@ -71,3 +71,7 @@ class SeoPagesTests(TestCase):
     @override_settings(GOOGLE_SITE_VERIFICATION="abc123")
     def test_codigo_de_google(self):
         self.assertIn('name="google-site-verification" content="abc123"', self.get("/categoria/tec/"))
+
+    def test_archivo_de_google(self):
+        name = "google16dd21e8241bd246.html"
+        self.assertEqual(self.get(f"/{name}").strip(), f"google-site-verification: {name}")
