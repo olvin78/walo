@@ -234,7 +234,8 @@
   card.addEventListener("pointerleave", function () { if (downAt) { downAt = 0; pause(false); } });
   document.addEventListener("keydown", keys);
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(open, 700); });
-  else setTimeout(open, 700);
+  /* No tapa la portada al llegar (Google lo penaliza en móvil): sale cuando la persona empieza a bajar */
+  if (force) window.addEventListener("load", function () { setTimeout(open, 300); });
+  else window.addEventListener("scroll", function () { setTimeout(open, 900); }, { once: true, passive: true });
 })();
 </script>
