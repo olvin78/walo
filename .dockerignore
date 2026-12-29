@@ -1,0 +1,9 @@
+# Fuera de la imagen: las fotos y claves se montan aparte; el resto no lo usa la web
+.git
+.env
+.env.*
+deploy-data
+media
+staticfiles
+mobile
+**/__pycache__
