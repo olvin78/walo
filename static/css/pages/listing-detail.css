@@ -124,7 +124,7 @@ a.ld-chip { background: color-mix(in srgb, var(--c, #22c55e) 16%, transparent); 
 /* Vendedor */
 .ld-seller-top { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .ld-av { width: 54px; height: 54px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #22c55e, #2dd4bf); color: #04130a; font-family: var(--hx-display); font-weight: 800; font-size: 1.3rem; }
-.ld-av.is-ok { box-shadow: 0 0 0 3px var(--hx-surface), 0 0 0 5px #2dd4bf; }
+.ld-av.is-ok { border-radius: 0; } /* la forma de flor está en home-v2.css */
 .ld-av img { width: 100%; height: 100%; object-fit: cover; }
 .ld-seller-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ld-seller-txt b { display: flex; align-items: center; gap: 5px; color: #fff; }

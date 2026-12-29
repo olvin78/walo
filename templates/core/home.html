@@ -13,6 +13,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/components/assistant.css' %}">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js">
 {% endblock %}
 
@@ -57,6 +58,7 @@
           <label class="hx-field">
             <i data-lucide="search"></i>
             <input type="search" name="q" placeholder="¿Qué buscás?" aria-label="Buscar" autocomplete="off">
+            <button type="button" class="ia-open" data-ia-open aria-haspopup="dialog" aria-label="Buscar con el asistente de IA" title="Buscar con IA">{% include "core/partials/assistant_star.html" %}</button>
           </label>
           <div class="hx-search-row">
             {# Desplegables propios (los <select> nativos se salían de la pantalla) #}
@@ -106,9 +108,10 @@
       </div>
 
       {% if hero_cards %}
+      {{ hero_rotation|json_script:"heroRotation" }}
       <div class="hx-stage" aria-hidden="true">
         {% for l in hero_cards %}
-        <a href="{{ l.get_absolute_url }}" class="hx-float hx-float-{{ forloop.counter }}" tabindex="-1" data-float="{{ forloop.counter }}">
+        <a href="{{ l.get_absolute_url }}" class="hx-float hx-float-{{ forloop.counter }}" tabindex="-1" data-float="{{ forloop.counter }}" data-id="{{ l.id }}">
           <img src="{{ l.get_medium }}" alt="" loading="lazy" decoding="async">
           <div class="hx-float-body"><p>{{ l.title }}</p><strong>{{ l|cprice }}</strong></div>
         </a>
@@ -116,7 +119,7 @@
         {% with l=latest.0 %}{% if l %}
         <div class="hx-toast hx-toast-a" data-toast>
           <span class="hx-ic hx-ic-green"><i data-lucide="sparkles"></i></span>
-          <div>Nuevo anuncio<small>{{ l.title|truncatechars:24 }} · {% if l.city %}{{ l.city.name }}{% else %}Nicaragua{% endif %}</small></div>
+          <div>Nuevo anuncio<small data-hero-news>{{ l.title|truncatechars:24 }} · {% if l.city %}{{ l.city.name }}{% else %}Nicaragua{% endif %}</small></div>
         </div>
         {% endif %}{% endwith %}
         <div class="hx-toast hx-toast-b" data-toast>
@@ -413,4 +416,5 @@
 <script src="{% static 'js/home-v2.js' %}" defer></script>
 {% load system_alert_tags %}{% get_popup_alert "NovedadesIgualo" as news_alert %}
 {% if news_alert %}{% with news_pk=news_alert.pk|stringformat:"s" %}{% with news_version="n"|add:news_pk %}{% if not user.is_authenticated or user.profile.news_seen != news_version or request.GET.novedades == "1" %}{% include "alerts/popup_novedades.html" %}{% endif %}{% endwith %}{% endwith %}{% endif %}
+{% include "core/partials/assistant.html" %}
 {% endblock %}

@@ -136,6 +136,9 @@
 .hx-float { position: absolute; width: 58%; max-width: 280px; border-radius: 22px; overflow: hidden; background: var(--hx-surface); border: 1px solid var(--hx-line-2); box-shadow: 0 30px 70px -25px rgba(0, 0, 0, .9); transition: transform .35s; will-change: transform; }
 .hx-float:hover { transform: translateY(-6px) rotate(0deg) !important; z-index: 5; }
 .hx-float img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+/* Rotación de anuncios: se desvanece el contenido, no la tarjeta */
+.hx-float > *, [data-hero-news] { transition: opacity .35s; }
+.hx-float.is-swap > *, [data-hero-news].is-swap { opacity: 0; }
 .hx-float-body { padding: 12px 14px 14px; }
 .hx-float-body p { margin: 0 0 4px; font-size: .86rem; color: var(--hx-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hx-float-body strong { font-family: var(--hx-display); font-size: 1.05rem; }
@@ -274,6 +277,9 @@
 .hx-seller { display: flex; align-items: center; gap: 8px; padding-top: 10px; margin-top: 6px; border-top: 1px solid var(--hx-line); font-size: .78rem; color: var(--hx-muted); }
 .hx-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; font-weight: 700; background: linear-gradient(135deg, var(--hx-green), var(--hx-teal)); color: #04130a; flex: none; overflow: hidden; }
 .hx-avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* Vendedor verificado: el avatar es una flor de 8 pétalos (tarjeta, anuncio y perfil) */
+.hx-avatar.is-verified, .ld-av.is-ok, .pf-avatar.is-verified { --flor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='36'/%3E%3Ccircle cx='84.0' cy='50.0' r='16'/%3E%3Ccircle cx='74.0' cy='74.0' r='16'/%3E%3Ccircle cx='50.0' cy='84.0' r='16'/%3E%3Ccircle cx='26.0' cy='74.0' r='16'/%3E%3Ccircle cx='16.0' cy='50.0' r='16'/%3E%3Ccircle cx='26.0' cy='26.0' r='16'/%3E%3Ccircle cx='50.0' cy='16.0' r='16'/%3E%3Ccircle cx='74.0' cy='26.0' r='16'/%3E%3C/svg%3E"); -webkit-mask: var(--flor) center / 100% 100% no-repeat; mask: var(--flor) center / 100% 100% no-repeat; }
+.hx-avatar.is-verified { width: 30px; height: 30px; margin: -3px; }
 .hx-verified { color: var(--hx-teal); width: 14px; height: 14px; }
 .hx-rating { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; color: var(--hx-amber); }
 .hx-rating svg { width: 12px; height: 12px; fill: currentColor; }

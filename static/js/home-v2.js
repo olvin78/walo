@@ -9,6 +9,63 @@
   var $ = function (sel, ctx) { return (ctx || root).querySelector(sel); };
   var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || root).querySelectorAll(sel)); };
 
+  /* ---------- Tarjetas del hero: cada 4 s cambia una, por turnos ---------- */
+  (function heroRotation() {
+    var data = document.getElementById("heroRotation"), stage = $(".hx-stage");
+    if (!data || !stage) return;
+    data = JSON.parse(data.textContent);
+    var EVERY = 4000, FADE = reduce ? 0 : 350;
+    var cards = $$("[data-float]", stage), news = $("[data-hero-news]", stage);
+    var byId = {}, turn = 0, newsAt = 0, busy = false;
+    data.cards.forEach(function (c) { byId[c.id] = c; });
+    var shown = cards.map(function (el) { return byId[el.getAttribute("data-id")]; });
+    // En cola los que no se ven, en orden distinto en cada visita (la página puede venir de caché)
+    var queue = data.cards.filter(function (c) { return shown.indexOf(c) === -1; });
+    for (var i = queue.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = queue[i]; queue[i] = queue[j]; queue[j] = t;
+    }
+
+    function swap(el, change) {
+      el.classList.add("is-swap");
+      setTimeout(function () { change(); el.classList.remove("is-swap"); }, FADE);
+    }
+
+    function nextCard() {
+      var slot = turn++ % cards.length, el = cards[slot];
+      if (busy || !queue.length || el.matches(":hover")) return; // no cambiar lo que están por tocar
+      var others = shown.filter(function (c, k) { return k !== slot && c; }).map(function (c) { return c.cat; });
+      var at = queue.findIndex(function (c) { return others.indexOf(c.cat) === -1; });
+      var c = queue.splice(Math.max(at, 0), 1)[0];
+      var img = new Image();
+      busy = true;
+      img.onerror = function () { busy = false; }; // foto rota: ese anuncio ya no vuelve a la cola
+      img.onload = function () { // la foto ya está descargada: el cambio no parpadea
+        swap(el, function () {
+          if (shown[slot]) queue.push(shown[slot]);
+          shown[slot] = c;
+          el.href = c.url;
+          el.setAttribute("data-id", c.id);
+          el.querySelector("img").src = c.img;
+          el.querySelector("p").textContent = c.title;
+          el.querySelector("strong").textContent = c.price;
+          busy = false;
+        });
+      };
+      img.src = c.img;
+    }
+
+    setInterval(function () {
+      if (document.hidden || !stage.offsetParent) return; // en celulares el collage no se muestra
+      var r = stage.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return;
+      nextCard();
+      if (news && data.news.length > 1 && turn % 2 === 0) {
+        newsAt = (newsAt + 1) % data.news.length;
+        swap(news, function () { news.textContent = data.news[newsAt]; });
+      }
+    }, EVERY);
+  })();
+
   /* ---------- Desplegables del buscador ---------- */
   (function dropdowns() {
     var dds = $$("[data-dd]");

@@ -26,7 +26,7 @@
   var input = root.querySelector("[data-ex-q]");
   var box = root.querySelector("[data-ex-sug]");
   var url = root.getAttribute("data-suggest-url");
-  var timer = null, ctrl = null, items = [], active = -1, lastQ = null;
+  var timer = null, emptyTimer = null, ctrl = null, items = [], active = -1, lastQ = null;
 
   function setOpen(on) { box.hidden = !on; input.setAttribute("aria-expanded", on ? "true" : "false"); form.classList.toggle("is-open", on); }
   function paintActive() {
@@ -82,6 +82,11 @@
   }
   if (input && box) {
     input.addEventListener("input", onInput);
+    // Al borrar lo buscado vuelven todos los anuncios (con una pausa, por si va a escribir otra cosa)
+    input.addEventListener("input", function () {
+      clearTimeout(emptyTimer);
+      if (!input.value.trim() && new URLSearchParams(location.search).get("q")) emptyTimer = setTimeout(showAll, 500);
+    });
     input.addEventListener("focus", function () { lastQ = null; onInput(); });
     input.addEventListener("keydown", function (e) {
       if (box.hidden || !items.length) return;
@@ -96,11 +101,12 @@
     });
     document.addEventListener("click", function (e) { if (!form.contains(e.target)) setOpen(false); });
     form.addEventListener("submit", function (e) {
-      if (!input.value.trim()) { e.preventDefault(); input.focus(); return; }
+      if (!input.value.trim()) { e.preventDefault(); setOpen(false); showAll(); return; }
       remember(input.value);
     });
-    var scopeBtn = root.querySelector("[data-ex-scope-clear]");
-    if (scopeBtn) scopeBtn.addEventListener("click", function () {
+    form.addEventListener("click", function (e) {
+      var scopeBtn = e.target.closest("[data-ex-scope-clear]");
+      if (!scopeBtn) return;
       var h = form.querySelector("[data-ex-scope]"); if (h) h.remove();
       scopeBtn.remove(); input.focus();
     });
@@ -108,7 +114,7 @@
 
   /* ---------------- filas deslizables (categorías y subcategorías) ----------------
      En ordenador: flechas, rueda del ratón y arrastrar. En móvil: deslizar con el dedo. */
-  root.querySelectorAll("[data-ex-scroll]").forEach(function (row) {
+  function wireScroller(row) {
     var wrap = document.createElement("div");
     wrap.className = "ex-scroller";
     row.parentNode.insertBefore(wrap, row);
@@ -158,7 +164,8 @@
 
     sync();
     setTimeout(sync, 300);
-  });
+  }
+  root.querySelectorAll("[data-ex-scroll]").forEach(wireScroller);
   icons();
 
   /* ---------------- categoría activa visible ---------------- */
@@ -174,18 +181,20 @@
   var backdrop = root.querySelector(".ex-backdrop");
   var mobile = window.matchMedia("(max-width: 1023px)");
 
-  function clean(formEl) {
-    // No mandar parámetros vacíos: URLs limpias y compartibles
-    Array.prototype.forEach.call(formEl.elements, function (el) {
-      if (el.name && !el.value && (el.type !== "radio" || el.checked)) el.disabled = true;
-    });
-  }
+  var refreshRange = function () {};
   if (fform) {
-    fform.addEventListener("submit", function () { clean(fform); });
+    fform.addEventListener("submit", function (e) {
+      e.preventDefault();
+      // No mandar parámetros vacíos: URLs limpias y compartibles
+      var p = new URLSearchParams();
+      new FormData(fform).forEach(function (v, k) { if (v) p.append(k, v); });
+      closeSheet();
+      go(EXPLORE + (p.toString() ? "?" + p : ""));
+    });
     fform.addEventListener("change", function (e) {
       if (mobile.matches) return; // en móvil se aplica con "Ver resultados"
       if (e.target.name === "min_price" || e.target.name === "max_price") return;
-      fform.requestSubmit ? fform.requestSubmit() : (clean(fform), fform.submit());
+      fform.requestSubmit();
     });
   }
 
@@ -231,11 +240,12 @@
       r.addEventListener("input", fromSlider);
       r.addEventListener("change", function (e) {
         e.stopPropagation();
-        if (!mobile.matches) { clean(fform); fform.submit(); }
+        if (!mobile.matches) fform.requestSubmit();
       });
     });
     [mn, mx].forEach(function (inp) { inp.addEventListener("input", fromInputs); });
     fromInputs();
+    refreshRange = fromInputs;
   }
 
   function openSheet() {
@@ -247,14 +257,15 @@
     sheet.classList.remove("is-open"); backdrop.hidden = true;
     document.documentElement.style.overflow = "";
   }
-  root.querySelectorAll("[data-ex-open]").forEach(function (b) { b.addEventListener("click", openSheet); });
+  root.addEventListener("click", function (e) { if (e.target.closest("[data-ex-open]")) openSheet(); });
   root.querySelectorAll("[data-ex-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet && sheet.classList.contains("is-open")) closeSheet(); });
   mobile.addEventListener && mobile.addEventListener("change", function () { if (!mobile.matches) closeSheet(); });
 
   /* ---------------- alerta de búsqueda («Avisarme») ---------------- */
-  var alertBtn = root.querySelector("[data-ex-alert]");
-  if (alertBtn) alertBtn.addEventListener("click", function () {
+  root.addEventListener("click", function (e) {
+    var alertBtn = e.target.closest("[data-ex-alert]");
+    if (!alertBtn) return;
     alertBtn.disabled = true;
     var body = new URLSearchParams(location.search);
     fetch(alertBtn.getAttribute("data-url"), { method: "POST", credentials: "same-origin", body: body,
@@ -276,27 +287,27 @@
   }
 
   /* ---------------- orden ---------------- */
-  var sortSel = root.querySelector("[data-ex-sort]");
-  if (sortSel) sortSel.addEventListener("change", function () {
+  root.addEventListener("change", function (e) {
+    var sortSel = e.target.closest("[data-ex-sort]");
+    if (!sortSel) return;
     var p = new URLSearchParams(location.search);
     p.delete("page");
     if (sortSel.value === "-created_at") p.delete("sort"); else p.set("sort", sortSel.value);
     var qs = p.toString();
-    location.href = EXPLORE + (qs ? "?" + qs : "") + "#resultados";
+    go(EXPLORE + (qs ? "?" + qs : ""));
   });
 
   /* ---------------- cargar más (automático al llegar al final) ---------------- */
-  var grid = root.querySelector("[data-ex-grid]");
-  var more = root.querySelector("[data-ex-more]");
-  var next = root.getAttribute("data-next");
-  var loading = false;
+  var grid, more, next, loading = false, io = null, version = 0;
   function loadMore() {
     if (loading || !next || !grid) return;
+    var mine = version;
     loading = true; more.classList.add("is-loading");
     var base = root.getAttribute("data-base-qs");
     fetch(EXPLORE + "?" + (base ? base + "&" : "") + "page=" + next + "&partial=1", { credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (mine !== version) return; // cambiaron los filtros mientras cargaba
         var tmp = document.createElement("div"); tmp.innerHTML = d.html;
         Array.prototype.slice.call(tmp.children).forEach(function (c) { c.classList.add("ex-in"); grid.appendChild(c); });
         icons();
@@ -310,14 +321,106 @@
         else { more.innerHTML = '<p class="ex-end">Viste todos los anuncios 🎉</p>'; if (io) io.disconnect(); }
       })
       .catch(function () { more.classList.add("is-error"); })
-      .then(function () { loading = false; more.classList.remove("is-loading"); });
+      .then(function () { if (mine !== version) return; loading = false; more.classList.remove("is-loading"); });
   }
-  var io = null;
-  if (more) {
+  function wireMore() {
+    version++; loading = false;
+    if (io) { io.disconnect(); io = null; }
+    grid = root.querySelector("[data-ex-grid]");
+    more = root.querySelector("[data-ex-more]");
+    next = root.getAttribute("data-next");
+    if (!more) return;
     more.querySelector("[data-ex-more-btn]").addEventListener("click", function (e) { e.preventDefault(); loadMore(); });
     if ("IntersectionObserver" in window) {
       io = new IntersectionObserver(function (entries) { if (entries[0].isIntersecting) loadMore(); }, { rootMargin: "600px 0px" });
       io.observe(more);
     }
   }
+  wireMore();
+
+  /* ---------------- cambiar filtros sin recargar ----------------
+     Se pide la página completa y se reemplaza lo que cambió; así el chat ✦ no se pierde.
+     Si algo falla, navega de la forma normal. */
+  var here = location.pathname + location.search, trip = 0;
+
+  function apply(doc) {
+    var fresh = doc.querySelector(".ex");
+    // Los carruseles de la portada de Explorar son para quien llega; aquí se quiere la lista
+    fresh.querySelectorAll(".ex-popular, .ex-railbox").forEach(function (n) { n.remove(); });
+    root.setAttribute("data-base-qs", fresh.getAttribute("data-base-qs"));
+    root.setAttribute("data-next", fresh.getAttribute("data-next"));
+    root.querySelector(".ex-main").replaceWith(document.importNode(fresh.querySelector(".ex-main"), true));
+    document.title = doc.title;
+
+    // Categorías y subcategorías
+    root.querySelector("[data-ex-cats]").innerHTML = fresh.querySelector("[data-ex-cats]").innerHTML;
+    var subs = root.querySelector(".ex-subs"), freshSubs = fresh.querySelector(".ex-subs");
+    if (subs) subs.closest(".ex-scroller").remove();
+    if (freshSubs) {
+      freshSubs = document.importNode(freshSubs, true);
+      root.querySelector("[data-ex-cats]").closest(".hx-wrap").appendChild(freshSubs);
+      wireScroller(freshSubs);
+    }
+
+    // Buscador
+    if (document.activeElement !== input || !input.value) input.value = fresh.querySelector("[data-ex-q]").value; // no pisar lo que escribe
+    form.querySelectorAll("[data-ex-scope], [data-ex-scope-clear]").forEach(function (n) { n.remove(); });
+    var scope = fresh.querySelector("[data-ex-scope]"), scopeBtn = fresh.querySelector("[data-ex-scope-clear]");
+    if (scope) form.prepend(document.importNode(scope, true));
+    if (scopeBtn) input.after(document.importNode(scopeBtn, true));
+
+    // Panel de filtros: se copian los valores, no los controles (conservan sus eventos y el chat)
+    var nf = fresh.querySelector("[data-ex-filters]");
+    fform.querySelectorAll(":scope > input[type=hidden]").forEach(function (n) { n.remove(); });
+    nf.querySelectorAll(":scope > input[type=hidden]").forEach(function (n) { fform.prepend(document.importNode(n, true)); });
+    Array.prototype.forEach.call(nf.elements, function (n) {
+      if (!n.name || n.type === "hidden") return;
+      if (n.type === "radio" || n.type === "checkbox") {
+        fform.querySelector('[name="' + n.name + '"][value="' + n.value + '"]').checked = n.checked;
+      } else fform.elements[n.name].value = n.value;
+    });
+    var bars = fform.querySelectorAll(".ex-hist i");
+    nf.querySelectorAll(".ex-hist i").forEach(function (n, i) { if (bars[i]) bars[i].style.cssText = n.style.cssText; });
+    refreshRange();
+    fform.querySelector(".ex-sheet-foot a").href = nf.querySelector(".ex-sheet-foot a").getAttribute("href");
+
+    icons();
+    wireMore();
+  }
+
+  function go(url) {
+    var target = new URL(url, location.href), mine = ++trip;
+    if (target.pathname !== EXPLORE) { location.href = target.href; return Promise.resolve(false); }
+    target.hash = "";
+    root.querySelector(".ex-main").classList.add("is-busy");
+    return fetch(target.href, { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (html) {
+        if (mine !== trip) return false; // ya pidieron otra cosa
+        apply(new DOMParser().parseFromString(html, "text/html"));
+        here = target.pathname + target.search;
+        if (here !== location.pathname + location.search) history.pushState(null, "", here);
+        var main = root.querySelector(".ex-main");
+        if (main.getBoundingClientRect().top < 0) main.scrollIntoView();
+        return true;
+      })
+      .catch(function () { location.href = target.href; return false; });
+  }
+  window.addEventListener("popstate", function () { // atrás / adelante
+    if (location.pathname + location.search !== here) location.reload();
+  });
+  root.addEventListener("click", function (e) {
+    var a = e.target.closest(".ex-pill, .ex-cat, .ex-subs a");
+    if (!a || !a.href || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var u = new URL(a.href);
+    if (u.pathname !== EXPLORE) return;
+    e.preventDefault();
+    go(u.href);
+  });
+  // Buscador vacío = sin filtros: todos los anuncios
+  function showAll() {
+    if (location.search) go(EXPLORE);
+    else root.querySelector(".ex-main").scrollIntoView();
+  }
+  window.igualoExplore = { go: go, showAll: function () { closeSheet(); showAll(); }, showResults: function () { closeSheet(); root.querySelector(".ex-main").scrollIntoView(); } };
 })();

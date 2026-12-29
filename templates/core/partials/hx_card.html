@@ -33,7 +33,7 @@
     </div>
     {% if seller %}
     <div class="hx-seller">
-      <span class="hx-avatar">{% if l.user.profile.has_avatar_file %}<img src="{{ l.user.profile.avatar.url }}" alt="" loading="lazy">{% else %}{{ l.user|initials }}{% endif %}</span>
+      <span class="hx-avatar{% if l.user.profile.is_verified %} is-verified{% endif %}">{% if l.user.profile.has_avatar_file %}<img src="{{ l.user.profile.avatar.url }}" alt="" loading="lazy">{% else %}{{ l.user|initials }}{% endif %}</span>
       <span>{{ l.user.first_name|default:l.user.username|truncatechars:14 }}</span>
       {% if l.user.profile.is_verified %}<i data-lucide="badge-check" class="hx-verified"></i>{% endif %}
       {% if l.user.profile.reviews_count %}<span class="hx-rating" title="{{ l.user.profile.reviews_count }} opinión{{ l.user.profile.reviews_count|pluralize:'es' }}"><i data-lucide="star"></i>{{ l.user.profile.rating|floatformat:1 }}</span>{% endif %}

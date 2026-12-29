@@ -21,14 +21,19 @@ from django.contrib import messages
 from django.conf import settings
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.text import Truncator
 import datetime
 from django.db import models
 from django.views.decorators.csrf import csrf_exempt
 from .models import Listing, Category, Subcategory, Department, City, department_listings_q, Review, Profile, Conversation, Message, Story, ProfileReview, BugReport, MarketingConsent, ListingImage, SearchHistory, SystemPaymentSetting, MessageReaction, ListingReport, ProfileReport
 from .decorators import cache_public_page
-from .search import search_listings
+from .templatetags.home_tags import cprice
+from .search import search_any, search_listings
 from . import paypal
 from . import stripe_client
+
+HERO_POOL_SIZE = 24
+
 
 @cache_public_page(timeout=settings.CACHE_HOME_TTL, vary_on_query=True)
 def home(request):
@@ -89,14 +94,21 @@ def home(request):
             .order_by(*_feat("-fav_n", "-created_at"))[: 10 - len(featured)]
         )
 
-    # Hero: 3 anuncios vistosos (los de mayor precio, de categorías distintas)
+    # Hero: anuncios al azar que van rotando en las 3 tarjetas (home-v2.js).
+    # Entran primero los que pagaron «Portada»; máximo 3 por categoría para que haya variedad.
+    paid_home = [l for l in featured if l.home_until and l.home_until > timezone.now()]
+    hero_pool, per_cat = [], {}
+    for l in paid_home + list(with_image.exclude(pk__in=[l.pk for l in paid_home]).order_by("?")[:80]):
+        if per_cat.get(l.category_id, 0) < 3:
+            per_cat[l.category_id] = per_cat.get(l.category_id, 0) + 1
+            hero_pool.append(l)
+        if len(hero_pool) == HERO_POOL_SIZE:
+            break
     hero_cards, hero_cats = [], set()
-    for l in sorted(featured, key=lambda x: -(x.price or 0)) + list(with_image.order_by("-price")[:30]):
-        if l.category_id not in hero_cats:
+    for l in hero_pool:
+        if l.category_id not in hero_cats and len(hero_cards) < 3:
             hero_cards.append(l)
             hero_cats.add(l.category_id)
-        if len(hero_cards) == 3:
-            break
 
     # Anuncio de ejemplo para la demo del chat: un producto (no inmueble/empleo)
     chat_item = (
@@ -133,6 +145,11 @@ def home(request):
         "categories": categories,
         "featured": featured,
         "hero_cards": hero_cards,
+        "hero_rotation": {
+            "cards": [{"id": l.id, "url": l.get_absolute_url(), "img": l.get_medium, "title": l.title,
+                       "price": cprice(l), "cat": l.category_id} for l in hero_pool],
+            "news": [f"{Truncator(l.title).chars(24)} · {l.city.name if l.city_id else 'Nicaragua'}" for l in latest[:8]],
+        },
         "chat_item": chat_item,
         "latest": latest,
         "feed_tabs": feed_tabs[:8],
@@ -254,6 +271,10 @@ def explore(request):
     )
     if query:
         listings = search_listings(listings, query)
+    # Términos que propone el asistente ✦: basta con que coincida uno
+    any_terms = [t.strip()[:40] for t in (g.get('any') or '').split(',') if t.strip()][:8]
+    if any_terms:
+        listings = search_any(listings, any_terms)
 
     # --- Categoría / subcategoría ---
     current_category = current_subcategory = None
@@ -317,6 +338,8 @@ def explore(request):
         listings = listings.order_by('-price', '-created_at')
     elif sort == 'popular':
         listings = listings.annotate(fav_n=Count('favorites', distinct=True)).order_by('-fav_n', '-created_at')
+    elif any_terms:
+        listings = listings.order_by('-any_score', '-bumped_at', '-created_at', '-id')
     elif not query:
         listings = listings.order_by('-bumped_at', '-created_at', '-id')
     # con búsqueda y orden por defecto se respeta la relevancia de search_listings()
@@ -371,6 +394,8 @@ def explore(request):
     active = []
     if query:
         active.append((f'“{query}”', without('q')))
+    if any_terms:
+        active.append(('✦ ' + ', '.join(any_terms), without('any')))
     if current_category:
         active.append((f'{current_category.icon} {current_category.name}', without('category', 'subcategory')))
     if current_subcategory:
@@ -397,7 +422,7 @@ def explore(request):
         active.append(('Vendedores verificados', without('verified')))
     if hide_reserved:
         active.append(('Sin reservados', without('hide_reserved')))
-    filters_count = len(active) - (1 if query else 0) - (1 if current_category else 0) - (1 if current_subcategory else 0)
+    filters_count = len(active) - (1 if query else 0) - (1 if any_terms else 0) - (1 if current_category else 0) - (1 if current_subcategory else 0)
 
     is_filtered = bool(active)
     categories = list(Category.objects.order_by('order', 'name'))
@@ -467,6 +492,7 @@ def explore(request):
         'has_results': total > 0,
         'base_qs': base_qs,
         'query': query,
+        'any_terms': ','.join(any_terms),
         'sort': sort,
         'sorts': EXPLORE_SORTS,
         'categories': categories,

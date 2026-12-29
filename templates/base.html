@@ -788,7 +788,7 @@
   {% endif %}
   <nav class="cmp-navbar{% if nav_is_pro %} is-pro{% endif %}">
     <div class="igualo-container cmp-navbar-inner">
-      <a href="/" class="logo">IGUALO <span class="logo-spark">✦</span></a>
+      <a href="{% url 'explore' %}" class="logo">IGUALO <span class="logo-spark">✦</span></a>
 
       <div class="cmp-navbar-menu{% if nav_is_pro %} is-pro{% endif %}" id="navbar-menu">
         {# --- Solo móvil: cabecera del panel --- #}

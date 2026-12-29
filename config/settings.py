@@ -34,6 +34,16 @@ STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 PAYPAL_WEBHOOK_ID = env("PAYPAL_WEBHOOK_ID", default="")
 # Fichas ✦: tipo de cambio solo para MOSTRAR el equivalente en córdobas (se cobra en USD)
 USD_NIO_RATE = env.float("USD_NIO_RATE", default=36.6)
+# Filtro con IA ✦ del buscador (applications/core/assistant.py). Sin IA interpreta por reglas.
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="").strip()
+# Opción gratis, si no hay clave de Claude: modelo libre en Groq (console.groq.com). Unas 100 consultas al día en total
+GROQ_API_KEY = env("GROQ_API_KEY", default="").strip()
+GROQ_MODEL = env("GROQ_MODEL", default="openai/gpt-oss-120b")
+ASSISTANT_MODEL = env("ASSISTANT_MODEL", default="claude-opus-5-6")
+# Consultas con IA por día; al agotarse, sigue funcionando por reglas
+ASSISTANT_DAILY_ANON = env.int("ASSISTANT_DAILY_ANON", default=30)
+ASSISTANT_DAILY_USER = env.int("ASSISTANT_DAILY_USER", default=40)
+ASSISTANT_DAILY_TOTAL = env.int("ASSISTANT_DAILY_TOTAL", default=500)
 # WhatsApp del equipo de IGUALO para pagos por transferencia/efectivo (solo dígitos, con 505)
 SUPPORT_WHATSAPP = env("SUPPORT_WHATSAPP", default="")
 # Correos que reciben avisos (p. ej. comprobantes de transferencia): ADMIN_EMAILS=a@x.com,b@y.com

@@ -73,14 +73,14 @@
 
 /* ---------- Distribución ---------- */
 .ex-layout { display: grid; gap: 28px; padding-top: 22px; }
-@media (min-width: 1024px) { .ex-layout { grid-template-columns: 260px minmax(0, 1fr); padding-top: 28px; align-items: start; } }
+@media (min-width: 1024px) { .ex-layout { grid-template-columns: 320px minmax(0, 1fr); padding-top: 28px; align-items: start; } }
 .ex-main { min-width: 0; }
 @media (min-width: 1024px) { .ex-main .hx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1280px) { .ex-main .hx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ---------- Filtros ---------- */
 .ex-filters { min-width: 0; }
-@media (min-width: 1024px) { .ex-filters { position: sticky; top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; padding-right: 4px; } }
+@media (min-width: 1024px) { .ex-filters { position: sticky; top: 150px; max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, .3) transparent; margin: 0 -12px 0 -14px; padding: 0 12px 0 14px; } }
 .ex-sheet-head { display: none; }
 .ex-group { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
 .ex-group legend { margin-bottom: 10px; padding: 0; color: #fff; font-weight: 800; font-size: .92rem; }
@@ -298,7 +298,7 @@
 /* ---------- Ordenador: más ancho y 5 anuncios por fila ---------- */
 @media (min-width: 1024px) {
   .ex .hx-wrap { max-width: 1680px; padding-left: 28px; padding-right: 28px; }
-  .ex-layout { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+  .ex-layout { grid-template-columns: 300px minmax(0, 1fr); gap: 28px; }
   .ex-main .hx-grid { gap: 18px; }
 }
 @media (min-width: 1200px) { .ex-main .hx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -325,3 +325,7 @@
   background: #f1f5f9; color: #0b1120; font-weight: 700; font-size: .9rem; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: .25s; }
 .ex-toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .ex-toast a { color: #15803d; font-weight: 800; margin-left: 4px; }
+
+/* Cambio de filtros sin recargar */
+.ex-main { scroll-margin-top: 150px; transition: opacity .15s; }
+.ex-main.is-busy { opacity: .45; pointer-events: none; }

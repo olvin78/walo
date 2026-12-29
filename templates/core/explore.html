@@ -10,6 +10,7 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
 <link rel="stylesheet" href="{% static 'css/pages/explore.css' %}">
+<link rel="stylesheet" href="{% static 'css/components/assistant.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -77,6 +78,7 @@
     <aside class="ex-filters" id="exFilters" aria-label="Filtros" data-ex-sheet>
       <form method="get" action="{% url 'explore' %}" data-ex-filters>
         {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        {% if any_terms %}<input type="hidden" name="any" value="{{ any_terms }}">{% endif %}
         {% if current_category %}<input type="hidden" name="category" value="{{ current_category.slug }}">{% endif %}
         {% if current_subcategory %}<input type="hidden" name="subcategory" value="{{ current_subcategory.slug }}">{% endif %}
         {% if sort != '-created_at' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
@@ -88,6 +90,12 @@
         </div>
 
         <div class="ex-sheet-body">
+          {# Filtro con IA ✦ (va dentro del form de filtros: sin <form> propio ni name) #}
+          <section class="ia-box" data-ia data-url="{% url 'assistant' %}" aria-labelledby="iaTitle">
+            <h2 id="iaTitle">{% include "core/partials/assistant_star.html" %}Filtrar con IA</h2>
+            {% include "core/partials/assistant_body.html" %}
+          </section>
+
           <fieldset class="ex-group ex-range" data-ex-range data-steps="{{ price_steps }}">
             <legend>Precio <output data-ex-range-out>Cualquier precio</output></legend>
             <div class="ex-hist" aria-hidden="true">{% for h in price_hist %}<i style="--h: {{ h }}"></i>{% endfor %}</div>
@@ -155,7 +163,7 @@
       <div class="ex-toolbar">
         <p class="ex-count">{% if query %}Resultados para “{{ query }}”{% else %}Explorá anuncios{% endif %}</p>
         <div class="ex-tools">
-          {% if is_filtered %}
+          {% if is_filtered and not any_terms %}
           {% if user.is_authenticated %}
           <button type="button" class="ex-alert-btn" data-ex-alert data-url="{% url 'alert_create' %}" title="Te avisamos cuando publiquen algo así"><i data-lucide="bell-plus"></i> <span>Avisarme</span></button>
           {% else %}
@@ -250,4 +258,5 @@
 
 <script src="{% static 'js/home-v2.js' %}" defer></script>
 <script src="{% static 'js/explore.js' %}" defer></script>
+<script src="{% static 'js/assistant.js' %}" defer></script>
 {% endblock %}

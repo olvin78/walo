@@ -178,3 +178,34 @@ def search_listings(queryset: QuerySet, query: str | None) -> QuerySet:
     """API pública de compatibilidad (Web y tests): devuelve solo el
     queryset ya ordenado por relevancia."""
     return search_listings_with_metadata(queryset, query)[0]
+
+
+def _term_forms(term: str) -> set[str]:
+    """Término normalizado, con su singular aproximado y sus sinónimos."""
+    t = _normalize(term)
+    forms = {t}
+    if len(t) > 5 and t.endswith("es"):
+        forms.add(t[:-2])
+    elif len(t) > 3 and t.endswith("s"):
+        forms.add(t[:-1])
+    for group in SYNONYM_GROUPS:
+        if forms & group:
+            forms |= group
+    return forms - {""}
+
+
+def search_any(queryset: QuerySet, terms: list[str]) -> QuerySet:
+    """Anuncios que cumplen CUALQUIERA de los términos (filtro del asistente ✦).
+    Anota `any_score`: suma 2 por término en el título y 1 si solo está en la categoría."""
+    match, score = Q(), Value(0)
+    for forms in filter(None, map(_term_forms, terms)):
+        # Desde el inicio de palabra (\\m): «mesa» no encuentra «promesa»
+        rx = r"\m(" + "|".join(re.escape(form) for form in sorted(forms)) + ")"
+        in_title = Q(title__unaccent__iregex=rx)
+        in_category = Q(category__name__unaccent__iregex=rx) | Q(subcategory__name__unaccent__iregex=rx)
+        match |= in_title | in_category
+        score = score + Case(When(in_title, then=Value(2)), When(in_category, then=Value(1)),
+                             default=Value(0), output_field=IntegerField())
+    if not match:
+        return queryset
+    return queryset.filter(match).annotate(any_score=score)

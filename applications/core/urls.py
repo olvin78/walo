@@ -2,6 +2,7 @@ from django.urls import path
 from . import views_credits as vc
 from . import views_notify as vn
 from . import views_account as va
+from .views_assistant import assistant_view
 from django.views.decorators.csrf import csrf_exempt
 
 from .views import (sustainability_view, explore_suggest, add_review, category_detail, chat_view, create_listing,
@@ -19,6 +20,7 @@ urlpatterns = [
     path("registro/", signup, name="signup"),
     path("explorar/", explore, name="explore"),
     path("explorar/sugerencias/", explore_suggest, name="explore_suggest"),
+    path("asistente/", assistant_view, name="assistant"),
     path("publicar/", create_listing, name="create_listing"),
     path("ciudad/<slug:city_slug>/", city_landing, name="city_landing"),
     path("ciudad/<slug:city_slug>/categoria/<slug:category_slug>/", city_category_landing, name="city_category_landing"),

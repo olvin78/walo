@@ -25,7 +25,7 @@
 }
 @media (min-width: 900px) { .pf-avatar { width: 140px; height: 140px; font-size: 3.2rem; } }
 .pf-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.pf-avatar.is-verified { box-shadow: 0 0 0 3px #2dd4bf, 0 16px 40px -12px rgba(0, 0, 0, .8); }
+.pf-avatar.is-verified { border: 0; } /* la forma de flor está en home-v2.css */
 .pf-main { min-width: 0; padding-bottom: 4px; }
 .pf-main h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--hx-display); font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.3rem); letter-spacing: -.03em; color: #fff; line-height: 1.1; }
 .pf-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-family: "Inter", sans-serif; font-size: .74rem; font-weight: 800; letter-spacing: .02em; }
