@@ -1,0 +1,14 @@
+.push-ask { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 16px;
+  border: 1px solid rgba(74, 222, 128, .28); background: #0f1a2b; color: #e8eefc; text-align: left; }
+.push-ask[hidden], [data-push][hidden], [data-push-btn][hidden] { display: none !important; }
+.push-ask-ic { font-size: 22px; flex: none; }
+.push-ask-txt { flex: 1; min-width: 0; font-size: 14px; }
+.push-ask-txt p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #a9b6cf; }
+.push-ask-btn { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #22c55e; color: #04150b; font: inherit; font-weight: 700; cursor: pointer; }
+.push-ask-btn:disabled { opacity: .6; }
+.push-ask-x { flex: none; width: 44px; height: 44px; border: 0; background: none; color: #a9b6cf; font-size: 22px; cursor: pointer; }
+.push-ask button:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
+@media (max-width: 560px) { .push-ask { flex-wrap: wrap; } .push-ask-txt { flex-basis: calc(100% - 100px); } .push-ask-btn { order: 5; width: 100%; } }
+.mx-side .push-ask { margin: 0 14px 14px; flex-wrap: wrap; }
+.mx-side .push-ask-txt { flex-basis: calc(100% - 100px); }
+.mx-side .push-ask-btn { order: 5; width: 100%; }

@@ -179,6 +179,11 @@
               <div class="cf-row-txt"><b>Contraseña</b><p>Usá una clave larga que no uses en otros sitios.</p></div>
               <a class="cf-btn" href="{% url 'account_change_password' %}">Cambiar</a>
             </div>
+            <div class="cf-row" data-push hidden>
+              <span class="cf-row-ic cf-ic-amber"><i data-lucide="bell"></i></span>
+              <div class="cf-row-txt"><b>Notificaciones en este aparato</b><p data-push-text></p></div>
+              <button type="button" class="cf-btn" data-push-btn></button>
+            </div>
             <div class="cf-row">
               <span class="cf-row-ic cf-ic-violet"><i data-lucide="calendar-check"></i></span>
               <div class="cf-row-txt"><b>Miembro desde</b><p>{{ user.date_joined|date:"j \d\e F \d\e Y" }}</p></div>

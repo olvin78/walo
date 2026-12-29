@@ -75,6 +75,8 @@ def guide() -> list[tuple[str, str]]:
          "El pago lo acordás con el vendedor: efectivo, transferencia o lo que prefieran. IGUALO no recibe ese dinero. Pagá solo cuando tengás el producto en la mano."),
         (r"\b(como|donde) (\w+ )?(contact|escrib|habl|llam)\w*\b.*\bvendedor\b|\bcontactar (al|un) vendedor\b|\bcomo (compro|comprar|se compra)\b",
          "Abrí el anuncio y escribile al vendedor por el chat de IGUALO o por WhatsApp. Acordás con él el pago y la entrega."),
+        (r"\b(activ|desactiv|quit|apag|pon)\w* .*\bnotific\w*\b|\bnotific\w* .*\b(celular|telefono|iphone|navegador)\b",
+         "En Configuración → Cuenta y seguridad, tocá «Activar» en Notificaciones. En iPhone, primero agregá IGUALO a la pantalla de inicio con Compartir → «Agregar a inicio»."),
         (r"\b(alertas?|avis(a|e)(me|n)|notific\w*)\b",
          "En Explorar, buscá algo y tocá «Avisarme» para saber cuando publiquen algo así. También podés pedir aviso si baja el precio desde el anuncio."),
         (r"\b(soporte|contactar?(los)?|hablar con (alguien|ustedes)|atencion al cliente|sugerencias?|error|falla)\b",

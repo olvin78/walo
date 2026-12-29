@@ -1,5 +1,5 @@
 {% load static %}
-{% load captcha_tags %}
+{% load captcha_tags auth_tags %}
 <!DOCTYPE html>
 <html lang="es">
 
@@ -33,6 +33,9 @@
     content="{% block twitter_description %}Marketplace local para compras y anuncios en Nicaragua. Encontrá ofertas y vendé rápido.{% endblock %}" />
   <meta name="twitter:image"
     content="{% block twitter_image %}{{ site_url }}{% static 'img/igualo_hero_bg_nicaragua.png' %}{% endblock %}" />
+  <link rel="manifest" href="{% url 'web_manifest' %}" />
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}" />
+  <meta name="apple-mobile-web-app-title" content="IGUALO" />
   <meta name="theme-color" content="#0a3d2e" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,6 +62,7 @@
   {% endif %}
   <link rel="stylesheet" href="{% static 'css/components/navbar-v2.css' %}" />
   <link rel="stylesheet" href="{% static 'css/components/footer-v2.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/components/push.css' %}" />
   {% block extra_head %}{% endblock %}
   <style>
     /* Solo en body (no en html): así el navegador lo aplica a la ventana y
@@ -1332,6 +1336,11 @@
       }
     }
   </script>
+  {% push_public_key as push_key %}
+  {% if push_key %}
+  <script defer src="{% static 'js/push.js' %}" id="igualo-push" data-key="{{ push_key }}" data-worker="{% url 'push_worker' %}"{% if user.is_authenticated %}
+    data-user="{{ user.pk }}" data-csrf="{{ csrf_token }}" data-on="{% url 'push_subscribe' %}" data-off="{% url 'push_unsubscribe' %}"{% endif %}></script>
+  {% endif %}
 </body>
 
 </html>

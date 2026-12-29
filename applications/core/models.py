@@ -878,6 +878,33 @@ def notify_expo_push(sender, instance, created, **kwargs):
                              kwargs={"extra": extra_data}, daemon=True).start()
 
 
+class PushSubscription(models.Model):
+    """Un navegador o celular que aceptó recibir notificaciones."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="push_subscriptions")
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Aparato con notificaciones"
+        verbose_name_plural = "Aparatos con notificaciones"
+
+    def __str__(self):
+        return f"Aparato {self.pk} de {self.user.username}"
+
+    def info(self):
+        return {"endpoint": self.endpoint, "keys": {"p256dh": self.p256dh, "auth": self.auth}}
+
+
+@receiver(post_save, sender=Notification)
+def notify_web_push(sender, instance, created, **kwargs):
+    if created:
+        from .push import payload, public_key, send_to_user
+        if public_key():
+            send_to_user(instance.user_id, payload(instance))
+
+
 @receiver(post_save, sender=Message)
 def create_message_notification(sender, instance, created, **kwargs):
     if created:

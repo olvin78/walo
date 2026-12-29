@@ -11,3 +11,4 @@ PyJWT>=2.8
 cryptography>=42.0
 requests>=2.32
 anthropic>=2.25,<3
+pywebpush>=2,<3

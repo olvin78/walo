@@ -35,6 +35,7 @@ def delete_account(user):
         SavedSearch.objects.filter(user=user).delete()
         PriceWatch.objects.filter(user=user).delete()
         Notification.objects.filter(user=user).delete()
+        user.push_subscriptions.all().delete()
         SearchHistory.objects.filter(user=user).delete()
         for st in Story.objects.filter(user=user):
             for f in ("image", "video", "media"):

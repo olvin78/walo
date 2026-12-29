@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views_credits as vc
 from . import views_notify as vn
+from . import views_push as vp
 from . import views_account as va
 from .views_assistant import assistant_view
 from django.views.decorators.csrf import csrf_exempt
@@ -74,6 +75,10 @@ urlpatterns = [
     path("cuenta/eliminar/codigo/", va.account_delete_code, name="account_delete_code"),
     path("anuncio/<int:listing_id>/avisame/", vn.price_watch_set, name="price_watch_set"),
     path("anuncio/<int:listing_id>/avisame/quitar/", vn.price_watch_delete, name="price_watch_delete"),
+    path("notificaciones/activar/", vp.push_subscribe, name="push_subscribe"),
+    path("notificaciones/desactivar/", vp.push_unsubscribe, name="push_unsubscribe"),
+    path("avisos-worker/", vp.push_worker, name="push_worker"),  # sin .js: así Cloudflare no lo guarda
+    path("manifest.webmanifest", vp.web_manifest, name="web_manifest"),
     path("notificaciones/feed/", vn.notifications_feed, name="notifications_feed"),
     path("notificaciones/leer-todas/", vn.notifications_read_all, name="notifications_read_all"),
     # Fichas ✦

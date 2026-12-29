@@ -21,3 +21,11 @@ def _ready(provider):
 def social_logins():
     """Qué botones sociales están listos (claves en el .env o una app social en el admin)."""
     return {p: _ready(p) for p in ("google", "apple", "facebook")}
+
+
+@register.simple_tag
+def push_public_key():
+    """Clave pública de las notificaciones push ("" si no están configuradas)."""
+    from applications.core.push import public_key
+
+    return public_key()

@@ -145,6 +145,7 @@
     <a class="mx-icon-btn" href="{% url 'explore' %}" title="Buscar anuncios" aria-label="Buscar anuncios"><i data-lucide="square-pen"></i></a>
   </header>
 
+    {% include "core/partials/push_ask.html" %}
   {% include "core/partials/stories_tray.html" %}
 
   {% include "core/partials/chat_list.html" with conversations=conversations swipe=True %}

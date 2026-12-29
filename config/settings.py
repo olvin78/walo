@@ -282,6 +282,9 @@ if APPLE_CLIENT_ID and APPLE_TEAM_ID and APPLE_KEY_ID and APPLE_PRIVATE_KEY:
         "settings": {"certificate_key": APPLE_PRIVATE_KEY},
     }]}
 
+# Notificaciones push en el navegador (gratis). Se crea con: python manage.py push_key
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="").strip()
+
 # Entrar con Facebook: App ID y App Secret de developers.facebook.com
 FACEBOOK_APP_ID = env("FACEBOOK_APP_ID", default="").strip()
 FACEBOOK_APP_SECRET = env("FACEBOOK_APP_SECRET", default="").strip()
