@@ -111,3 +111,9 @@ def web_manifest(request):
         "icons": [{"src": static("img/icon-192.png"), "sizes": "192x192", "type": "image/png"},
                   {"src": static("img/icon-512.png"), "sizes": "512x512", "type": "image/png"}],
     }, content_type="application/manifest+json")
+
+
+@require_GET
+def indexnow_key(request):
+    from . import indexnow
+    return HttpResponse(indexnow.key(), content_type="text/plain")

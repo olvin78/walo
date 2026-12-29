@@ -1145,8 +1145,11 @@ def create_listing(request):
 
     return _render_listing_form(request)
 
+from .sitemaps import SUBCATEGORY_MIN_LISTINGS  # noqa: E402
+
+
 @cache_public_page(timeout=settings.CACHE_CATEGORY_TTL, vary_on_query=True)
-def category_detail(request, slug):
+def category_detail(request, slug, sub_slug=""):
     """
     Página de categoría con las mismas tarjetas que la home: destacados,
     filtro por subcategoría, orden y paginación.
@@ -1164,10 +1167,17 @@ def category_detail(request, slug):
     subcategories = list(
         category.subcategories.order_by("order", "name")
     )
+    old_sub = request.GET.get("sub")
+    if old_sub and not sub_slug:  # enlaces antiguos «?sub=…»: ahora cada subcategoría tiene su página
+        params = request.GET.copy()
+        del params["sub"]
+        target = next((sc.get_absolute_url() for sc in subcategories if sc.slug == old_sub), category.get_absolute_url())
+        return redirect(target + (f"?{params.urlencode()}" if params else ""), permanent=True)
     current_sub = None
-    sub_slug = request.GET.get("sub", "")
     if sub_slug:
         current_sub = next((sc for sc in subcategories if sc.slug == sub_slug), None)
+        if current_sub is None:
+            raise Http404("No existe esa subcategoría.")
 
     listings = base.filter(subcategory=current_sub) if current_sub else base
     sort = request.GET.get("sort", "recent")
@@ -1205,6 +1215,7 @@ def category_detail(request, slug):
         "listings": page.object_list,
         "page": page,
         "has_results": has_results,
+        "indexable": page.paginator.count >= (SUBCATEGORY_MIN_LISTINGS if current_sub else 1) and not request.GET,
         "subcategories": subcategories,
         "current_sub": current_sub,
         "sort": sort,

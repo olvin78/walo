@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% load static home_tags %}
 
-{% block title %}{{ category.name }}{% if current_sub %} · {{ current_sub.name }}{% endif %} | Igualo Nicaragua{% endblock %}
-{% block meta_description %}Explora anuncios de {{ category.name }} en Igualo. Compra y vende online en Nicaragua con personas cerca de ti.{% endblock %}
-{% block og_title %}{{ category.name }} | Igualo Nicaragua{% endblock %}
-{% block og_description %}Anuncios de {{ category.name }} en Nicaragua. Publica y encuentra ofertas cerca de ti.{% endblock %}
-{% block twitter_title %}{{ category.name }} | Igualo Nicaragua{% endblock %}
-{% block twitter_description %}Compra y vende {{ category.name }} en Nicaragua. Marketplace local Igualo.{% endblock %}
-{% block canonical %}{{ site_url }}{% url 'category_detail' category.slug %}{% endblock %}
-{% block og_url %}{{ site_url }}{% url 'category_detail' category.slug %}{% endblock %}
+{% block title %}{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %} en Nicaragua: anuncios y precios | IGUALO{% endblock %}
+{% block meta_description %}{{ page.paginator.count }} anuncio{{ page.paginator.count|pluralize }} de {% if current_sub %}{{ current_sub.name|lower }}{% else %}{{ category.name|lower }}{% endif %} en Nicaragua. Mirá fotos y precios, escribile directo al vendedor y publicá gratis en IGUALO.{% endblock %}
+{% block og_title %}{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %} en Nicaragua | IGUALO{% endblock %}
+{% block og_description %}{{ page.paginator.count }} anuncio{{ page.paginator.count|pluralize }} de {% if current_sub %}{{ current_sub.name|lower }}{% else %}{{ category.name|lower }}{% endif %} en Nicaragua. Mirá fotos y precios, escribile directo al vendedor y publicá gratis en IGUALO.{% endblock %}
+{% block twitter_title %}{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %} en Nicaragua | IGUALO{% endblock %}
+{% block twitter_description %}{{ page.paginator.count }} anuncio{{ page.paginator.count|pluralize }} de {% if current_sub %}{{ current_sub.name|lower }}{% else %}{{ category.name|lower }}{% endif %} en Nicaragua. Mirá fotos y precios, escribile directo al vendedor y publicá gratis en IGUALO.{% endblock %}
+{% block canonical %}{{ site_url }}{% firstof current_sub.get_absolute_url category.get_absolute_url %}{% endblock %}
+{% block og_url %}{{ site_url }}{% firstof current_sub.get_absolute_url category.get_absolute_url %}{% endblock %}
 {% block og_image %}{% if category.image %}{{ site_url }}{{ category.image.url }}{% else %}{{ site_url }}{% static 'img/hero_bg.png' %}{% endif %}{% endblock %}
-{% block robots %}{% if has_results and not current_sub and page.number == 1 and sort == 'recent' %}index, follow{% else %}noindex, follow{% endif %}{% endblock %}
+{% block robots %}{% if indexable %}index, follow{% else %}noindex, follow{% endif %}{% endblock %}
 {% block body_class %}page-home page-category-v2{% endblock %}
 
 {% block extra_head %}
@@ -22,7 +22,8 @@
     "@type": "BreadcrumbList",
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "{{ site_url }}/" },
-      { "@type": "ListItem", "position": 2, "name": "{{ category.name }}", "item": "{{ site_url }}{% url 'category_detail' category.slug %}" }
+      { "@type": "ListItem", "position": 2, "name": "{{ category.name }}", "item": "{{ site_url }}{% url 'category_detail' category.slug %}" }{% if current_sub %},
+      { "@type": "ListItem", "position": 3, "name": "{{ current_sub.name }}", "item": "{{ site_url }}{{ current_sub.get_absolute_url }}" }{% endif %}
     ]
   }
 </script>
@@ -30,7 +31,7 @@
   {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": "{{ category.name }}",
+    "name": "{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %} en Nicaragua",
     "itemListElement": [
       {% for listing in listings %}
       { "@type": "ListItem", "position": {{ forloop.counter }}, "name": "{{ listing.title|escapejs }}", "url": "{{ site_url }}{{ listing.get_absolute_url }}" }{% if not forloop.last %},{% endif %}
@@ -56,7 +57,7 @@
       <div class="cx-title">
         <span class="hx-cat-ic cx-ic">{{ category.icon }}</span>
         <div>
-          <h1>{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %}</h1>
+          <h1>{% if current_sub %}{{ current_sub.name }}{% else %}{{ category.name }}{% endif %} en Nicaragua</h1>
           <p>{% if category.description %}{{ category.description }}{% else %}Encontrá lo que buscás en {{ category.name|lower }}, cerca de vos.{% endif %}</p>
         </div>
       </div>
@@ -79,15 +80,15 @@
       <div class="hx-tabs cx-subs" aria-label="Subcategorías">
         <a class="hx-tab{% if not current_sub %} is-active{% endif %}" href="{% url 'category_detail' category.slug %}{% if sort != 'recent' %}?sort={{ sort }}{% endif %}">Todo</a>
         {% for sc in subcategories %}
-        <a class="hx-tab{% if current_sub and current_sub.pk == sc.pk %} is-active{% endif %}" href="?sub={{ sc.slug }}{% if sort != 'recent' %}&sort={{ sort }}{% endif %}">{{ sc.icon }} {{ sc.name }}</a>
+        <a class="hx-tab{% if current_sub and current_sub.pk == sc.pk %} is-active{% endif %}" href="{{ sc.get_absolute_url }}{% if sort != 'recent' %}?sort={{ sort }}{% endif %}">{{ sc.icon }} {{ sc.name }}</a>
         {% endfor %}
       </div>
       {% endif %}
       <div class="cx-sort" role="group" aria-label="Ordenar">
         <span>Ordenar:</span>
-        <a class="{% if sort == 'recent' %}is-active{% endif %}" href="?{% if current_sub %}sub={{ current_sub.slug }}{% endif %}">Recientes</a>
-        <a class="{% if sort == 'price_asc' %}is-active{% endif %}" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}sort=price_asc">Menor precio</a>
-        <a class="{% if sort == 'price_desc' %}is-active{% endif %}" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}sort=price_desc">Mayor precio</a>
+        <a class="{% if sort == 'recent' %}is-active{% endif %}" href="{% firstof current_sub.get_absolute_url category.get_absolute_url %}">Recientes</a>
+        <a class="{% if sort == 'price_asc' %}is-active{% endif %}" href="?sort=price_asc">Menor precio</a>
+        <a class="{% if sort == 'price_desc' %}is-active{% endif %}" href="?sort=price_desc">Mayor precio</a>
       </div>
     </div>
   </div>
@@ -129,9 +130,9 @@
 
       {% if page.has_other_pages %}
       <nav class="cx-pager" aria-label="Páginas">
-        {% if page.has_previous %}<a class="hx-btn hx-btn-ghost" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}{% if sort != 'recent' %}sort={{ sort }}&{% endif %}page={{ page.previous_page_number }}#anuncios"><i data-lucide="arrow-left"></i> Anteriores</a>{% else %}<span></span>{% endif %}
+        {% if page.has_previous %}<a class="hx-btn hx-btn-ghost" href="?{% if sort != 'recent' %}sort={{ sort }}&{% endif %}page={{ page.previous_page_number }}#anuncios"><i data-lucide="arrow-left"></i> Anteriores</a>{% else %}<span></span>{% endif %}
         <span class="cx-pager-info">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
-        {% if page.has_next %}<a class="hx-btn hx-btn-primary" href="?{% if current_sub %}sub={{ current_sub.slug }}&{% endif %}{% if sort != 'recent' %}sort={{ sort }}&{% endif %}page={{ page.next_page_number }}#anuncios">Ver más <i data-lucide="arrow-right"></i></a>{% else %}<span></span>{% endif %}
+        {% if page.has_next %}<a class="hx-btn hx-btn-primary" href="?{% if sort != 'recent' %}sort={{ sort }}&{% endif %}page={{ page.next_page_number }}#anuncios">Ver más <i data-lucide="arrow-right"></i></a>{% else %}<span></span>{% endif %}
       </nav>
       {% endif %}
 

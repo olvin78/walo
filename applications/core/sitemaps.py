@@ -5,13 +5,13 @@ from django.contrib.auth.models import User
 from django.contrib.sitemaps import Sitemap
 from django.contrib.sitemaps.views import x_robots_tag
 from django.core.paginator import EmptyPage, PageNotAnInteger
-from django.db.models import Q
+from django.db.models import Count, F, Max, Q
 from django.http import Http404
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.http import http_date
 
-from .models import Category, Department, Listing, department_listings_q
+from .models import Category, Department, Listing, Subcategory, department_listings_q
 
 
 class HomeSitemap(Sitemap):
@@ -39,6 +39,25 @@ class CategorySitemap(Sitemap):
     def lastmod(self, obj):
         latest = obj.listings.filter(is_active=True).order_by("-created_at").first()
         return latest.created_at if latest else obj.listings.first().created_at if obj.listings.exists() else None
+
+
+SUBCATEGORY_MIN_LISTINGS = 2  # con menos anuncios la página se ve, pero no se ofrece a Google
+
+
+class SubcategorySitemap(Sitemap):
+    """«Celulares en Nicaragua», «Zapatos en Nicaragua»: lo que la gente busca de verdad."""
+    protocol = "https"
+    changefreq = "daily"
+    priority = 0.8
+
+    def items(self):
+        return (Subcategory.objects.select_related("category")
+                .annotate(n=Count("listings", filter=Q(listings__status=Listing.STATUS_ACTIVE, listings__category=F("category"))),
+                          last=Max("listings__created_at", filter=Q(listings__status=Listing.STATUS_ACTIVE)))
+                .filter(n__gte=SUBCATEGORY_MIN_LISTINGS).order_by("pk"))
+
+    def lastmod(self, obj):
+        return obj.last
 
 
 class ListingSitemap(Sitemap):
@@ -123,6 +142,7 @@ class CityCategorySitemap(Sitemap):
 sitemaps = {
     "home": HomeSitemap,
     "categories": CategorySitemap,
+    "subcategories": SubcategorySitemap,
     "listings": ListingSitemap,
     "profiles": ProfileSitemap,
     "cities": CitySitemap,

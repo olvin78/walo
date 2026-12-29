@@ -10,6 +10,7 @@
   <meta name="description"
     content="{% block meta_description %}IGUALO es el marketplace líder para compras y anuncios online en Nicaragua. Publicá gratis, encontrá ofertas y vendé más rápido.{% endblock %}" />
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
+  {% if google_site_verification %}<meta name="google-site-verification" content="{{ google_site_verification }}" />{% endif %}
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}" />
   <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}" />
   <link rel="canonical" href="{% block canonical %}{{ site_url }}{{ request.path }}{% endblock %}" />

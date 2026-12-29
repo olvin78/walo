@@ -11,6 +11,7 @@ def system_alert(request):
     return {
         "system_alerts": alerts,
         "dev_mode": settings.DEBUG,
+        "google_site_verification": settings.GOOGLE_SITE_VERIFICATION,
     }
 
 

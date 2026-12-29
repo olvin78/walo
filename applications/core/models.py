@@ -79,6 +79,9 @@ class Subcategory(models.Model):
         verbose_name_plural = "Subcategorías"
         ordering = ['order', 'name']
 
+    def get_absolute_url(self):
+        return reverse("subcategory_detail", kwargs={"slug": self.category.slug, "sub_slug": self.slug})
+
     def __str__(self):
         return f"{self.category.name} - {self.name}"
 
@@ -1315,6 +1318,8 @@ def _listing_alerts(sender, instance, created, **kwargs):
     if instance.status == Listing.STATUS_ACTIVE and (created or not getattr(instance, "_was_active", True)):
         _tx.on_commit(lambda: alerts.notify_new_listing(instance.pk))
         _tx.on_commit(lambda: alerts.push_new_listing(instance.pk))
+        from .indexnow import submit_later
+        _tx.on_commit(lambda: submit_later(instance.get_absolute_url()))
     old = getattr(instance, "_old_price", None)
     if not created and old and instance.price and instance.price < old:
         _tx.on_commit(lambda: alerts.notify_price_drop(instance, old))

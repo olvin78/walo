@@ -282,6 +282,11 @@ if APPLE_CLIENT_ID and APPLE_TEAM_ID and APPLE_KEY_ID and APPLE_PRIVATE_KEY:
         "settings": {"certificate_key": APPLE_PRIVATE_KEY},
     }]}
 
+# Aviso a Bing y otros buscadores al publicar (IndexNow): solo en la web publicada
+INDEXNOW_ENABLED = not DEBUG and PUBLIC_BASE_URL.startswith("https://")
+# Código de Google Search Console (método «Etiqueta HTML»): solo el valor de content="…"
+GOOGLE_SITE_VERIFICATION = env("GOOGLE_SITE_VERIFICATION", default="").strip()
+
 # Notificaciones push en el navegador (gratis). Se crea con: python manage.py push_key
 VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="").strip()
 

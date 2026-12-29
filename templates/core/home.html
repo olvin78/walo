@@ -2,7 +2,7 @@
 {% load static home_tags %}
 
 {% block title %}IGUALO | Comprá y vendé en Nicaragua — Marketplace local{% endblock %}
-{% block meta_description %}Miles de anuncios en Nicaragua: celulares, vehículos, hogar, moda, inmuebles y más. Publicá gratis y vendé rápido con IGUALO.{% endblock %}
+{% block meta_description %}Anuncios clasificados en Nicaragua: celulares, vehículos, hogar, moda, empleo y más. Publicá gratis y hablá directo con quien vende en IGUALO.{% endblock %}
 {% block og_title %}IGUALO | Marketplace en Nicaragua{% endblock %}
 {% block og_description %}Comprá y vendé cerca de vos. Anuncios reales en todo Nicaragua.{% endblock %}
 {% block twitter_title %}IGUALO | Marketplace en Nicaragua{% endblock %}
@@ -12,6 +12,16 @@
 {% block body_class %}page-home-v2{% endblock %}
 
 {% block extra_head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": "{{ site_url }}/#web", "name": "IGUALO", "url": "{{ site_url }}/", "inLanguage": "es-NI", "publisher": { "@id": "{{ site_url }}/#org" } },
+    { "@type": "Organization", "@id": "{{ site_url }}/#org", "name": "IGUALO", "url": "{{ site_url }}/", "logo": "{{ site_url }}{% static 'img/icon-512.png' %}",
+      "description": "Marketplace de anuncios clasificados gratis en Nicaragua.", "areaServed": { "@type": "Country", "name": "Nicaragua" } }
+  ]
+}
+</script>
 <link rel="stylesheet" href="{% static 'css/pages/home-v2.css' %}">
 <link rel="stylesheet" href="{% static 'css/components/assistant.css' %}">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js">

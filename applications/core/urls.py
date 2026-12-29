@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views_credits as vc
+from . import indexnow
 from . import views_notify as vn
 from . import views_push as vp
 from . import views_account as va
@@ -26,6 +27,8 @@ urlpatterns = [
     path("ciudad/<slug:city_slug>/", city_landing, name="city_landing"),
     path("ciudad/<slug:city_slug>/categoria/<slug:category_slug>/", city_category_landing, name="city_category_landing"),
     path("categoria/<slug:slug>/", category_detail, name="category_detail"),
+    path("categoria/<slug:slug>/<slug:sub_slug>/", category_detail, name="subcategory_detail"),
+    path(f"{indexnow.key()}.txt", vp.indexnow_key, name="indexnow_key"),
     path("anuncio/<int:listing_id>-<slug:slug>/", listing_detail_slug, name="listing_detail"),
     path("anuncio/<int:listing_id>/", listing_detail, name="listing_detail_legacy"),
     path("anuncio/<int:listing_id>/comentar/", add_review, name="add_review"),
