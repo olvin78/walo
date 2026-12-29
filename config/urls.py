@@ -6,6 +6,15 @@ from django.views.static import serve
 
 from applications.core.sitemaps import sitemap_view, sitemaps
 
+
+def media(request, path):
+    """Fotos subidas. Las de anuncios no cambian nunca: el celular las guarda 30 días y no las vuelve a bajar."""
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    if path.startswith(("listings/", "categories/")):
+        response["Cache-Control"] = "public, max-age=2592000, s-maxage=14400"
+    return response
+
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
@@ -21,5 +30,5 @@ urlpatterns = [
 ]
 
 urlpatterns += [
-    path("media/<path:path>", serve, {"document_root": settings.MEDIA_ROOT}),
+    path("media/<path:path>", media),
 ]

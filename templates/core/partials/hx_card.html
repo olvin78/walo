@@ -3,7 +3,7 @@
   <a class="hx-card-link" href="{{ l.get_absolute_url }}" aria-label="{{ l.title }}"></a>
   <div class="hx-card-media">
     {% if l.image %}
-      <img src="{% if big %}{{ l.get_medium }}{% else %}{{ l.get_thumb }}{% endif %}" alt="{{ l.title }}" loading="lazy" decoding="async">
+      <img src="{% if big %}{{ l.get_medium }}{% else %}{{ l.get_thumb }}{% endif %}" alt="{{ l.title }}" {% if eager %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
     {% else %}
       <div class="hx-ph" aria-hidden="true">{{ l.category.icon }}</div>
     {% endif %}

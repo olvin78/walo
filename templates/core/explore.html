@@ -196,7 +196,7 @@
           </div>
         </div>
         <div class="hx-rail" data-rail>
-          {% for l in popular %}{% include "core/partials/hx_card.html" with l=l big=True seller=True nofx=True %}{% endfor %}
+          {% for l in popular %}{% include "core/partials/hx_card.html" with l=l eager=forloop.first big=True seller=True nofx=True %}{% endfor %}
         </div>
       </section>
       {% endif %}

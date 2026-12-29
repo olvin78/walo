@@ -1,8 +1,12 @@
 import os
-from PIL import Image, ImageOps
+from PIL import Image, ImageFile, ImageOps
+from pillow_heif import register_heif_opener
 from django.conf import settings
 from django.core.files.base import ContentFile
 from io import BytesIO
+
+register_heif_opener()  # fotos .heic de iPhone
+ImageFile.LOAD_TRUNCATED_IMAGES = True  # fotos que llegaron cortadas por mala conexión: se aprovecha lo que hay
 
 def get_thumbnail_path(original_path, suffix):
     """Genera una ruta para una miniatura basada en la original."""

@@ -1,1 +1,1 @@
-{% for l in listings %}{% include "core/partials/hx_card.html" with l=l seller=True nofx=True %}{% endfor %}
+{% for l in listings %}{% include "core/partials/hx_card.html" with l=l eager=forloop.first seller=True nofx=True %}{% endfor %}
